@@ -142,7 +142,7 @@ export function visibleNav(c: NavContext): NavGroupOut[] {
       if (n.module && !mods.has(n.module)) continue;
       if (n.types && !n.types.includes(prof.type) && !(c.shown ?? []).includes(n.href)) continue;
       if (hidden.has(n.href)) continue;
-    } else if (n.module && !mods.has(n.module)) continue;
+    }
     const t = n.byType?.[prof.type];
     groups.set(n.group, [...(groups.get(n.group) ?? []), { href: n.href, icon: n.icon, label: t?.label ?? n.label, desc: t?.desc ?? n.desc }]);
   }

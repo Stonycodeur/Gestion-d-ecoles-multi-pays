@@ -88,7 +88,15 @@ export class SchoolUsersService {
     return { must_change_password: false };
   }
 
-  /** Read-only "view as": the principal of a lower-ranked person of this school, built from the same directory the sign-in token comes from. */
+  /** First account holding a role in this school (the root's "open as this role"). */
+  async firstOfRole(slug: string, role: string): Promise<string | null> {
+    try {
+      const r = (await this.rows(slug)).find((x: any) => x.role === role && x.active !== false);
+      return r?.id ?? null;
+    } catch { return null; }   // identity provider not reachable (sandbox): the caller falls back to the role's bare view
+  }
+
+  /** "View as": the principal of a lower-ranked person of this school, built from the same directory the sign-in token comes from. */
   async viewAsPrincipal(slug: string, caller: Principal, id: string): Promise<Principal> {
     const row = await this.target(slug, caller, id);
     const d = (await this.db.run(slug, (q) => q('SELECT class_ids, child_ids, student_id FROM directory WHERE user_id = $1', [id])))[0] ?? {};

@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { resolveTenant } from '@ecolemanager/shared';
+import { resolveTenant, type RoleCode } from '@ecolemanager/shared';
 import { AuthService } from './auth.service';
 import { AuditService } from './audit.service';
 import { can } from '@ecolemanager/shared';
@@ -48,17 +48,30 @@ export class CoreGuard implements CanActivate {
       if (fl?.locked) throw new ForbiddenException('account locked: contact your school administrator');
       if (fl?.must_change_password && !/^\/(me|profile|auth)(\/|$)/.test(req.path)) throw new ForbiddenException('password_change_required');
     }
-    const as = req.header('x-view-as');
+    let as = req.header('x-view-as');
+    const asRole = principal.isRoot ? req.header('x-view-role') : undefined;
+    if (!as && asRole && req.tenantSlug) {
+      // The root can open the school as any role, even when it has to pick a person: the first account holding that role.
+      if (!/^[a-z_]{3,30}$/.test(asRole)) throw new ForbiddenException('invalid view-as role');
+      as = await this.schoolUsers.firstOfRole(req.tenantSlug, asRole) ?? undefined;
+      if (!as) {
+        // No account holds this role yet: the root still gets that role's menus and screens (without any personal data).
+        principal2 = { id: principal.id, roles: [asRole as RoleCode], isRoot: false, tenantId: req.tenantSlug, impersonatedBy: principal.id };
+        this.perms.applyTo(principal2, req.tenantSlug);
+        await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: 'user.view_as_role', details: { role: asRole, path: req.path } });
+      }
+    }
     if (as && req.tenantSlug) {
-      // Read-only "view as": an administrator looks through the eyes of a lower-ranked person of the same school. Every such call is audited; nothing can be changed.
+      // "View as": look through the eyes of another person of the same school. Every such call is audited. Only the root super-admin may also act (every change is then recorded under its own name).
       if (!/^[0-9a-f-]{36}$/i.test(as)) throw new ForbiddenException('invalid view-as target');
-      if (req.method !== 'GET' && req.method !== 'HEAD') throw new ForbiddenException('view-as is read-only');
+      const mutating = req.method !== 'GET' && req.method !== 'HEAD';
+      if (mutating && !principal.isRoot) throw new ForbiddenException('view-as is read-only');
       if (!can(principal, 'users:manage', { tenantId: req.tenantSlug }).allowed) throw new ForbiddenException('view-as needs the right to manage users');
       principal2 = await this.schoolUsers.viewAsPrincipal(req.tenantSlug, principal, as);
       this.perms.applyTo(principal2, req.tenantSlug);
-      await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: 'user.view_as', entity: 'user', entityId: as, details: { path: req.path } });
+      await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: mutating ? 'user.view_as_action' : 'user.view_as', entity: 'user', entityId: as, details: { path: req.path, method: req.method } });
     }
-    if (principal2 !== principal) { principal.roles = principal2.roles; principal.classIds = principal2.classIds; principal.childIds = principal2.childIds; principal.studentId = principal2.studentId; principal.extraGrant = principal2.extraGrant; principal.extraRevoke = principal2.extraRevoke; principal.impersonatedBy = principal2.impersonatedBy; principal.id = principal2.id; principal.isRoot = false; }
+    if (principal2 !== principal) { principal.roles = principal2.roles; principal.classIds = principal2.classIds; principal.childIds = principal2.childIds; principal.studentId = principal2.studentId; principal.extraGrant = principal2.extraGrant; principal.extraRevoke = principal2.extraRevoke; principal.impersonatedBy = principal2.impersonatedBy; principal.id = principal2.id; principal.tenantId = principal2.tenantId ?? req.tenantSlug; principal.isRoot = false; }
     if (!principal.isRoot && principal.roles.includes('inspector') && req.tenantSlug) {
       // time-limited inspector access: checked against the directory on every call, so revocation is immediate
       const until = await this.ministry.inspectorUntil(req.tenantSlug, principal.id);

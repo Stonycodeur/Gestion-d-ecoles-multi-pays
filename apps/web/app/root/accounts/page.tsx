@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Shell from '../../../components/Shell';
 import Confirm from '../../../components/Confirm';
 import PasswordField from '../../../components/PasswordField';
-import { api } from '../../../lib/api';
+import { api, setContext, setViewAs } from '../../../lib/api';
 import { useLang } from '../../../lib/useLang';
 
 const ROLE_LABEL: Record<string, [string, string]> = {
@@ -75,7 +75,7 @@ export default function AccountsPage() {
               <td>{a.email}</td><td>{ROLE_LABEL[a.role]?.[fr ? 0 : 1] ?? a.role ?? '—'}</td><td>{a.school_name ?? t('Plateforme', 'Platform')}</td>
               <td><span className={`badge ${a.active ? 'ok' : 'off'}`}>{a.active ? t('Actif', 'Active') : t('Suspendu', 'Suspended')}</span></td>
               <td>{a.last_sign_in_at ? new Date(a.last_sign_in_at).toLocaleString(l) : '—'}</td>
-              <td>{a.is_root ? <span className="badge">{t('Immuable', 'Immutable')}</span> : <div className="actions"><button onClick={() => reset(a)}>{t('Nouveau mot de passe', 'New password')}</button><button onClick={() => toggle(a)}>{a.active ? t('Suspendre', 'Suspend') : t('Réactiver', 'Reactivate')}</button><button className="btn-danger" onClick={() => setDel(a)}>{t('Corbeille', 'Trash')}</button></div>}</td>
+              <td>{a.is_root ? <span className="badge">{t('Immuable', 'Immutable')}</span> : <div className="actions">{a.school_slug && <button onClick={() => { setContext(a.school_slug); location.assign('/school/users'); }}>{t('Droits et accès', 'Rights and access')}</button>}{a.school_slug && <button onClick={() => { setContext(a.school_slug); setViewAs({ id: a.id, label: a.email }); location.assign('/'); }}>{t('Prendre le contrôle', 'Take over')}</button>}<button onClick={() => reset(a)}>{t('Nouveau mot de passe', 'New password')}</button><button onClick={() => toggle(a)}>{a.active ? t('Suspendre', 'Suspend') : t('Réactiver', 'Reactivate')}</button><button className="btn-danger" onClick={() => setDel(a)}>{t('Corbeille', 'Trash')}</button></div>}</td>
             </tr>))}</tbody>
         </table>
       )}

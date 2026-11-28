@@ -164,3 +164,10 @@ test('personal rights: a grant opens one right, a withdrawal closes one, tenants
   const nav = visibleNav({ roles: ['student'], schoolType: 'lycee', modules: [], has: (p) => p === 'staff:read' || p === 'schedule:read' });
   assert.ok(nav.flatMap((g) => g.items).some((i) => i.href === '/school/staff'));
 });
+
+test('the root sees every page of every level, even when no module is enabled', () => {
+  for (const type of ['primary', 'college', 'lycee', 'university']) {
+    const root = hrefs(visibleNav({ roles: ['root_super_admin'], isRoot: true, schoolType: type, modules: [] }));
+    for (const h of ['/xr', '/ministry', '/marketplace', '/gps', '/play', '/risk', '/orientation', '/school/users', '/administration']) assert.ok(root.includes(h), `${type}: ${h}`);
+  }
+});

@@ -16,6 +16,12 @@ import { decodeClaims } from '../lib/pkce';
 import { initialsOf, useProfile } from '../lib/profile';
 import { loadPrefs, mergeRemote, savePrefs } from '../lib/prefs';
 
+const ROOT_VIEWS = [
+  { code: 'tenant_super_admin', fr: 'Super-Admin d’école', en: 'School super-admin' }, { code: 'admin', fr: 'Administrateur', en: 'Administrator' }, { code: 'head', fr: 'Direction', en: 'Head' },
+  { code: 'teacher', fr: 'Enseignant', en: 'Teacher' }, { code: 'education_assistant', fr: 'Assistant d’éducation', en: 'Education assistant' }, { code: 'accountant', fr: 'Comptable', en: 'Accountant' },
+  { code: 'student', fr: 'Élève / étudiant', en: 'Student' }, { code: 'guardian', fr: 'Parent / tuteur', en: 'Parent' }, { code: 'inspector', fr: 'Inspecteur', en: 'Inspector' },
+];
+
 export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname() ?? '/';
@@ -27,7 +33,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [ctx, setCtx] = useState('');
   const [schools, setSchools] = useState<{ slug: string; name: string; active: boolean }[]>([]);
   const [menu, setMenu] = useState(false); const [dlg, setDlg] = useState<'' | 'perso' | 'sync'>('');
-  const [email, setEmail] = useState(''); const [roles, setRoles] = useState<string[]>([]); const [install, setInstall] = useState<any>(null); const [hint, setHint] = useState(''); const [viewAs, setViewAsState] = useState<{ id: string; label: string } | null>(null);
+  const [email, setEmail] = useState(''); const [roles, setRoles] = useState<string[]>([]); const [install, setInstall] = useState<any>(null); const [hint, setHint] = useState(''); const [viewAs, setViewAsState] = useState<{ id: string; label: string; role?: string } | null>(null);
   useEffect(() => setViewAsState(getViewAs()), []);
   const { profile } = useProfile(); const menuRef = useRef<HTMLDivElement>(null); const { nav } = useNavigation();
   useEffect(() => {
@@ -116,6 +122,12 @@ export default function Shell({ children }: { children: ReactNode }) {
               {schools.map((x) => <option key={x.slug} value={x.slug}>{x.name}{x.active ? '' : ' (inactive)'}</option>)}
             </select>
           )}
+          {isRoot && ctx && (
+            <select className="ctx-select" aria-label={fr ? 'Voir l’école comme' : 'View the school as'} value={viewAs?.role ?? ''} onChange={(e) => { const r = e.target.value; setViewAs(r ? { id: r, label: ROOT_VIEWS.find((x) => x.code === r)![fr ? 'fr' : 'en'], role: r } : null); location.assign('/'); }}>
+              <option value="">{fr ? 'Ma vue (Super-Admin)' : 'My view (Super-Admin)'}</option>
+              {ROOT_VIEWS.map((x) => <option key={x.code} value={x.code}>{fr ? 'Voir comme : ' : 'View as: '}{fr ? x.fr : x.en}</option>)}
+            </select>
+          )}
           <button type="button" className={`pill ${online ? 'ok' : 'warn'}`} style={{ minHeight: 0, border: 0 }} onClick={() => setDlg('sync')} aria-label={`${online ? (pending ? `${pending} ${fr ? 'en attente' : 'pending'}` : t('synced', locale)) : t('offline', locale)} — ${fr ? 'ouvrir la synchronisation' : 'open synchronisation'}`}>{online ? (pending ? `${pending} ${fr ? 'en attente' : 'pending'}` : t('synced', locale)) : t('offline', locale)}</button>
           <NotificationBell active={!!who && !(who === 'root' && !ctx)} />
           <div className="usermenu" ref={menuRef}>
@@ -136,7 +148,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        {viewAs && <p role="status" className="viewas-bar"><Icon name="eye" /> {fr ? `Vous consultez l’école comme ${viewAs.label} (lecture seule, tracé dans le journal d’audit).` : `You are viewing the school as ${viewAs.label} (read-only, recorded in the audit log).`} <button type="button" className="btn-sec" onClick={() => { setViewAs(null); location.assign('/school/users'); }}>{fr ? 'Quitter' : 'Exit'}</button></p>}
+        {viewAs && <p role="status" className="viewas-bar"><Icon name="eye" /> {isRoot ? (fr ? `Vue « ${viewAs.label} » : vous pouvez agir à sa place, chaque action est tracée à votre nom dans le journal d’audit.` : `View “${viewAs.label}”: you can act on their behalf, every action is recorded under your name in the audit log.`) : (fr ? `Vous consultez l’école comme ${viewAs.label} (lecture seule, tracé dans le journal d’audit).` : `You are viewing the school as ${viewAs.label} (read-only, recorded in the audit log).`)} <button type="button" className="btn-sec" onClick={() => { setViewAs(null); location.assign(isRoot ? '/' : '/school/users'); }}>{fr ? 'Quitter' : 'Exit'}</button></p>}
         {hint && <p role="status" className="note" style={{ margin: '8px clamp(14px,3vw,32px) 0' }}>{hint} <button type="button" className="btn-sec" onClick={() => setHint('')}>OK</button></p>}
         <main id="contenu" className="content" tabIndex={-1}>
           {needsSchool ? (

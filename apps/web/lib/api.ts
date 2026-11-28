@@ -38,14 +38,14 @@ export const setSession = (s: Session | null, opts: { purgeCache?: boolean } = {
 };
 
 const VIEW_AS = 'em_view_as';
-/** Read-only "view as": an administrator looks at the school through the eyes of a lower-ranked person. Sent as X-View-As, audited and refused for any write by the API. */
-export const getViewAs = (): { id: string; label: string } | null => { try { return JSON.parse(sessionStorage.getItem(VIEW_AS) ?? 'null'); } catch { return null; } };
-export const setViewAs = (v: { id: string; label: string } | null) => { try { if (v) sessionStorage.setItem(VIEW_AS, JSON.stringify(v)); else sessionStorage.removeItem(VIEW_AS); Object.keys(localStorage).filter((k) => k.startsWith('em_nav:')).forEach((k) => localStorage.removeItem(k)); } catch { /* storage unavailable */ } };
+/** "View as": an administrator looks at the school through the eyes of a lower-ranked person (read-only); the root may also act, or open the school as a whole role (X-View-Role). Always audited. */
+export const getViewAs = (): { id: string; label: string; role?: string } | null => { try { return JSON.parse(sessionStorage.getItem(VIEW_AS) ?? 'null'); } catch { return null; } };
+export const setViewAs = (v: { id: string; label: string; role?: string } | null) => { try { if (v) sessionStorage.setItem(VIEW_AS, JSON.stringify(v)); else sessionStorage.removeItem(VIEW_AS); Object.keys(localStorage).filter((k) => k.startsWith('em_nav:')).forEach((k) => localStorage.removeItem(k)); } catch { /* storage unavailable */ } };
 const headers = (s: Session | null): Record<string, string> => {
   const tenant = s ? (s.school === 'root' ? getContext() : s.school) : '';
-  return { 'content-type': 'application/json', ...(s ? { ...(tenant ? { 'x-tenant': tenant } : {}), ...(getViewAs() ? { 'x-view-as': getViewAs()!.id } : {}), authorization: `Bearer ${s.token}` } : {}) };
+  return { 'content-type': 'application/json', ...(s ? { ...(tenant ? { 'x-tenant': tenant } : {}), ...(getViewAs() ? (getViewAs()!.role ? { 'x-view-role': getViewAs()!.role! } : { 'x-view-as': getViewAs()!.id }) : {}), authorization: `Bearer ${s.token}` } : {}) };
 };
-const cacheKey = (p: string) => `em_cache:${getViewAs() ? `as-${getViewAs()!.id}:` : ''}${p}`;
+const cacheKey = (p: string) => `em_cache:${getViewAs() ? `as-${getViewAs()!.role ?? getViewAs()!.id}:` : ''}${p}`;
 
 let authCfg: AuthConfig | undefined;
 /** Renews an expired access token (OIDC mode). On failure the session is dropped so the user signs in again; queued writes stay in the queue. */
