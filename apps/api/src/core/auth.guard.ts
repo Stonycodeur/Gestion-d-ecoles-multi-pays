@@ -71,7 +71,7 @@ export class CoreGuard implements CanActivate {
       this.perms.applyTo(principal2, req.tenantSlug);
       await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: mutating ? 'user.view_as_action' : 'user.view_as', entity: 'user', entityId: as, details: { path: req.path, method: req.method } });
     }
-    if (principal2 !== principal) { principal.roles = principal2.roles; principal.classIds = principal2.classIds; principal.childIds = principal2.childIds; principal.studentId = principal2.studentId; principal.extraGrant = principal2.extraGrant; principal.extraRevoke = principal2.extraRevoke; principal.impersonatedBy = principal2.impersonatedBy; principal.id = principal2.id; principal.isRoot = false; }
+    if (principal2 !== principal) { principal.roles = principal2.roles; principal.classIds = principal2.classIds; principal.childIds = principal2.childIds; principal.studentId = principal2.studentId; principal.extraGrant = principal2.extraGrant; principal.extraRevoke = principal2.extraRevoke; principal.impersonatedBy = principal2.impersonatedBy; principal.id = principal2.id; principal.tenantId = principal2.tenantId ?? req.tenantSlug; principal.isRoot = false; }
     if (!principal.isRoot && principal.roles.includes('inspector') && req.tenantSlug) {
       // time-limited inspector access: checked against the directory on every call, so revocation is immediate
       const until = await this.ministry.inspectorUntil(req.tenantSlug, principal.id);
