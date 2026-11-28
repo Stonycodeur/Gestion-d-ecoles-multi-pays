@@ -9,7 +9,7 @@ import { useLang } from '../../../lib/useLang';
 import { useNavigation } from '../../../lib/navigation';
 
 interface U { id: string; email: string; role: string; active: boolean; last_sign_in_at: string | null; created_at: string; manageable: boolean; [k: string]: any }
-const ROLE: Record<string, [string, string]> = { tenant_super_admin: ['Super-admin de l’école', 'School super-admin'], admin: ['Administrateur', 'Administrator'], head: ['Direction', 'Head'], teacher: ['Enseignant', 'Teacher'], education_assistant: ['Assistant d’éducation', 'Education assistant'], accountant: ['Comptable', 'Accountant'], student: ['Élève / étudiant', 'Student'], guardian: ['Parent / tuteur', 'Parent / guardian'], inspector: ['Inspecteur', 'Inspector'] };
+const ROLE: Record<string, [string, string]> = { country_super_admin: ['Super-Admin du pays', 'Country super-admin'], tenant_super_admin: ['Administrateur d’école', 'School administrator'], admin: ['Administrateur d’école', 'School administrator'], head: ['Direction', 'Head'], teacher: ['Enseignant', 'Teacher'], education_assistant: ['Assistant d’éducation', 'Education assistant'], accountant: ['Comptable', 'Accountant'], student: ['Élève / étudiant', 'Student'], guardian: ['Parent / tuteur', 'Parent / guardian'], inspector: ['Inspecteur', 'Inspector'] };
 const csvCell = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
 
 /** Accounts of this school: what the school's administrator may manage, never above their own rank. */
@@ -19,7 +19,7 @@ export default function SchoolUsersPage() {
   const [q, setQ] = useState(''); const [fr_, setFr] = useState(''); const [fs, setFs] = useState('');
   const [create, setCreate] = useState(false); const [open, setOpen] = useState<U | null>(null); const [del, setDel] = useState<U | null>(null);
   const rl = (r: string) => (ROLE[r] ? ROLE[r][fr ? 0 : 1] : r); const fmt = (d: string | null) => (d ? new Date(d).toLocaleString(fr ? 'fr-FR' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—');
-  const load = async () => { const r = await api('/school/users'); if (r.ok) { setUsers(r.data.users); setRoles(r.data.assignable_roles); setErr(''); } else { setUsers([]); setErr(r.status === 403 ? t('Vous n’avez pas le droit de gérer les utilisateurs.', 'You are not allowed to manage users.') : `${t('Erreur', 'Error')} : ${r.error}`); } };
+  const load = async () => { const r = await api('/school/users'); if (r.ok) { setUsers(r.data.users); setRoles((r.data.assignable_roles as string[]).filter((x) => x !== 'tenant_super_admin')); setErr(''); } else { setUsers([]); setErr(r.status === 403 ? t('Vous n’avez pas le droit de gérer les utilisateurs.', 'You are not allowed to manage users.') : `${t('Erreur', 'Error')} : ${r.error}`); } };
   useEffect(() => { void load(); }, []);
   const shown = useMemo(() => (users ?? []).filter((u) => (!q || u.email.toLowerCase().includes(q.toLowerCase())) && (!fr_ || u.role === fr_) && (!fs || (fs === 'active') === u.active)), [users, q, fr_, fs]);
   const exportCsv = () => { const head = ['email', 'role', 'status', 'last_sign_in', 'created']; const body = shown.map((u) => [u.email, u.role, u.active ? 'active' : 'inactive', u.last_sign_in_at ?? '', u.created_at]); const blob = new Blob(['﻿' + [head, ...body].map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'utilisateurs.csv'; a.click(); URL.revokeObjectURL(a.href); };

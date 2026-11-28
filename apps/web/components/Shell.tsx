@@ -17,7 +17,7 @@ import { initialsOf, useProfile } from '../lib/profile';
 import { loadPrefs, mergeRemote, savePrefs } from '../lib/prefs';
 
 const ROOT_VIEWS = [
-  { code: 'tenant_super_admin', fr: 'Super-Admin d’école', en: 'School super-admin' }, { code: 'admin', fr: 'Administrateur', en: 'Administrator' }, { code: 'head', fr: 'Direction', en: 'Head' },
+  { code: 'country_super_admin', fr: 'Super-Admin du pays', en: 'Country super-admin' }, { code: 'admin', fr: 'Administrateur d’école', en: 'School administrator' }, { code: 'head', fr: 'Direction', en: 'Head' },
   { code: 'teacher', fr: 'Enseignant', en: 'Teacher' }, { code: 'education_assistant', fr: 'Assistant d’éducation', en: 'Education assistant' }, { code: 'accountant', fr: 'Comptable', en: 'Accountant' },
   { code: 'student', fr: 'Élève / étudiant', en: 'Student' }, { code: 'guardian', fr: 'Parent / tuteur', en: 'Parent' }, { code: 'inspector', fr: 'Inspecteur', en: 'Inspector' },
 ];

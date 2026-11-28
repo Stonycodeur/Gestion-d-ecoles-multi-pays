@@ -1,4 +1,4 @@
-export type RoleCode = 'inspector' | 'root_super_admin' | 'tenant_super_admin' | 'admin' | 'head' | 'teacher'
+export type RoleCode = 'inspector' | 'root_super_admin' | 'country_super_admin' | 'tenant_super_admin' | 'admin' | 'head' | 'teacher'
   | 'education_assistant' | 'accountant' | 'student' | 'guardian' | 'visitor';
 
 const ALL_TENANT = ['students:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:write',
@@ -10,8 +10,12 @@ const ALL_TENANT = ['students:read', 'students:write', 'staff:read', 'staff:writ
 /** role -> permission codes. Data, mirrored from docs/PERMISSIONS.md; refined by ABAC in can(). */
 export const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
   root_super_admin: ['*'],
+  // Country super-admin: manages every school of ONE country (and that country's roles and permissions). Scoped to the country in can().
+  country_super_admin: [...ALL_TENANT, 'admins:create', 'ministry:send', 'country:manage', 'roles:manage'],
+  // Legacy alias of 'admin' kept so existing accounts keep working; no longer offered anywhere.
   tenant_super_admin: [...ALL_TENANT, 'admins:create', 'ministry:send'],
-  admin: ALL_TENANT.filter((p) => p !== 'ministry:send'),
+  // School administrator: manages only the school he is assigned to.
+  admin: [...ALL_TENANT, 'admins:create', 'ministry:send'],
   head: ['students:read', 'news:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:validate', 'lessons:read', 'lessons:visa',
     'grades:read', 'grades:write', 'absences:read', 'absences:write', 'absences:validate', 'oaa:read', 'ministry:send', 'billing:read',
     'ai:use', 'locker:read', 'locker:write', 'predictive:read', 'messages:all', 'news:write', 'notify:send', 'oaa:write', 'oaa:configure', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
@@ -44,7 +48,7 @@ export interface Principal {
 }
 
 /** Rights that can never be given to one person: they belong to the root only. */
-export const NON_GRANTABLE = ['tenants:manage'];
+export const NON_GRANTABLE = ['tenants:manage', 'country:manage', 'roles:manage'];
 /** Does this person hold the right, role defaults and their own overrides included (no scope check)? */
 export function principalHas(p: Principal, perm: string): boolean {
   if (p.isRoot) return true;

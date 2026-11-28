@@ -8,7 +8,7 @@ import { useNavigation } from '../lib/navigation';
 import { useLang } from '../lib/useLang';
 import { useProfile } from '../lib/profile';
 
-const ROLE: Record<string, [string, string]> = { tenant_super_admin: ['Super-Admin de l’établissement', 'School super-admin'], admin: ['Administrateur', 'Administrator'], head: ['Direction', 'School head'], teacher: ['Enseignant', 'Teacher'], education_assistant: ['Assistant d’éducation', 'Education assistant'], accountant: ['Comptabilité', 'Accounting'], student: ['Élève', 'Student'], guardian: ['Parent', 'Parent'], inspector: ['Inspecteur', 'Inspector'], root_super_admin: ['Super-Admin racine', 'Root super-admin'] };
+const ROLE: Record<string, [string, string]> = { country_super_admin: ['Super-Admin du pays', 'Country super-admin'], tenant_super_admin: ['Administrateur d’école', 'School administrator'], admin: ['Administrateur d’école', 'School administrator'], head: ['Direction', 'School head'], teacher: ['Enseignant', 'Teacher'], education_assistant: ['Assistant d’éducation', 'Education assistant'], accountant: ['Comptabilité', 'Accounting'], student: ['Élève', 'Student'], guardian: ['Parent', 'Parent'], inspector: ['Inspecteur', 'Inspector'], root_super_admin: ['Super-Admin racine', 'Root super-admin'] };
 
 /** Personal home: signed-in people land here, with only what their role, the school's modules and the school level allow. */
 export default function Dashboard() {

@@ -171,3 +171,13 @@ test('the root sees every page of every level, even when no module is enabled', 
     for (const h of ['/xr', '/ministry', '/marketplace', '/gps', '/play', '/risk', '/orientation', '/school/users', '/administration']) assert.ok(root.includes(h), `${type}: ${h}`);
   }
 });
+
+import { permissionLabel, permissionGroupLabel, allPermissions as allPerms } from '../src/index.ts';
+test('every permission and group has a French and an English label (nothing shown in the wrong language)', () => {
+  for (const p of allPerms()) {
+    for (const l of ['fr', 'en'] as const) { assert.notEqual(permissionLabel(p, l), p, `${p} has no ${l} label`); }
+    assert.ok(permissionGroupLabel(p.split(':')[0], 'en') && permissionGroupLabel(p.split(':')[0], 'fr'));
+  }
+  assert.equal(permissionLabel('notify:send', 'fr'), 'Envoyer des notifications');
+  assert.equal(permissionLabel('schedule:read', 'en'), 'View the timetable');
+});

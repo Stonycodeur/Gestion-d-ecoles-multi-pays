@@ -6,7 +6,7 @@ import { TenantDb } from '../pedagogy/tenant-db.service';
 import { AccountsAdminService, CREATABLE_ROLES } from '../admin/accounts.service';
 
 /** Seniority inside a school: a person manages only accounts of a lower level than their own. */
-const RANK: Record<string, number> = { tenant_super_admin: 5, admin: 4, head: 3, accountant: 2, teacher: 2, education_assistant: 2, student: 1, guardian: 1, inspector: 1 };
+const RANK: Record<string, number> = { country_super_admin: 6, tenant_super_admin: 5, admin: 4, head: 3, accountant: 2, teacher: 2, education_assistant: 2, student: 1, guardian: 1, inspector: 1 };
 const rankOf = (roles: string[]) => Math.max(0, ...roles.map((r) => RANK[r] ?? 0));
 
 /** User administration for the people who run a school. Same operations as the root's account screen, but fenced to one school and to lower roles. */

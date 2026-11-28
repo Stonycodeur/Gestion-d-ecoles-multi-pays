@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { NON_GRANTABLE, ROLE_PERMISSIONS, allPermissions, effectivePermissions, setRoleOverrides, type Principal, type RoleCode, type RoleOverrides } from '@ecolemanager/shared';
+import { NON_GRANTABLE, ROLE_PERMISSIONS, permissionLabel, permissionGroupLabel, allPermissions, effectivePermissions, setRoleOverrides, type Principal, type RoleCode, type RoleOverrides } from '@ecolemanager/shared';
 import { sharedPool } from './shared-pool';
 import { AuditService } from './audit.service';
 
-export const ROLE_META: Record<string, { fr: string; en: string; scope: string; editable: boolean }> = {
+export const ROLE_META: Record<string, { fr: string; en: string; scope: string; editable: boolean; hidden?: boolean }> = {
   root_super_admin: { fr: 'Super-Admin racine', en: 'Root Super-Admin', scope: 'global', editable: false },
-  tenant_super_admin: { fr: 'Super-Admin d’établissement', en: 'School Super-Admin', scope: 'tenant', editable: true },
-  admin: { fr: 'Admin', en: 'Admin', scope: 'tenant', editable: true },
+  country_super_admin: { fr: 'Super-Admin du pays', en: 'Country Super-Admin', scope: 'country', editable: true },
+  tenant_super_admin: { fr: 'Admin d’école (ancien nom)', en: 'School admin (former name)', scope: 'tenant', editable: true, hidden: true },
+  admin: { fr: 'Administrateur d’école', en: 'School administrator', scope: 'tenant', editable: true },
   head: { fr: 'Directeur / Proviseur / Doyen', en: 'Head / Principal / Dean', scope: 'tenant', editable: true },
   teacher: { fr: 'Professeur', en: 'Teacher', scope: 'tenant', editable: true },
   education_assistant: { fr: 'Assistant d’éducation', en: 'Education assistant', scope: 'tenant', editable: true },
@@ -92,12 +93,12 @@ export class PermissionsService {
 
   async matrix() {
     await this.refresh(true);
-    const roles = Object.keys(ROLE_META).map((code) => {
+    const roles = Object.keys(ROLE_META).filter((c) => !ROLE_META[c].hidden).map((code) => {
       const eff = effectivePermissions(code as RoleCode); const def = ROLE_PERMISSIONS[code as RoleCode] ?? [];
       return { code, label_fr: ROLE_META[code].fr, label_en: ROLE_META[code].en, scope: ROLE_META[code].scope, editable: ROLE_META[code].editable,
         permissions: eff, changed: eff.length !== def.length || eff.some((x) => !def.includes(x)) };
     });
-    return { roles, permissions: allPermissions().map((code) => ({ code, group: code.split(':')[0] })) };
+    return { roles, permissions: allPermissions().map((code) => ({ code, group: code.split(':')[0], label_fr: permissionLabel(code, 'fr'), label_en: permissionLabel(code, 'en'), group_fr: permissionGroupLabel(code.split(':')[0], 'fr'), group_en: permissionGroupLabel(code.split(':')[0], 'en') })) };
   }
 
   private editable(code: string) {
