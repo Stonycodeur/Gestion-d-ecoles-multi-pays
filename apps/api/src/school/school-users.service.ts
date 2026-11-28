@@ -90,8 +90,10 @@ export class SchoolUsersService {
 
   /** First account holding a role in this school (the root's "open as this role"). */
   async firstOfRole(slug: string, role: string): Promise<string | null> {
-    const r = (await this.rows(slug)).find((x: any) => x.role === role && x.active !== false);
-    return r?.id ?? null;
+    try {
+      const r = (await this.rows(slug)).find((x: any) => x.role === role && x.active !== false);
+      return r?.id ?? null;
+    } catch { return null; }   // identity provider not reachable (sandbox): the caller falls back to the role's bare view
   }
 
   /** "View as": the principal of a lower-ranked person of this school, built from the same directory the sign-in token comes from. */

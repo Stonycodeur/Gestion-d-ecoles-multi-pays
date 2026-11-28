@@ -33,7 +33,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [ctx, setCtx] = useState('');
   const [schools, setSchools] = useState<{ slug: string; name: string; active: boolean }[]>([]);
   const [menu, setMenu] = useState(false); const [dlg, setDlg] = useState<'' | 'perso' | 'sync'>('');
-  const [email, setEmail] = useState(''); const [roles, setRoles] = useState<string[]>([]); const [install, setInstall] = useState<any>(null); const [hint, setHint] = useState(''); const [viewAs, setViewAsState] = useState<{ id: string; label: string } | null>(null);
+  const [email, setEmail] = useState(''); const [roles, setRoles] = useState<string[]>([]); const [install, setInstall] = useState<any>(null); const [hint, setHint] = useState(''); const [viewAs, setViewAsState] = useState<{ id: string; label: string; role?: string } | null>(null);
   useEffect(() => setViewAsState(getViewAs()), []);
   const { profile } = useProfile(); const menuRef = useRef<HTMLDivElement>(null); const { nav } = useNavigation();
   useEffect(() => {
