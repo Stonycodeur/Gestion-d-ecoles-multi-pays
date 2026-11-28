@@ -4,7 +4,7 @@ import Shell from '../../../components/Shell';
 import Modal from '../../../components/Modal';
 import Confirm from '../../../components/Confirm';
 import Icon from '../../../components/Icon';
-import { api, setViewAs } from '../../../lib/api';
+import { api, setViewAs, isRootSession } from '../../../lib/api';
 import { useLang } from '../../../lib/useLang';
 import { useNavigation } from '../../../lib/navigation';
 
@@ -92,7 +92,7 @@ function DetailDialog({ u, rl, fmt, onClose, onChanged, onTrash }: { u: U; rl: (
           <div className="toolbar">
             <button type="button" className="btn-sec" onClick={() => setSub('rights')}>{t('Droits individuels', 'Personal rights')}</button>
             <button type="button" className="btn-sec" onClick={() => setSub('history')}>{t('Historique des connexions', 'Sign-in history')}</button>
-            <button type="button" className="btn-sec" onClick={() => { setViewAs({ id: d.id, label: d.email }); location.assign('/'); }}><Icon name="eye" /> {t('Prendre le contrôle (lecture seule)', 'Take over (read-only)')}</button>
+            <button type="button" className="btn-sec" onClick={() => { setViewAs({ id: d.id, label: d.email }); location.assign('/'); }}><Icon name="eye" /> {isRootSession() ? t('Prendre le contrôle (agir à sa place)', 'Take over (act on their behalf)') : t('Prendre le contrôle (lecture seule)', 'Take over (read-only)')}</button>
           </div>
           <label>{t('Nouveau mot de passe (vide = mot de passe temporaire généré)', 'New password (empty = generated temporary password)')}<input type="text" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
           <div><button type="button" onClick={() => act('/password', { password: pw || undefined }, t('Mot de passe changé. Temporaire :', 'Password changed. Temporary:')).then(() => setPw(''))}>{t('Réinitialiser le mot de passe', 'Reset password')}</button></div>

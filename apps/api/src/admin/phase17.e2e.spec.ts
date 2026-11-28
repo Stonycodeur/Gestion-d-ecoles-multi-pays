@@ -74,4 +74,16 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('delete', `/platform/ads/${a.id}`, rootT).expect(200);
     expect((await call('get', '/platform/ads', rootT).expect(200)).body).toHaveLength(1);
   });
+  it('lets the root see every page, open the school as any role, and act while viewing as someone', async () => {
+    const nav = (await call('get', '/me/navigation', rootT).set('X-Tenant', 'e2e_p17').expect(200)).body.groups.flatMap((g: any) => g.items.map((i: any) => i.href));
+    expect(nav).toEqual(expect.arrayContaining(['/xr', '/ministry', '/marketplace', '/school/users']));   // modules not yet enabled are listed for the root
+    await call('get', '/teachers', rootT).set('X-Tenant', 'e2e_p17').expect(200);
+    await call('get', '/teachers', rootT).set('X-Tenant', 'e2e_p17').set('X-View-Role', 'teacher').expect(403);   // the teacher's own view has no staff list
+    await call('get', '/teachers', rootT).set('X-Tenant', 'e2e_p17').set('X-View-Role', 'admin').expect(200);
+    const teaNav = (await call('get', '/me/navigation', rootT).set('X-Tenant', 'e2e_p17').set('X-View-Role', 'teacher').expect(200)).body;
+    expect(teaNav.view_as).toBeTruthy(); expect(teaNav.groups.flatMap((g: any) => g.items.map((i: any) => i.href))).not.toContain('/school/staff');
+    // a school person cannot use the root's role switcher
+    const adm = await tok('admin', 'e2e_p17', 51);
+    await call('get', '/teachers', adm).set('X-View-Role', 'student').expect(200);
+  });
 });
