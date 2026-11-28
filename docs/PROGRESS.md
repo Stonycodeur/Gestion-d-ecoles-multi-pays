@@ -237,3 +237,17 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Migration 114 propre à Supabase, non testée avec des connexions réelles ; droits et view-as non testables en e2e en mode sandbox.
 - La page `/school/classes` utilise `students:read` alors que l'API exige `schedule:read`.
 - La console racine (liste des utilisateurs) n'a pas encore les contrôles de verrouillage/droits.
+
+## Phase 18 — Super-admin root sans limite (terminée)
+
+**Fait**
+- Le root voit toutes les pages de l'application, même celles dont le module n'est pas activé dans l'école.
+- « Voir comme » dans la barre du haut : le root ouvre l'école comme n'importe quel rôle (Super-Admin d'école, admin, direction, enseignant, assistant, comptable, élève, parent, inspecteur), même si aucun compte n'existe encore pour ce rôle.
+- « Prendre le contrôle » : pour le root, ce n'est plus en lecture seule. Il peut agir à la place d'un utilisateur ; chaque action est tracée à son nom (`user.view_as_action`). Les autres administrateurs restent en lecture seule.
+- Console des comptes : boutons « Droits et accès » et « Prendre le contrôle » sur chaque compte d'école.
+- Page `/school/classes` : droit corrigé (`schedule:read`), aligné sur l'API.
+
+**Limites connues**
+- Le compte root reste immuable (suppression et modification impossibles), comme l'exige le cahier des charges (11.2). Ce n'est pas une limite d'accès.
+- Mobile : un root se connecte avec un code d'école et voit toutes les pages, mais le sélecteur « Voir comme » n'existe que sur le web.
+- Nouveaux fonctionnements d'école (discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie) : pas encore faits.
