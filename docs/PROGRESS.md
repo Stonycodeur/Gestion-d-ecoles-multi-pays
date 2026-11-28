@@ -219,3 +219,21 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 16 — Espaces par école et par niveau (2026-11-28)
 **Fait** : menu calculé côté serveur selon droits, modules actifs et niveau (primaire / collège / lycée / université) ; vocabulaire et pages propres à chaque école (`/school/profile`) ; accueil public animé (effets 3D CSS, bandeaux), recherche pays/école, page pays (liste d'écoles ou message d'indisponibilité), site public de chaque école avec pages selon son niveau ; connexion depuis le site d'une école ; cloche de notifications + « tout marquer comme lu » ; pages de gestion de l'école (élèves, classes, matières, personnel, salles, utilisateurs, paramètres) ; administration des utilisateurs de l'école par rang (jamais au-dessus de soi, jamais soi-même) ; migration Supabase 112 appliquée. CI verte.
 **Reste / limites** : droits individuels par utilisateur, « Déverrouiller », « Forcer le changement de mot de passe », historique des connexions et « Prendre le contrôle » non faits ; publicités de la plateforme statiques (pas encore gérées depuis la console) ; affectation matière↔classe↔enseignant sans écran dédié (API prête) ; application mobile pas encore adaptée à `/me/navigation` ni à l'accueil public ; 112 est propre à Supabase (hors CI).
+
+## Phase 17 — Droits individuels, publicités gérées, affectations, mobile (terminée)
+
+**Fait**
+- Droits individuels par utilisateur (ajout/retrait, un admin ne donne que ce qu'il détient), verrouillage/déverrouillage, changement de mot de passe forcé (levé après vérification côté fournisseur d'identité), historique des connexions.
+- « Prendre le contrôle » : aperçu en lecture seule, audité (`user.view_as`), bandeau avec bouton de sortie.
+- Publicités de l'accueil gérées depuis la console racine (`platform_ads`, `GET /directory/ads`), repli sur les bannières intégrées.
+- Écran d'affectation matière ↔ classe ↔ enseignant (`/school/assignments`).
+- Mobile : menu serveur (`/me/navigation`), accueil public, annuaire des écoles, connexion par établissement.
+- Migrations 113, 114, 115 appliquées sur Supabase ; CI verte (8 jobs) ; déploiements Render en ligne.
+
+**Limites connues**
+- « Prendre le contrôle » est en lecture seule, pas une usurpation complète.
+- Le verrouillage est manuel (pas de verrouillage automatique après échecs).
+- Les pages d'administration lourdes restent web uniquement ; le mobile ne change pas le mot de passe nativement (via les paramètres web).
+- Migration 114 propre à Supabase, non testée avec des connexions réelles ; droits et view-as non testables en e2e en mode sandbox.
+- La page `/school/classes` utilise `students:read` alors que l'API exige `schedule:read`.
+- La console racine (liste des utilisateurs) n'a pas encore les contrôles de verrouillage/droits.
