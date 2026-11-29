@@ -120,6 +120,6 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const cls = (await call('get', '/classes', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body; const rows = Array.isArray(cls) ? cls : cls.data;
     expect(rows.some((c: any) => c.school_year === '2032-2033' && c.name === '5e A')).toBe(true);   // promoted to the next level of the country's system
     await call('post', '/school/years', rootT).set('X-Tenant', 'e2e_yr').send({ label: '2032-2033' }).expect(409);
-    const head = await tok('head', 'e2e_yr', 71); await call('post', '/school/years', head).send({}).expect(403);
+    const tea = await tok('teacher', 'e2e_yr', 71); await call('post', '/school/years', tea).send({}).expect(403);
   });
 });
