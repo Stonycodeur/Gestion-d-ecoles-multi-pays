@@ -4,7 +4,7 @@ import Shell from '../../../components/Shell';
 import Modal from '../../../components/Modal';
 import Confirm from '../../../components/Confirm';
 import Icon from '../../../components/Icon';
-import { api, setViewAs, isRootSession } from '../../../lib/api';
+import { api, setViewAs, isRootSession, isCountrySession } from '../../../lib/api';
 import { useLang } from '../../../lib/useLang';
 import { useNavigation } from '../../../lib/navigation';
 
@@ -66,6 +66,21 @@ function CreateDialog({ roles, rl, onClose, onDone }: { roles: string[]; rl: (r:
 function DetailDialog({ u, rl, fmt, onClose, onChanged, onTrash }: { u: U; rl: (r: string) => string; fmt: (d: string | null) => string; onClose: () => void; onChanged: (m?: string) => Promise<void>; onTrash: () => void }) {
   const { t } = useLang(); const [d, setD] = useState<U>(u); const [msg, setMsg] = useState(''); const [pw, setPw] = useState(''); const [sub, setSub] = useState<'' | 'rights' | 'history'>('');
   useEffect(() => { void api(`/school/users/${u.id}`).then((r) => { if (r.ok) setD(r.data); }); }, [u.id]);
+  // custom roles of the country (only the root and the country super-admin may hand them out)
+  const [cr, setCr] = useState<{ slug: string; country: string; list: { code: string; label_fr: string; label_en: string }[] } | null>(null); const [curRole, setCurRole] = useState('');
+  useEffect(() => {
+    if (!isRootSession() && !isCountrySession()) return;
+    void api('/me/navigation').then(async (n) => {
+      const sc = n.data?.school; if (!sc?.slug || !sc.country) return;
+      const m = await api(`/roles/matrix?country=${sc.country}`); if (!m.ok) return;
+      const list = (m.data.roles as any[]).filter((r) => r.custom); if (list.length) setCr({ slug: sc.slug, country: sc.country, list });
+    });
+  }, []);
+  useEffect(() => { setCurRole(String((d as any).custom_role ?? '')); }, [d]);
+  const assign = async (code: string) => {
+    if (!cr) return; const r = await api(`/roles/custom/assign/${cr.slug}/${u.id}?country=${cr.country}`, { method: 'PUT', online: true, body: { custom_role: code || null } });
+    if (!r.ok) { setMsg(`${t('Erreur', 'Error')} : ${r.error}`); return; } setCurRole(code); setMsg(code ? t('Rôle personnalisé attribué.', 'Custom role assigned.') : t('Rôle personnalisé retiré.', 'Custom role removed.'));
+  };
   const act = async (path: string, body: unknown, ok: string, method = 'POST') => { const r = await api(`/school/users/${u.id}${path}`, { method, body }); if (!r.ok) { setMsg(`${t('Erreur', 'Error')} : ${r.error}`); return; } setMsg(r.data?.temporary_password ? `${ok} ${r.data.temporary_password}` : ok); if (path === '/active') setD({ ...d, active: !!(body as any).active }); if (path === '/lock') setD({ ...d, locked: !!(body as any).locked }); if (path === '/force-password-change') setD({ ...d, must_change_password: !!(body as any).on }); await onChanged(); };
   const row = (k: string, v: React.ReactNode) => <div className="kv"><dt>{k}</dt><dd>{v}</dd></div>;
   return (
@@ -94,6 +109,7 @@ function DetailDialog({ u, rl, fmt, onClose, onChanged, onTrash }: { u: U; rl: (
             <button type="button" className="btn-sec" onClick={() => setSub('history')}>{t('Historique des connexions', 'Sign-in history')}</button>
             <button type="button" className="btn-sec" onClick={() => { setViewAs({ id: d.id, label: d.email }); location.assign('/'); }}><Icon name="eye" /> {isRootSession() ? t('Prendre le contrôle (agir à sa place)', 'Take over (act on their behalf)') : t('Prendre le contrôle (lecture seule)', 'Take over (read-only)')}</button>
           </div>
+          {cr && <label>{t('Rôle personnalisé du pays', 'Country custom role')}<select value={curRole} onChange={(e) => void assign(e.target.value)}><option value="">{t('— aucun (rôle standard) —', '— none (standard role) —')}</option>{cr.list.map((r) => <option key={r.code} value={r.code}>{t(r.label_fr, r.label_en)}</option>)}</select></label>}
           <label>{t('Nouveau mot de passe (vide = mot de passe temporaire généré)', 'New password (empty = generated temporary password)')}<input type="text" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
           <div><button type="button" onClick={() => act('/password', { password: pw || undefined }, t('Mot de passe changé. Temporaire :', 'Password changed. Temporary:')).then(() => setPw(''))}>{t('Réinitialiser le mot de passe', 'Reset password')}</button></div>
         </div>) : <p className="hint">{t('Vous ne pouvez pas modifier ce compte (même rang que le vôtre, rang supérieur, ou votre propre compte).', 'You cannot change this account (same or higher rank than yours, or your own account).')}</p>}

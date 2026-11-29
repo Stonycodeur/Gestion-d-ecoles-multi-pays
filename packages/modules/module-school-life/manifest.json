@@ -1,0 +1,9 @@
+{
+  "name": "module-school-life",
+  "version": "1.0.0",
+  "core_version": ">=0.1.0",
+  "description": "Vie scolaire : discipline et sanctions, conseil de classe et délibérations, cantine, transport scolaire, bibliothèque, infirmerie",
+  "permissions": ["discipline:read", "discipline:write", "council:read", "council:write", "canteen:read", "canteen:write", "transport:read", "transport:write", "library:read", "library:write", "infirmary:read", "infirmary:write"],
+  "config_schema": {},
+  "mobile_screens": ["discipline", "council", "canteen", "transport", "library", "infirmary"]
+}

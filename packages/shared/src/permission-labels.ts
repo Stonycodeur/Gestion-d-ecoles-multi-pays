@@ -14,6 +14,8 @@ export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   resources: { fr: 'Ressources pédagogiques', en: 'Learning resources' }, schedule: { fr: 'Emploi du temps', en: 'Timetable' }, school: { fr: 'Établissement', en: 'School' },
   site: { fr: 'Site vitrine', en: 'School website' }, staff: { fr: 'Personnel', en: 'Staff' }, students: { fr: 'Élèves et étudiants', en: 'Students' },
   tenants: { fr: 'Établissements (plateforme)', en: 'Schools (platform)' }, users: { fr: 'Utilisateurs', en: 'Users' }, xr: { fr: 'Réalité virtuelle et augmentée', en: 'Virtual and augmented reality' },
+  discipline: { fr: 'Discipline et sanctions', en: 'Discipline and sanctions' }, council: { fr: 'Conseil de classe', en: 'Class council' }, canteen: { fr: 'Cantine', en: 'Canteen' },
+  transport: { fr: 'Transport scolaire', en: 'School transport' }, library: { fr: 'Bibliothèque', en: 'Library' }, infirmary: { fr: 'Infirmerie', en: 'Infirmary' },
   country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
 };
 

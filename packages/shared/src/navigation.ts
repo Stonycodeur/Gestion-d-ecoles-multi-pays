@@ -99,6 +99,13 @@ export const NAV_CATALOG: NavEntry[] = [
   e('/school/users', 'lock', 'school', 'Utilisateurs', 'Users', 'Comptes, rôles et accès de l’école', 'Accounts, roles and access', ['users:manage']),
   e('/school/settings', 'settings', 'school', 'Paramètres de l’école', 'School settings', 'Vocabulaire, pages visibles, modules', 'Vocabulary, visible pages, modules', ['school:configure']),
 
+  e('/life/discipline', 'shield', 'school', 'Discipline', 'Discipline', 'Incidents, sanctions, encouragements', 'Incidents, sanctions, rewards', ['discipline:read', 'discipline:write'], { module: 'module-school-life' }),
+  e('/life/council', 'users', 'school', 'Conseil de classe', 'Class council', 'Délibérations et décisions par période', 'Deliberations and decisions per period', ['council:read', 'council:write'], { module: 'module-school-life' }),
+  e('/life/canteen', 'home', 'school', 'Cantine', 'Canteen', 'Menus, abonnements, repas', 'Menus, subscriptions, meals', ['canteen:read', 'canteen:write'], { module: 'module-school-life' }),
+  e('/life/transport', 'pin', 'school', 'Transport', 'Transport', 'Lignes, arrêts, inscriptions', 'Routes, stops, subscriptions', ['transport:read', 'transport:write'], { module: 'module-school-life' }),
+  e('/life/library', 'book', 'school', 'Bibliothèque', 'Library', 'Catalogue et prêts', 'Catalogue and loans', ['library:read', 'library:write'], { module: 'module-school-life' }),
+  e('/life/infirmary', 'alert', 'school', 'Infirmerie', 'Infirmary', 'Passages et soins', 'Visits and care', ['infirmary:read', 'infirmary:write'], { module: 'module-school-life' }),
+
   e('/messages', 'chat', 'comm', 'Messages', 'Messages', 'Messagerie sécurisée 1:1 et groupes', 'Secure 1:1 and group messaging', ['messages:all', 'messages:scoped']),
   e('/news', 'news', 'comm', 'Actualités', 'News', 'Annonces, sondages, événements', 'Announcements, polls, events', ['news:read']),
   e('/notifications', 'bell', 'comm', 'Notifications', 'Notifications', 'Alertes et rappels', 'Alerts and reminders', []),
