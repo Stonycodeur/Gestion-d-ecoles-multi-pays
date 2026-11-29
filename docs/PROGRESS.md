@@ -287,3 +287,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Mobile : écrans de ces six modules (le mobile découvre le module via la navigation du serveur mais n'a pas encore les écrans).
 - Notifications automatiques (sanction validée, retenue, passage à l'infirmerie, retard de livre) ; facturation de la cantine et du transport via le module paiement.
 - Export PDF du procès-verbal du conseil de classe.
+
+## Phase 22 — Écrans mobiles vie scolaire et reconduction des élèves
+- Fait : écrans Flutter pour discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie (hors ligne en lecture, test widget).
+- Fait : `POST /school/years/:label/promote` (passage au niveau supérieur, redoublement selon conseils validés, diplômés, création des classes manquantes, factures d'inscription, audit) + bouton « Reconduire les élèves » sur /school/years + test e2e.
+- Reste : notifications (sanction, infirmerie, livre en retard), facturation cantine/transport, PV du conseil en PDF, LMS, devoirs/anti-plagiat, examens/e-surveillance, QR/RFID, diplômes à QR, PayPal, marque blanche, sélecteur « Voir comme » mobile.
