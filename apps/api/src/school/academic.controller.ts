@@ -65,4 +65,3 @@ export class AcademicController {
   @Post('tenants') @RequirePermission('country:manage') createTenant(@Req() r: CoreRequest, @Body() b: any) { this.inScope(r, b?.country_code); return this.tenants.create(r.principal!.id, b); }
   @Patch('tenants/:slug') @RequirePermission('country:manage') async updateTenant(@Req() r: CoreRequest, @Param('slug') slug: string, @Body() b: any) { const t = await this.tenants.get(slug); this.inScope(r, (t as any).country_code); if (b?.country_code !== undefined) this.inScope(r, b.country_code); return this.tenants.update(r.principal!.id, slug, b); }
 }
-}
