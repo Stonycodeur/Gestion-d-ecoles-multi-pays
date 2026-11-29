@@ -1,5 +1,5 @@
 /** Human labels for permission codes and their groups, French and English. The code stays the technical key; screens show the label in the language chosen. */
-export type Lang = 'fr' | 'en';
+import type { Lang } from './notifications.ts';
 
 export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   absences: { fr: 'Absences', en: 'Absences' }, admins: { fr: 'Administrateurs', en: 'Administrators' }, ai: { fr: 'Intelligence artificielle', en: 'Artificial intelligence' },
