@@ -5,6 +5,7 @@ import { AuditService } from '../core/audit.service';
 import { GeoService } from '../geo/geo.service';
 import { ModulesService } from '../modules/modules.service';
 import { profileOf } from '@ecolemanager/shared';
+import { SchoolYearsService } from './school-years.service';
 
 const TYPES = ['primary', 'college', 'lycee', 'university'];
 
@@ -12,7 +13,7 @@ const TYPES = ['primary', 'college', 'lycee', 'university'];
 @Injectable()
 export class TenantsService {
   private pool?: Pool;
-  constructor(private readonly audit: AuditService, private readonly geo: GeoService, private readonly modules: ModulesService) {}
+  constructor(private readonly audit: AuditService, private readonly geo: GeoService, private readonly modules: ModulesService, private readonly years: SchoolYearsService) {}
   private get db(): Pool {
     if (!this.pool) {
       if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
@@ -93,6 +94,7 @@ export class TenantsService {
     if (JSON.stringify(config).length > 20000) throw new BadRequestException('config too large');
     const text = (v: unknown, what: string) => { if (v === undefined || v === null || v === '') return ''; if (typeof v !== 'string' || v.length > 120) throw new BadRequestException(`${what} is invalid`); return v.trim(); };
     const region = text(b?.region, 'region'); const city = text(b?.city, 'city');
+    await this.years.resolve(country, b?.school_year);   // refuse a school year the country's calendar does not allow before anything is created
     let continent = '';
     try { continent = this.geo.country(country).k; } catch { /* a country outside the dataset (e.g. the sample country XL) has no continent */ }
     const id = await this.root(async (q) => {
@@ -113,6 +115,8 @@ export class TenantsService {
         return newId;
       } catch (e) { if ((e as { code?: string }).code === '23505') throw new ConflictException('a school with this slug already exists'); throw e; }
     });
+    // The first school year: the country calendar's default, or the one chosen at creation (e.g. "2026-2027").
+    await this.years.ensureFirst(slug, country, actor, b?.school_year);
     await this.audit.log({ actorId: actor, action: 'tenant.create', entity: 'tenant', entityId: id, details: { slug, country, region, city, school_type: b.school_type } });
     // Recommended modules for the level, when asked: the school starts with a working public site, payments, OAA... and can switch any off.
     if (b.with_default_modules === true) for (const m of profileOf(b.school_type).modules) if (this.modules.registry.has(m)) this.modules.registry.enable(slug, m, {});

@@ -190,3 +190,16 @@ test('school administrator and country super-admin: scopes and rights', () => {
   assert.equal(roleHas('country_super_admin', 'tenants:manage'), false);  // the platform console stays with the root
   assert.ok(NON_GRANTABLE.includes('country:manage') && NON_GRANTABLE.includes('tenants:manage'));
 });
+
+import { defaultYear, yearFromStart, nextYearLabel } from '../src/index.ts';
+test('school year default comes from the country calendar, never from the code', () => {
+  const ga = [{ code: 'T1', start_month: 10, end_month: 12 }, { code: 'T2', start_month: 1, end_month: 3 }, { code: 'T3', start_month: 4, end_month: 6 }];
+  assert.deepEqual(defaultYear(ga, new Date('2026-11-28T10:00:00Z')), { label: '2026-2027', starts_on: '2026-10-01', ends_on: '2027-06-30' });
+  assert.equal(defaultYear(ga, new Date('2027-02-10T10:00:00Z')).label, '2026-2027');          // in the middle of the year: the running one
+  assert.equal(defaultYear(ga, new Date('2027-08-15T10:00:00Z')).label, '2027-2028');          // summer break: the next one
+  const oneYear = [{ code: 'S1', start_month: 2, end_month: 6 }, { code: 'S2', start_month: 7, end_month: 11 }];   // a calendar inside one calendar year
+  assert.equal(defaultYear(oneYear, new Date('2026-05-01T10:00:00Z')).label, '2026');
+  assert.equal(yearFromStart(ga, 2030).ends_on, '2031-06-30');
+  assert.equal(nextYearLabel('2026-2027'), '2027-2028'); assert.equal(nextYearLabel('2026'), '2027');
+  assert.throws(() => nextYearLabel('26'));
+});

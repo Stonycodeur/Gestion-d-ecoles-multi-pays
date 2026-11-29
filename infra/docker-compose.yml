@@ -19,6 +19,7 @@ services:
       - ./sql/113_user_rights.sql:/docker-entrypoint-initdb.d/113_user_rights.sql:ro
       - ./sql/115_platform_ads.sql:/docker-entrypoint-initdb.d/115_platform_ads.sql:ro
       - ./sql/116_country_admins.sql:/docker-entrypoint-initdb.d/116_country_admins.sql:ro
+      - ./sql/118_school_years.sql:/docker-entrypoint-initdb.d/118_school_years.sql:ro
     ports: [ "5432:5432" ]
     healthcheck: { test: ["CMD-SHELL","pg_isready -U ${PG_USER:-ecole}"], interval: 5s, retries: 10 }
   ai:   # service IA prédictive (FastAPI) ; l'API l'utilise avec AI_MODE=live, sinon modèle local en processus (sandbox)
