@@ -21,20 +21,20 @@ BEGIN
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.council_decisions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     council_id UUID NOT NULL REFERENCES %I.class_councils(id) ON DELETE CASCADE, student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE,
     decision TEXT NOT NULL CHECK (decision IN ('passage','repeat','orientation','congratulations','encouragements','honour_roll','work_warning','conduct_warning','blame','none')),
-    appreciation TEXT, UNIQUE (council_id, student_id))$f$, s, tid, s, s);
+    appreciation TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (council_id, student_id))$f$, s, tid, s, s);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.canteen_menus (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     on_date DATE NOT NULL, meal TEXT NOT NULL DEFAULT 'lunch' CHECK (meal IN ('breakfast','lunch','snack','dinner')), items TEXT NOT NULL, price NUMERIC CHECK (price >= 0),
     UNIQUE (on_date, meal))$f$, s, tid);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.canteen_subscriptions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, plan TEXT NOT NULL DEFAULT 'monthly' CHECK (plan IN ('daily','weekly','monthly','term','occasional')),
-    days JSONB NOT NULL DEFAULT '["mon","tue","wed","thu","fri"]', active BOOLEAN NOT NULL DEFAULT TRUE, starts_on DATE, ends_on DATE, UNIQUE (student_id))$f$, s, tid, s);
+    days JSONB NOT NULL DEFAULT '["mon","tue","wed","thu","fri"]', active BOOLEAN NOT NULL DEFAULT TRUE, starts_on DATE, ends_on DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (student_id))$f$, s, tid, s);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.canteen_meals (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, on_date DATE NOT NULL DEFAULT CURRENT_DATE, UNIQUE (student_id, on_date))$f$, s, tid, s);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.transport_routes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     name TEXT NOT NULL UNIQUE, stops JSONB NOT NULL DEFAULT '[]', driver_name TEXT, vehicle TEXT, capacity INT CHECK (capacity > 0), morning_time TEXT, evening_time TEXT)$f$, s, tid);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.transport_subscriptions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, route_id UUID NOT NULL REFERENCES %I.transport_routes(id) ON DELETE CASCADE,
-    stop_name TEXT, direction TEXT NOT NULL DEFAULT 'both' CHECK (direction IN ('both','morning','evening')), active BOOLEAN NOT NULL DEFAULT TRUE, UNIQUE (student_id, route_id))$f$, s, tid, s, s);
+    stop_name TEXT, direction TEXT NOT NULL DEFAULT 'both' CHECK (direction IN ('both','morning','evening')), active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (student_id, route_id))$f$, s, tid, s, s);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.library_books (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     title TEXT NOT NULL, author TEXT, isbn TEXT, category TEXT, copies INT NOT NULL DEFAULT 1 CHECK (copies >= 1))$f$, s, tid);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.library_loans (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
