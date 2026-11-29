@@ -278,3 +278,12 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Modules de vie scolaire (discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie), puis les autres modules du cahier élargi.
 **Problèmes connus**
 - Le jeton ne porte pas le rôle personnalisé : il est lu en base (cache 5 s).
+
+## Phase 21 — Vie scolaire (discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie)
+**Fait**
+- Module `module-school-life` : tables par école (migration `120_school_life.sql`, fonction `provision_school_life`), API `/life/:ressource` (liste, création, modification, suppression validées), droits par rôle, isolation par élève/parent, enseignants limités à leurs classes, capacités (exemplaires, places), décisions de conseil closes après validation, audit.
+- Écrans web par module (menus Gestion de l'école), attribution d'un rôle personnalisé dans la fiche d'un compte, tests e2e.
+**Reste à faire**
+- Mobile : écrans de ces six modules (le mobile découvre le module via la navigation du serveur mais n'a pas encore les écrans).
+- Notifications automatiques (sanction validée, retenue, passage à l'infirmerie, retard de livre) ; facturation de la cantine et du transport via le module paiement.
+- Export PDF du procès-verbal du conseil de classe.

@@ -33,7 +33,7 @@ export class SchoolUsersService {
     const row = await this.target(slug, p, id, true);
     const extra = await this.accounts.detail(id).catch(() => null);
     const f = this.perms.flagsOf(id, slug);
-    return { ...row, ...(extra ?? {}), locked: f?.locked ?? false, locked_reason: f?.locked_reason ?? null, must_change_password: f?.must_change_password ?? false, manageable: row.id !== p.id && (p.isRoot || rankOf(p.roles) > (RANK[row.role] ?? 0)) };
+    return { ...row, ...(extra ?? {}), custom_role: this.perms.customRoleOf(id, slug), locked: f?.locked ?? false, locked_reason: f?.locked_reason ?? null, must_change_password: f?.must_change_password ?? false, manageable: row.id !== p.id && (p.isRoot || rankOf(p.roles) > (RANK[row.role] ?? 0)) };
   }
   async create(slug: string, p: Principal, b: any) {
     if (!this.assignable(p).includes(b?.role)) throw new ForbiddenException(`you may create: ${this.assignable(p).join(', ') || 'nothing'}`);

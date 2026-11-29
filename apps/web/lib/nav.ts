@@ -35,6 +35,12 @@ export const NAV: NavGroup[] = [
     { href: '/marketplace', icon: 'store', label: { fr: 'Marketplace', en: 'Marketplace' }, desc: { fr: 'Modules tiers à installer', en: 'Third-party modules to install' } },
     { href: '/assistant', icon: 'spark', label: { fr: 'Assistant IA', en: 'AI assistant' }, desc: { fr: 'Résumés, QCM, traduction, tutorat', en: 'Summaries, quizzes, translation, tutoring' } },
     { href: '/xr', icon: 'cube', label: { fr: 'VR / AR', en: 'VR / AR' }, desc: { fr: 'Contenus 3D et visite à 360°', en: '3D content and 360° tour' } },
+    { href: '/life/discipline', icon: 'shield', label: { fr: 'Discipline', en: 'Discipline' }, desc: { fr: 'Incidents, sanctions, encouragements', en: 'Incidents, sanctions, rewards' } },
+    { href: '/life/council', icon: 'users', label: { fr: 'Conseil de classe', en: 'Class council' }, desc: { fr: 'Délibérations et décisions', en: 'Deliberations and decisions' } },
+    { href: '/life/canteen', icon: 'home', label: { fr: 'Cantine', en: 'Canteen' }, desc: { fr: 'Menus, abonnements, repas', en: 'Menus, subscriptions, meals' } },
+    { href: '/life/transport', icon: 'pin', label: { fr: 'Transport', en: 'Transport' }, desc: { fr: 'Lignes, arrêts, inscriptions', en: 'Routes, stops, subscriptions' } },
+    { href: '/life/library', icon: 'book', label: { fr: 'Bibliothèque', en: 'Library' }, desc: { fr: 'Catalogue et prêts', en: 'Catalogue and loans' } },
+    { href: '/life/infirmary', icon: 'alert', label: { fr: 'Infirmerie', en: 'Infirmary' }, desc: { fr: 'Passages et soins', en: 'Visits and care' } },
   ] },
   { title: { fr: 'Gestion', en: 'Management' }, items: [
     { href: '/administration', icon: 'settings', label: { fr: 'Administration', en: 'Administration' }, desc: { fr: 'Paramètres, échelles, audit, rapports', en: 'Settings, scales, audit, reports' } },
