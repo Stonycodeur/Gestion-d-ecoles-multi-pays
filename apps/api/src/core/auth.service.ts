@@ -40,7 +40,7 @@ export class AuthService {
     return {
       tenantSlug: payload.tenant as string | undefined,
       principal: {
-        id: String(payload.sub), roles, isRoot, tenantId: (payload.tenant as string | undefined) ?? null,
+        id: String(payload.sub), roles, isRoot, countryCode: typeof payload.country === 'string' ? payload.country.toUpperCase() : undefined, tenantId: (payload.tenant as string | undefined) ?? null,
         classIds: payload.class_ids as string[] | undefined, childIds: payload.child_ids as string[] | undefined, studentId: payload.student_id as string | undefined,
       },
     };

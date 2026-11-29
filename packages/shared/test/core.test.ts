@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { satisfies, compareVersions, ModuleRegistry, validateManifest, resolveTenant, can } from '../src/index.ts';
+import { satisfies, compareVersions, ModuleRegistry, validateManifest, resolveTenant, can, roleHas, NON_GRANTABLE } from '../src/index.ts';
 import type { Principal, ModuleManifest } from '../src/index.ts';
 
 test('semver ranges', () => {
@@ -180,4 +180,13 @@ test('every permission and group has a French and an English label (nothing show
   }
   assert.equal(permissionLabel('notify:send', 'fr'), 'Envoyer des notifications');
   assert.equal(permissionLabel('schedule:read', 'en'), 'View the timetable');
+});
+
+test('school administrator and country super-admin: scopes and rights', () => {
+  assert.equal(roleHas('admin', 'admins:create'), true);                  // the school administrator creates the other administrators of his school
+  assert.equal(roleHas('admin', 'country:manage'), false);                // ...but manages no other school
+  assert.equal(roleHas('country_super_admin', 'country:manage'), true);
+  assert.equal(roleHas('country_super_admin', 'roles:manage'), true);
+  assert.equal(roleHas('country_super_admin', 'tenants:manage'), false);  // the platform console stays with the root
+  assert.ok(NON_GRANTABLE.includes('country:manage') && NON_GRANTABLE.includes('tenants:manage'));
 });

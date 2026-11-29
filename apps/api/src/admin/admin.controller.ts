@@ -21,6 +21,15 @@ export class AdminController {
   @Post('accounts') @RequirePermission('tenants:manage')
   create(@Req() r: CoreRequest, @Body() b: any) { return this.accounts.create(r.principal!.id, b); }
 
+  @Get('countries') @RequirePermission('tenants:manage')
+  countries() { return this.tenants.activated(); }
+
+  @Get('country-admins') @RequirePermission('tenants:manage')
+  countryAdmins() { return this.accounts.listCountryAdmins(); }
+
+  @Post('country-admins') @RequirePermission('tenants:manage')
+  createCountryAdmin(@Req() r: CoreRequest, @Body() b: any) { return this.accounts.createCountryAdmin(r.principal!.id, b); }
+
   @Post('accounts/:id/reset-password') @RequirePermission('tenants:manage')
   reset(@Req() r: CoreRequest, @Param('id') id: string, @Body() b: any) { return this.accounts.resetPassword(r.principal!.id, id, b); }
 

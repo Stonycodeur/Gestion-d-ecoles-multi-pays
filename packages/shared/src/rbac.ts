@@ -38,6 +38,7 @@ export interface Principal {
   roles: RoleCode[];
   tenantId?: string | null;
   isRoot?: boolean;
+  countryCode?: string;    // country super-admin: ISO code of the one country whose schools he manages
   classIds?: string[];     // teacher: classes taught
   childIds?: string[];     // guardian: linked students
   studentId?: string;      // student: own student id

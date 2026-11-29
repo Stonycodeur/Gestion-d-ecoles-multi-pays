@@ -25,6 +25,8 @@ export class PermissionsService {
   private mem: { role_code: string; permission: string; granted: boolean }[] = [];
   private loadedAt = 0;
   private userOv = new Map<string, { tenant: string; grant: string[]; revoke: string[] }>();
+  private countryAdmins = new Map<string, string>();
+  private tenantCountries = new Map<string, { c: string | null; at: number }>();
   private flags = new Map<string, { tenant: string; must_change_password: boolean; locked: boolean; locked_reason: string | null; flagged_at: string }>();
   constructor(private readonly audit: AuditService) {}
 
@@ -42,11 +44,25 @@ export class PermissionsService {
         const ov = new Map<string, { tenant: string; grant: string[]; revoke: string[] }>();
         for (const r of (await p.query('SELECT user_id, tenant_slug, permission, granted FROM user_permission_overrides')).rows) { const e = ov.get(r.user_id) ?? { tenant: r.tenant_slug, grant: [], revoke: [] }; (r.granted ? e.grant : e.revoke).push(r.permission); ov.set(r.user_id, e); }
         this.userOv = ov;
+        const ca = new Map<string, string>();
+        for (const r of (await p.query('SELECT user_id::text AS user_id, country_code FROM country_admins')).rows) ca.set(r.user_id, r.country_code);
+        this.countryAdmins = ca;
         const fl = new Map<string, { tenant: string; must_change_password: boolean; locked: boolean; locked_reason: string | null; flagged_at: string }>();
         for (const r of (await p.query('SELECT user_id, tenant_slug, must_change_password, locked, locked_reason, flagged_at FROM user_flags WHERE must_change_password OR locked')).rows) fl.set(r.user_id, { tenant: r.tenant_slug, must_change_password: r.must_change_password, locked: r.locked, locked_reason: r.locked_reason, flagged_at: new Date(r.flagged_at).toISOString() });
         this.flags = fl;
       }
     } catch { /* keep the previous rules */ }
+  }
+
+  // ---- country super-admin --------------------------------------------------------------------------------------------------------------------------
+  /** The country this person administers (from the database, refreshed every few seconds), or undefined. */
+  countryOf(id: string): string | undefined { return this.countryAdmins.get(id); }
+  /** Country of a school (cached 30 s); null when the school is unknown. */
+  async tenantCountry(slug: string): Promise<string | null> {
+    const hit = this.tenantCountries.get(slug); if (hit && Date.now() - hit.at < 30000) return hit.c;
+    const p = sharedPool(); let c: string | null = null;
+    if (p) { try { c = (await p.query('SELECT country_code FROM tenants WHERE slug = $1 AND deleted_at IS NULL', [slug])).rows[0]?.country_code ?? null; } catch { c = null; } }
+    this.tenantCountries.set(slug, { c, at: Date.now() }); return c;
   }
 
   // ---- one person -------------------------------------------------------------------------------------------------------------------------------

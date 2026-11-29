@@ -26,7 +26,19 @@ export class CoreGuard implements CanActivate {
     if (!m) throw new UnauthorizedException('missing bearer token');
     const { principal, tenantSlug } = await this.auth.verify(m[1]);
 
-    if (!principal.isRoot) {
+    await this.perms.refresh();
+    // Country super-admin: the country comes from the database (and the token); he works inside any school of his country by naming it in X-Tenant.
+    const cc = principal.isRoot ? undefined : (this.perms.countryOf(principal.id) ?? principal.countryCode);
+    if (cc) {
+      principal.countryCode = cc; if (!principal.roles.includes('country_super_admin')) principal.roles = [...principal.roles, 'country_super_admin'];
+      const h = req.header('x-tenant');
+      if (h && /^[a-z0-9_]{2,40}$/.test(h)) {
+        if ((await this.perms.tenantCountry(h)) !== cc) throw new ForbiddenException('this school is outside your country');
+        req.tenantSlug = h; principal.tenantId = h;
+        if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') await this.audit.log({ actorId: principal.id, tenant: h, action: 'country.tenant_context', details: { method: req.method, path: req.path, country: cc } });
+      }
+    }
+    if (!principal.isRoot && !cc) {
       const r = resolveTenant({ host: req.headers.host, baseDomain: process.env.BASE_DOMAIN, tokenTenant: tenantSlug });
       if ('error' in r) throw new ForbiddenException(r.error);
       if (req.tenantSlug && req.tenantSlug !== r.slug) throw new ForbiddenException('tenant mismatch');
