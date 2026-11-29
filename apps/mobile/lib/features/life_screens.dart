@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation.dart';
 import '../core/session.dart';
+import 'pedagogy_screens.dart' show cacheProvider;
 
 Future<dynamic> _get(WidgetRef ref, String path) async {
   final s = ref.read(sessionProvider);

@@ -49,10 +49,10 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/school/years/2032-2033/promote', adm).send({}).expect(404);                     // the new year must be opened first
     await call('post', '/school/years', adm).send({ label: '2032-2033' }).expect(201);
     const tea = await tokx('teacher', 92); await call('post', '/school/years/2032-2033/promote', tea).send({}).expect(403);
-    await call('post', '/school/years/2032-2033/promote', adm).send({}).expect(201).then((r) => expect(r.body).toMatchObject({ from: '2031-2032', promoted: 2, repeated: 0, graduated: 1 }));   // council not validated yet: both go up
+    await call('post', '/school/years/2032-2033/promote', adm).send({}).expect(201).then((r: any) => expect(r.body).toMatchObject({ from: '2031-2032', promoted: 2, repeated: 0, graduated: 1 }));   // council not validated yet: both go up
     await call('patch', `/life/councils/${c.id}`, adm).send({ status: 'validated' }).expect(200);
     // students already moved: nothing left in the old classes, a second run changes nothing
-    await call('post', '/school/years/2032-2033/promote', adm).send({}).expect(201).then((r) => expect(r.body).toMatchObject({ promoted: 0, repeated: 0, graduated: 0 }));
+    await call('post', '/school/years/2032-2033/promote', adm).send({}).expect(201).then((r: any) => expect(r.body).toMatchObject({ promoted: 0, repeated: 0, graduated: 0 }));
 
     const newClasses = await klass('2032-2033'); const names = newClasses.map((x: any) => x.name).sort();
     expect(names).toContain('5e A');
