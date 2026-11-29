@@ -251,3 +251,18 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Le compte root reste immuable (suppression et modification impossibles), comme l'exige le cahier des charges (11.2). Ce n'est pas une limite d'accès.
 - Mobile : un root se connecte avec un code d'école et voit toutes les pages, mais le sélecteur « Voir comme » n'existe que sur le web.
 - Nouveaux fonctionnements d'école (discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie) : pas encore faits.
+
+## Phase 19 — Hiérarchie des rôles, permissions en français, années scolaires (terminée)
+
+**Fait**
+- Rôles : root (toute la plateforme) → super-admin de pays (toutes les écoles de SON pays, jamais un autre pays) → administrateur d'école (son école seulement, peut créer d'autres administrateurs). Le « super-admin d'école » n'est plus proposé (les anciens comptes fonctionnent comme administrateurs).
+- Le root nomme les super-admins de pays (page `/root/country-admins`) ; chacun a sa console « Écoles du pays » (`/country`) : liste, création, activation, ouverture d'une école. Le pays vient de la table `country_admins` et du jeton (claim `country`).
+- Matrice des rôles et permissions : libellés complets en français et en anglais (groupes et permissions), le code technique reste visible en petit.
+- Années scolaires : table `school_years`, année par défaut déduite du calendrier du pays (données, pas code) ou choisie à la création de l'école, page « Années scolaires » (ouvrir une année, reprendre les classes promues au niveau suivant, changer d'année en cours). Les pages classes, notes académiques et ministère utilisent l'année de l'école.
+- Migrations 116, 117, 118 appliquées sur Supabase ; CI verte ; déploiements en ligne.
+
+**Limites connues / reste à faire**
+- Les rôles et permissions personnalisés par pays (créer un rôle à la main, permissions propres à un pays) ne sont pas encore faits : la matrice reste globale.
+- La reprise d'année copie les classes ; la promotion des élèves et la reprise des frais restent à faire.
+- La 117 remplace la fonction de jeton de connexion : testée par CI seulement dans l'API (mode simulé), pas encore avec un vrai compte de pays.
+- Modules d'école manquants : discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie, LMS, classes virtuelles, devoirs/examens surveillés, présence QR/RFID, formations et inscriptions en ligne, diplômes QR, PayPal, marque blanche, « Voir comme » sur mobile.
