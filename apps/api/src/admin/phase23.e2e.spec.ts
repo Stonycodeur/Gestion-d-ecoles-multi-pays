@@ -45,8 +45,8 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
 
   it('reminds overdue loans only', async () => {
     const b = (await call('post', '/life/books', adm).send({ title: 'Les Misérables', copies: 2 }).expect(201)).body;
-    await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2031-09-01', due_on: '2031-09-15' }).expect(201);
-    await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2031-09-01', due_on: '2031-09-20', returned_on: '2031-09-10' }).expect(201);
+    await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2020-09-01', due_on: '2020-09-15' }).expect(201);
+    await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2020-09-01', due_on: '2020-09-20', returned_on: '2020-09-10' }).expect(201);
     const r = (await call('post', '/life/loans/remind', adm).expect(201)).body;
     expect(r.overdue).toBe(1);
     const stuT = await tokx('student', 82, { student_id: stu });
