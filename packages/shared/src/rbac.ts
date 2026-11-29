@@ -15,7 +15,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
   // Legacy alias of 'admin' kept so existing accounts keep working; no longer offered anywhere.
   tenant_super_admin: [...ALL_TENANT, 'admins:create', 'ministry:send'],
   // School administrator: manages only the school he is assigned to.
-  admin: [...ALL_TENANT, 'admins:create', 'ministry:send'],
+  // (the transmission to the ministries is validated by the direction, not by the administrator: spec 6.18)
+  admin: [...ALL_TENANT.filter((p) => p !== 'ministry:send'), 'admins:create'],
   head: ['students:read', 'news:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:validate', 'lessons:read', 'lessons:visa',
     'grades:read', 'grades:write', 'absences:read', 'absences:write', 'absences:validate', 'oaa:read', 'ministry:send', 'billing:read',
     'ai:use', 'locker:read', 'locker:write', 'predictive:read', 'messages:all', 'news:write', 'notify:send', 'oaa:write', 'oaa:configure', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
