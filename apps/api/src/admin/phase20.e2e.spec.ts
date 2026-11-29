@@ -62,9 +62,9 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   });
   it('the root edits the rules of any country or of all of them; the country layer sits on top', async () => {
     const t = (await call('get', '/roles/matrix?country=CI', rootT).expect(200)).body.roles.find((r: any) => r.code === 'accountant');
-    await call('put', '/roles/accountant/permissions?country=CI', rootT).send({ permissions: t.permissions.filter((x: string) => x !== 'students:read') }).expect(200);
-    expect(await rights('accountant', 'e2e_r_ci', 85)).not.toContain('students:read');
-    expect(await rights('accountant', 'e2e_r_ga', 86)).toContain('students:read');
+    await call('put', '/roles/accountant/permissions?country=CI', rootT).send({ permissions: t.permissions.filter((x: string) => x !== 'billing:write') }).expect(200);
+    expect(await rights('accountant', 'e2e_r_ci', 85)).not.toContain('billing:write');
+    expect(await rights('accountant', 'e2e_r_ga', 86)).toContain('billing:write');
     const g = (await call('get', '/roles/matrix', rootT).expect(200)).body; expect(g.country).toBe('');
     await call('post', '/roles/accountant/reset?country=CI', rootT).expect(201);
   });
