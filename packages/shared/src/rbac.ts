@@ -39,6 +39,7 @@ export interface Principal {
   roles: RoleCode[];
   tenantId?: string | null;
   isRoot?: boolean;
+  ruleCountry?: string;    // country whose role rules apply to this request (country of the school being worked in)
   countryCode?: string;    // country super-admin: ISO code of the one country whose schools he manages
   classIds?: string[];     // teacher: classes taught
   childIds?: string[];     // guardian: linked students
@@ -56,7 +57,7 @@ export function principalHas(p: Principal, perm: string): boolean {
   if (p.isRoot) return true;
   if (p.extraRevoke?.includes(perm)) return false;
   if (p.extraGrant?.includes(perm) && !NON_GRANTABLE.includes(perm)) return true;
-  return p.roles.some((r) => r !== 'root_super_admin' && roleHas(r, perm));
+  return p.roles.some((r) => r !== 'root_super_admin' && roleHas(r, perm, p.ruleCountry));
 }
 export interface Resource {
   tenantId?: string; classId?: string; studentId?: string;
@@ -71,14 +72,16 @@ const CHILD_ONLY_GUARDIAN = new Set(['absences:read', 'grades:read', 'oaa:read',
 /** Changes made by the root super-admin on top of the defaults above (loaded from the database by the API). Empty by default, so the pure rules stay testable. */
 export type RoleOverrides = Partial<Record<RoleCode, { grant: string[]; revoke: string[] }>>;
 let overrides: RoleOverrides = {};
-export const setRoleOverrides = (o: RoleOverrides): void => { overrides = o; };
-/** Permissions a role holds right now: the defaults, minus what was revoked, plus what was granted. The root keeps '*'. */
-export function effectivePermissions(role: RoleCode): string[] {
+let countryOverrides: Record<string, RoleOverrides> = {};
+/** Global changes (root) and, per country (upper-case ISO code), the changes of that country's super-admin; the country layer applies on top. */
+export const setRoleOverrides = (o: RoleOverrides, byCountry: Record<string, RoleOverrides> = {}): void => { overrides = o; countryOverrides = byCountry; };
+const layer = (list: string[], o?: { grant: string[]; revoke: string[] }) => (o ? [...new Set([...list.filter((p) => !o.revoke.includes(p)), ...o.grant])] : list);
+/** Permissions a role holds right now: the defaults, the global changes, then the changes of the country (when given). The root keeps '*'. */
+export function effectivePermissions(role: RoleCode, country?: string): string[] {
   const base = ROLE_PERMISSIONS[role] ?? [];
   if (base.includes('*')) return base;
-  const o = overrides[role];
-  if (!o) return base;
-  return [...new Set([...base.filter((p) => !o.revoke.includes(p)), ...o.grant])];
+  const g = layer(base, overrides[role]);
+  return country ? layer(g, countryOverrides[country.toUpperCase()]?.[role]) : g;
 }
 /** Every permission code the platform knows (used by the role editor). 'tenants:manage' is root-only and never grantable. */
 export function allPermissions(): string[] {
@@ -86,8 +89,8 @@ export function allPermissions(): string[] {
 }
 
 /** True when the role holds the permission right now (defaults plus the root's changes). */
-export function roleHas(role: RoleCode, perm: string): boolean {
-  const list = effectivePermissions(role);
+export function roleHas(role: RoleCode, perm: string, country?: string): boolean {
+  const list = effectivePermissions(role, country);
   return list.includes('*') || list.includes(perm);
 }
 
@@ -98,7 +101,7 @@ export function can(p: Principal, permission: string, r: Resource = {}, now: num
   if (r.tenantId && p.tenantId !== r.tenantId) return { allowed: false, reason: 'cross-tenant access denied' };
   if (p.extraRevoke?.includes(permission)) return { allowed: false, reason: 'right withdrawn for this person' };
   if (p.extraGrant?.includes(permission) && !NON_GRANTABLE.includes(permission) && (permission !== 'gps:read' || r.consentGranted === true)) return { allowed: true, reason: 'granted to this person' };
-  const granting = p.roles.filter((role) => role !== 'root_super_admin' && roleHas(role, permission));
+  const granting = p.roles.filter((role) => role !== 'root_super_admin' && roleHas(role, permission, p.ruleCountry));
   if (!granting.length) return { allowed: false, reason: 'permission not granted to role' };
 
   // The most permissive granting role that passes its ABAC rule wins.

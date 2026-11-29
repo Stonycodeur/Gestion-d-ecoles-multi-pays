@@ -49,14 +49,15 @@ export class SchoolUsersService {
   async rights(slug: string, p: Principal, id: string) {
     const row = await this.target(slug, p, id);
     const mine = this.perms.userRights(id, slug);
+    const cty = (await this.perms.tenantCountry(slug)) ?? undefined;
     const grantable = allPermissions().filter((x) => !NON_GRANTABLE.includes(x) && (p.isRoot || principalHas(p, x)));
-    return { role: row.role, role_permissions: effectivePermissions(row.role as RoleCode), grant: mine.grant, revoke: mine.revoke, grantable, all: allPermissions().filter((x) => !NON_GRANTABLE.includes(x)) };
+    return { role: row.role, role_permissions: effectivePermissions(row.role as RoleCode, cty), custom_role: this.perms.customRoleOf(id, slug), grant: mine.grant, revoke: mine.revoke, grantable, all: allPermissions().filter((x) => !NON_GRANTABLE.includes(x)) };
   }
   async setRights(slug: string, p: Principal, id: string, b: any) {
     const row = await this.target(slug, p, id);
     const list = (x: unknown, n: string): string[] => { if (x === undefined) return []; if (!Array.isArray(x) || x.some((v) => typeof v !== 'string')) throw new BadRequestException(`${n} must be a list of permission codes`); return x as string[]; };
     const grant = list(b?.grant, 'grant'); const revoke = list(b?.revoke, 'revoke');
-    const roleHas = new Set(effectivePermissions(row.role as RoleCode));
+    const roleHas = new Set(effectivePermissions(row.role as RoleCode, (await this.perms.tenantCountry(slug)) ?? undefined));
     for (const x of grant) { if (!p.isRoot && !principalHas(p, x)) throw new ForbiddenException(`you cannot give a right you do not hold: ${x}`); if (roleHas.has(x)) throw new BadRequestException(`already part of the role: ${x}`); }
     for (const x of revoke) if (!roleHas.has(x)) throw new BadRequestException(`not part of the role, nothing to withdraw: ${x}`);
     return this.perms.setUserRights(slug, p.id, id, grant, revoke);

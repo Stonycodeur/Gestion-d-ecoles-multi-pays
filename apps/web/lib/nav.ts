@@ -59,5 +59,6 @@ export const PLATFORM: NavGroup = { title: { fr: 'Plateforme', en: 'Platform' },
 /** Country group, shown to a country super-admin only: the schools of his country. */
 export const COUNTRY: NavGroup = { title: { fr: 'Mon pays', en: 'My country' }, items: [
   { href: '/country', icon: 'shield', label: { fr: 'Écoles du pays', en: 'Country schools' }, desc: { fr: 'Créer, ouvrir et gérer les écoles de votre pays', en: 'Create, open and manage the schools of your country' } },
+  { href: '/country/roles', icon: 'key', label: { fr: 'Rôles et permissions', en: 'Roles and permissions' }, desc: { fr: 'Droits des rôles de votre pays, rôles personnalisés', en: 'Role rights of your country, custom roles' } },
 ] };
 export const findAny = (path: string): NavItem | undefined => [...PLATFORM.items, ...COUNTRY.items, ...NAV.flatMap((g) => g.items)].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];

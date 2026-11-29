@@ -266,3 +266,15 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - La reprise d'année copie les classes ; la promotion des élèves et la reprise des frais restent à faire.
 - La 117 remplace la fonction de jeton de connexion : testée par CI seulement dans l'API (mode simulé), pas encore avec un vrai compte de pays.
 - Modules d'école manquants : discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie, LMS, classes virtuelles, devoirs/examens surveillés, présence QR/RFID, formations et inscriptions en ligne, diplômes QR, PayPal, marque blanche, « Voir comme » sur mobile.
+
+## Phase 20 — Rôles et permissions par pays, rôles personnalisés
+**Fait**
+- Permissions des rôles propres à chaque pays : couche pays au-dessus des règles globales (`role_permission_overrides.country_code`, '' = tous les pays). Le Super-Admin de pays (`roles:manage`) modifie uniquement les rôles de son pays ; le root édite les règles de base ou celles de n'importe quel pays (`?country=`).
+- Droits non cessibles (`tenants:manage`, `country:manage`, `roles:manage`) jamais accordables à un rôle ; on ne peut pas donner un droit qu'on ne détient pas ; le rôle du Super-Admin de pays n'est pas modifiable par lui-même.
+- Rôles personnalisés par pays (table `custom_roles`, base = rôle standard pour garder les règles de portée) : création, édition des permissions, attribution à une personne d'une école du pays (`user_custom_roles`), suppression.
+- Écran web `/root/roles` (choix du pays pour le root) et `/country/roles` (Super-Admin de pays) ; migration `119_country_roles.sql` (CI + docker-compose) ; tests unitaires et e2e.
+**Reste à faire**
+- Interface d'attribution d'un rôle personnalisé à une personne (l'API `PUT /roles/custom/assign/:tenant/:userId` existe ; pas encore d'écran ni de choix à la création de compte, ni côté mobile).
+- Modules de vie scolaire (discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie), puis les autres modules du cahier élargi.
+**Problèmes connus**
+- Le jeton ne porte pas le rôle personnalisé : il est lu en base (cache 5 s).
