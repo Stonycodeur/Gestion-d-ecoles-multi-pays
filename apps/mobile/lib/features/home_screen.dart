@@ -1,3 +1,4 @@
+import 'life_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation.dart';
@@ -66,6 +67,12 @@ Widget? screenFor(String href, SchoolNav nav) => switch (href) {
       '/xr' => const XrViewerScreen(),
       '/visitor' => const VisitorApplicationsScreen(),
       '/school/classes' => const ClassesScreen(),
+      '/life/discipline' => LifeModuleScreen(mod: 'discipline', nav: nav),
+      '/life/council' => LifeModuleScreen(mod: 'council', nav: nav),
+      '/life/canteen' => LifeModuleScreen(mod: 'canteen', nav: nav),
+      '/life/transport' => LifeModuleScreen(mod: 'transport', nav: nav),
+      '/life/library' => LifeModuleScreen(mod: 'library', nav: nav),
+      '/life/infirmary' => LifeModuleScreen(mod: 'infirmary', nav: nav),
       _ => null,
     };
 
