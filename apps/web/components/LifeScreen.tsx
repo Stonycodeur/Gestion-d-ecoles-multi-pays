@@ -1,13 +1,13 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Shell from './Shell';
-import { api } from '../lib/api';
+import { api, openPdf } from '../lib/api';
 import { msgOf } from '../lib/profile';
 import { useLang } from '../lib/useLang';
 
 type Opt = [string, string, string];
 interface Field { n: string; fr: string; en: string; kind: 'text' | 'date' | 'number' | 'select' | 'student' | 'class' | 'ref' | 'check' | 'list'; opts?: Opt[]; ref?: string; req?: boolean; def?: string }
-interface Tab { key: string; fr: string; en: string; res: string; fields: Field[]; cols: string[]; actions?: ('validate' | 'return')[] }
+interface Tab { key: string; fr: string; en: string; res: string; fields: Field[]; cols: string[]; actions?: ('validate' | 'return' | 'pv' | 'invoice')[]; toolbar?: 'remind' }
 export type LifeMod = 'discipline' | 'council' | 'canteen' | 'transport' | 'library' | 'infirmary';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -20,25 +20,25 @@ const TABS: Record<LifeMod, { fr: string; en: string; descFr: string; descEn: st
       fields: [{ n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'kind', fr: 'Type', en: 'Type', kind: 'select', opts: KIND, def: 'incident' }, { n: 'occurred_on', fr: 'Date', en: 'Date', kind: 'date', def: today() }, { n: 'category', fr: 'Catégorie', en: 'Category', kind: 'text' },
         { n: 'description', fr: 'Description des faits', en: 'What happened', kind: 'text', req: true }, { n: 'sanction_type', fr: 'Sanction (avertissement, retenue, exclusion…)', en: 'Sanction (warning, detention, suspension…)', kind: 'text' }, { n: 'sanction_until', fr: 'Jusqu’au', en: 'Until', kind: 'date' }, { n: 'points', fr: 'Points (+/−)', en: 'Points (+/−)', kind: 'number' }] }] },
   council: { fr: 'Conseil de classe', en: 'Class council', descFr: 'Délibérations par classe et période : décisions et appréciations, validées par la direction.', descEn: 'Deliberations per class and period: decisions and comments, validated by the direction.',
-    tabs: [{ key: 'councils', fr: 'Conseils', en: 'Councils', res: 'councils', actions: ['validate'], cols: ['school_year', 'period_code', 'class_id', 'held_on', 'president', 'status'],
+    tabs: [{ key: 'councils', fr: 'Conseils', en: 'Councils', res: 'councils', actions: ['validate', 'pv'], cols: ['school_year', 'period_code', 'class_id', 'held_on', 'president', 'status'],
       fields: [{ n: 'class_id', fr: 'Classe', en: 'Class', kind: 'class', req: true }, { n: 'period_code', fr: 'Période (T1, S1…)', en: 'Period (T1, S1…)', kind: 'text', req: true }, { n: 'school_year', fr: 'Année scolaire', en: 'School year', kind: 'text', req: true }, { n: 'held_on', fr: 'Date', en: 'Date', kind: 'date' }, { n: 'president', fr: 'Président', en: 'Chair', kind: 'text' }, { n: 'notes', fr: 'Notes', en: 'Notes', kind: 'text' }] },
     { key: 'decisions', fr: 'Décisions par élève', en: 'Decisions per student', res: 'decisions', cols: ['council_id', 'student_id', 'decision', 'appreciation'],
       fields: [{ n: 'council_id', fr: 'Conseil', en: 'Council', kind: 'ref', ref: 'councils', req: true }, { n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'decision', fr: 'Décision', en: 'Decision', kind: 'select', opts: DECISION, req: true }, { n: 'appreciation', fr: 'Appréciation', en: 'Comment', kind: 'text' }] }] },
   canteen: { fr: 'Cantine', en: 'Canteen', descFr: 'Menus, abonnements et repas pris.', descEn: 'Menus, subscriptions and meals taken.',
     tabs: [{ key: 'menus', fr: 'Menus', en: 'Menus', res: 'menus', cols: ['on_date', 'meal', 'items', 'price'],
       fields: [{ n: 'on_date', fr: 'Date', en: 'Date', kind: 'date', def: today() }, { n: 'meal', fr: 'Repas', en: 'Meal', kind: 'select', opts: [['lunch', 'Déjeuner', 'Lunch'], ['breakfast', 'Petit-déjeuner', 'Breakfast'], ['snack', 'Goûter', 'Snack'], ['dinner', 'Dîner', 'Dinner']] }, { n: 'items', fr: 'Plats', en: 'Dishes', kind: 'text', req: true }, { n: 'price', fr: 'Prix', en: 'Price', kind: 'number' }] },
-    { key: 'subs', fr: 'Abonnements', en: 'Subscriptions', res: 'canteen-subscriptions', cols: ['student_id', 'plan', 'active', 'starts_on', 'ends_on'],
+    { key: 'subs', fr: 'Abonnements', en: 'Subscriptions', res: 'canteen-subscriptions', actions: ['invoice'], cols: ['student_id', 'plan', 'active', 'starts_on', 'ends_on'],
       fields: [{ n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'plan', fr: 'Formule', en: 'Plan', kind: 'select', opts: [['monthly', 'Mensuelle', 'Monthly'], ['daily', 'Journalière', 'Daily'], ['weekly', 'Hebdomadaire', 'Weekly'], ['term', 'Trimestrielle', 'Per term'], ['occasional', 'Occasionnelle', 'Occasional']] }, { n: 'starts_on', fr: 'Début', en: 'Start', kind: 'date' }, { n: 'ends_on', fr: 'Fin', en: 'End', kind: 'date' }] },
     { key: 'meals', fr: 'Repas pris', en: 'Meals taken', res: 'canteen-meals', cols: ['on_date', 'student_id'], fields: [{ n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'on_date', fr: 'Date', en: 'Date', kind: 'date', def: today() }] }] },
   transport: { fr: 'Transport scolaire', en: 'School transport', descFr: 'Lignes, arrêts, horaires et inscriptions des élèves.', descEn: 'Routes, stops, times and student subscriptions.',
     tabs: [{ key: 'routes', fr: 'Lignes', en: 'Routes', res: 'routes', cols: ['name', 'stops', 'driver_name', 'vehicle', 'capacity', 'morning_time', 'evening_time'],
       fields: [{ n: 'name', fr: 'Nom de la ligne', en: 'Route name', kind: 'text', req: true }, { n: 'stops', fr: 'Arrêts (séparés par des virgules)', en: 'Stops (comma-separated)', kind: 'list' }, { n: 'driver_name', fr: 'Chauffeur', en: 'Driver', kind: 'text' }, { n: 'vehicle', fr: 'Véhicule', en: 'Vehicle', kind: 'text' }, { n: 'capacity', fr: 'Places', en: 'Seats', kind: 'number' }, { n: 'morning_time', fr: 'Départ matin', en: 'Morning time', kind: 'text' }, { n: 'evening_time', fr: 'Départ soir', en: 'Evening time', kind: 'text' }] },
-    { key: 'subs', fr: 'Inscriptions', en: 'Subscriptions', res: 'transport-subscriptions', cols: ['student_id', 'route_id', 'stop_name', 'direction', 'active'],
+    { key: 'subs', fr: 'Inscriptions', en: 'Subscriptions', res: 'transport-subscriptions', actions: ['invoice'], cols: ['student_id', 'route_id', 'stop_name', 'direction', 'active'],
       fields: [{ n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'route_id', fr: 'Ligne', en: 'Route', kind: 'ref', ref: 'routes', req: true }, { n: 'stop_name', fr: 'Arrêt', en: 'Stop', kind: 'text' }, { n: 'direction', fr: 'Trajet', en: 'Direction', kind: 'select', opts: [['both', 'Aller-retour', 'Both ways'], ['morning', 'Matin', 'Morning'], ['evening', 'Soir', 'Evening']] }] }] },
   library: { fr: 'Bibliothèque', en: 'Library', descFr: 'Catalogue, prêts et retours.', descEn: 'Catalogue, loans and returns.',
     tabs: [{ key: 'books', fr: 'Catalogue', en: 'Catalogue', res: 'books', cols: ['title', 'author', 'category', 'copies'],
       fields: [{ n: 'title', fr: 'Titre', en: 'Title', kind: 'text', req: true }, { n: 'author', fr: 'Auteur', en: 'Author', kind: 'text' }, { n: 'isbn', fr: 'ISBN', en: 'ISBN', kind: 'text' }, { n: 'category', fr: 'Catégorie', en: 'Category', kind: 'text' }, { n: 'copies', fr: 'Exemplaires', en: 'Copies', kind: 'number', def: '1' }] },
-    { key: 'loans', fr: 'Prêts', en: 'Loans', res: 'loans', actions: ['return'], cols: ['book_id', 'student_id', 'loaned_on', 'due_on', 'returned_on'],
+    { key: 'loans', fr: 'Prêts', en: 'Loans', res: 'loans', actions: ['return'], toolbar: 'remind', cols: ['book_id', 'student_id', 'loaned_on', 'due_on', 'returned_on'],
       fields: [{ n: 'book_id', fr: 'Livre', en: 'Book', kind: 'ref', ref: 'books', req: true }, { n: 'student_id', fr: 'Élève', en: 'Student', kind: 'student', req: true }, { n: 'due_on', fr: 'À rendre le', en: 'Due on', kind: 'date', req: true }] }] },
   infirmary: { fr: 'Infirmerie', en: 'Infirmary', descFr: 'Passages à l’infirmerie. Données de santé : accès limité à l’équipe éducative, à la direction et aux parents de l’élève.', descEn: 'Infirmary visits. Health data: only the education team, the direction and the student’s parents.',
     tabs: [{ key: 'visits', fr: 'Passages', en: 'Visits', res: 'visits', cols: ['visited_at', 'student_id', 'reason', 'care', 'outcome', 'guardian_notified'],
@@ -103,6 +103,14 @@ export default function LifeScreen({ mod }: { mod: LifeMod }) {
   };
   const patch = async (id: string, b: object, ok: string) => { const r = await api(`/life/${cur.res}/${id}`, { method: 'PATCH', online: true, body: b }); if (!r.ok) { setErr(msgOf(r)); return; } setMsg(ok); await load(); };
   const del = async (id: string) => { const r = await api(`/life/${cur.res}/${id}`, { method: 'DELETE', online: true }); if (!r.ok) { setErr(msgOf(r)); return; } await load(); };
+  const pv = async (id: string) => { setErr(''); if (!(await openPdf(`/life/councils/${id}/pv?locale=${fr ? 'fr' : 'en'}`))) setErr(t('Impossible de générer le PV.', 'Could not generate the minutes.')); };
+  const remind = async () => { setErr(''); const r = await api<any>('/life/loans/remind', { method: 'POST', online: true }); if (!r.ok) { setErr(msgOf(r)); return; } setMsg(t(`${r.data.reminded} famille(s) prévenue(s) sur ${r.data.overdue} prêt(s) en retard.`, `${r.data.reminded} family(ies) reminded out of ${r.data.overdue} overdue loan(s).`)); };
+  const invoice = async (id: string) => {
+    const a = window.prompt(t('Montant à facturer (dans la devise du pays)', 'Amount to bill (in the country currency)')); if (!a) return;
+    const due = window.prompt(t('Première échéance (AAAA-MM-JJ)', 'First due date (YYYY-MM-DD)'), today()); if (!due) return;
+    const r = await api<any>(`/life/${cur.res}/${id}/invoice`, { method: 'POST', online: true, body: { amount: Number(a), first_due_on: due, installments: 1 } });
+    if (!r.ok) { setErr(msgOf(r)); return; } setMsg(t(`Facture ${r.data.number} émise.`, `Invoice ${r.data.number} issued.`));
+  };
   const optsFor = (f: Field) => f.kind === 'student' ? Object.entries(students) : f.kind === 'class' ? Object.entries(classes) : f.kind === 'ref' ? Object.entries(refs[f.ref!] ?? {}) : (f.opts ?? []).map((o): [string, string] => [o[0], fr ? o[1] : o[2]]);
   const cols = useMemo(() => cur.cols, [cur]);
 
@@ -110,6 +118,7 @@ export default function LifeScreen({ mod }: { mod: LifeMod }) {
     <Shell>
       <div className="page-head"><div><h1>{t(cfg.fr, cfg.en)}</h1><small>{t(cfg.descFr, cfg.descEn)}</small></div></div>
       {cfg.tabs.length > 1 && <div className="toolbar" role="tablist">{cfg.tabs.map((x) => <button key={x.key} type="button" role="tab" aria-selected={x.key === tab} className={x.key === tab ? '' : 'btn-sec'} onClick={() => setTab(x.key)}>{t(x.fr, x.en)}</button>)}</div>}
+      {canWrite && cur.toolbar === 'remind' && <div className="toolbar"><button type="button" className="btn-sec" onClick={remind}>{t('Relancer les retards', 'Remind overdue loans')}</button></div>}
       {err && <p role="alert">{err}</p>}{msg && <p role="status">{msg}</p>}
       {canWrite && (
         <details className="card" style={{ margin: '12px 0' }}><summary>{t('Ajouter', 'Add')}</summary>
@@ -125,13 +134,16 @@ export default function LifeScreen({ mod }: { mod: LifeMod }) {
         </details>)}
       {rows === null ? <p aria-busy="true">{t('Chargement…', 'Loading…')}</p> : rows.length === 0 ? <div className="empty-state">{t('Aucun enregistrement.', 'No records.')}</div> : (
         <div className="table-wrap"><table>
-          <thead><tr>{cols.map((c) => <th key={c} scope="col">{label(c)}</th>)}{canWrite && <th scope="col"><span className="sr-only">{t('Actions', 'Actions')}</span></th>}</tr></thead>
+          <thead><tr>{cols.map((c) => <th key={c} scope="col">{label(c)}</th>)}{(canWrite || cur.actions?.includes('pv')) && <th scope="col"><span className="sr-only">{t('Actions', 'Actions')}</span></th>}</tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>{cols.map((c) => <td key={c}>{show(c, r[c])}</td>)}
-              {canWrite && <td className="row-actions">
+              {(canWrite || cur.actions?.includes('pv')) && <td className="row-actions">
+                {cur.actions?.includes('pv') && <button type="button" className="btn-sec" onClick={() => pv(r.id)}>{t('PV (PDF)', 'Minutes (PDF)')}</button>}
+                {canWrite && <>
                 {cur.actions?.includes('validate') && r.status !== 'validated' && r.status !== 'closed' && <button type="button" className="btn-sec" onClick={() => patch(r.id, { status: 'validated' }, t('Validé.', 'Validated.'))}>{t('Valider', 'Validate')}</button>}
                 {cur.actions?.includes('return') && !r.returned_on && <button type="button" className="btn-sec" onClick={() => patch(r.id, { returned_on: today() }, t('Retour enregistré.', 'Return recorded.'))}>{t('Retour', 'Return')}</button>}
-                <button type="button" className="btn-sec" onClick={() => del(r.id)}>{t('Supprimer', 'Delete')}</button></td>}
+                {cur.actions?.includes('invoice') && r.active && <button type="button" className="btn-sec" onClick={() => invoice(r.id)}>{t('Facturer', 'Bill')}</button>}
+                <button type="button" className="btn-sec" onClick={() => del(r.id)}>{t('Supprimer', 'Delete')}</button></>}</td>}
             </tr>))}</tbody>
         </table></div>)}
     </Shell>
