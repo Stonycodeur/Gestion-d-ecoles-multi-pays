@@ -54,6 +54,8 @@ export class CoreGuard implements CanActivate {
     }
     await this.perms.refresh();   // role and personal rights edited by an administrator apply within seconds
     let principal2 = principal;
+    const ruleCountry = (req.tenantSlug ? await this.perms.tenantCountry(req.tenantSlug) : null) ?? cc ?? undefined;
+    principal.ruleCountry = ruleCountry;
     if (!principal.isRoot) {
       this.perms.applyTo(principal, req.tenantSlug);
       const fl = this.perms.flagsOf(principal.id, req.tenantSlug);
@@ -68,7 +70,7 @@ export class CoreGuard implements CanActivate {
       as = await this.schoolUsers.firstOfRole(req.tenantSlug, asRole) ?? undefined;
       if (!as) {
         // No account holds this role yet: the root still gets that role's menus and screens (without any personal data).
-        principal2 = { id: principal.id, roles: [asRole as RoleCode], isRoot: false, tenantId: req.tenantSlug, impersonatedBy: principal.id };
+        principal2 = { id: principal.id, roles: [asRole as RoleCode], isRoot: false, tenantId: req.tenantSlug, impersonatedBy: principal.id, ruleCountry };
         this.perms.applyTo(principal2, req.tenantSlug);
         await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: 'user.view_as_role', details: { role: asRole, path: req.path } });
       }
@@ -80,6 +82,7 @@ export class CoreGuard implements CanActivate {
       if (mutating && !principal.isRoot) throw new ForbiddenException('view-as is read-only');
       if (!can(principal, 'users:manage', { tenantId: req.tenantSlug }).allowed) throw new ForbiddenException('view-as needs the right to manage users');
       principal2 = await this.schoolUsers.viewAsPrincipal(req.tenantSlug, principal, as);
+      principal2.ruleCountry = ruleCountry;
       this.perms.applyTo(principal2, req.tenantSlug);
       await this.audit.log({ actorId: principal.id, tenant: req.tenantSlug, action: mutating ? 'user.view_as_action' : 'user.view_as', entity: 'user', entityId: as, details: { path: req.path, method: req.method } });
     }

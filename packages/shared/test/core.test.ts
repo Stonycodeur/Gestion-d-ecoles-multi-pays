@@ -203,3 +203,16 @@ test('school year default comes from the country calendar, never from the code',
   assert.equal(nextYearLabel('2026-2027'), '2027-2028'); assert.equal(nextYearLabel('2026'), '2027');
   assert.throws(() => nextYearLabel('26'));
 });
+
+test('role rules per country: the country layer sits on top of the global one and only applies to that country', () => {
+  setRoleOverrides({ teacher: { grant: [], revoke: ['grades:read'] } }, { GA: { teacher: { grant: ['grades:read', 'staff:read'], revoke: ['schedule:read'] } } });
+  assert.equal(effectivePermissions('teacher').includes('grades:read'), false);          // global: withdrawn
+  assert.equal(effectivePermissions('teacher', 'GA').includes('grades:read'), true);      // Gabon: given back
+  assert.equal(effectivePermissions('teacher', 'ga').includes('schedule:read'), false);   // case-insensitive country code
+  assert.equal(effectivePermissions('teacher', 'CI').includes('staff:read'), false);      // another country: nothing from Gabon
+  const t = { id: 'x', roles: ['teacher'], tenantId: 's' } as Principal;
+  assert.equal(principalHas({ ...t, ruleCountry: 'GA' }, 'staff:read'), true);
+  assert.equal(principalHas({ ...t, ruleCountry: 'CI' }, 'staff:read'), false);
+  assert.equal(effectivePermissions('root_super_admin', 'GA').includes('*'), true);
+  setRoleOverrides({});
+});
