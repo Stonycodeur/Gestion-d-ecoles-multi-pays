@@ -15,7 +15,7 @@ export default function RootConsole() {
   const { fr, t, l } = useLang();
   const [ov, setOv] = useState<any>(null); const [schools, setSchools] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const [denied, setDenied] = useState(false);
-  const [f, setF] = useState({ name: '', slug: '', school_type: 'lycee', scale: '', model: 'numeric', locale: 'fr' }); const [slugTouched, setSlugTouched] = useState(false);
+  const [f, setF] = useState({ name: '', slug: '', school_type: 'lycee', scale: '', model: 'numeric', locale: 'fr', school_year: '' }); const [slugTouched, setSlugTouched] = useState(false);
   const [geo, setGeo] = useState<GeoValue>(EMPTY_GEO); const [country, setCountry] = useState<GeoCountryInfo | null>(null); const [prop, setProp] = useState<any>(null);
   const [created, setCreated] = useState(''); const [del, setDel] = useState<any>(null);
 
@@ -36,7 +36,7 @@ export default function RootConsole() {
       const a = await api(`/geo/countries/${country.c}/activate`, { method: 'POST', online: true, body: { model: f.model, locale: f.locale } });
       if (!a.ok) { setErr(msgOf(a)); return; }
     }
-    const r = await api('/tenants', { method: 'POST', online: true, body: { slug: f.slug, name: f.name, school_type: f.school_type, country_code: country.c, region: geo.region, city: geo.city, grading_scale_code: f.scale || undefined, with_default_modules: true } });
+    const r = await api('/tenants', { method: 'POST', online: true, body: { slug: f.slug, name: f.name, school_type: f.school_type, country_code: country.c, region: geo.region, city: geo.city, grading_scale_code: f.scale || undefined, school_year: f.school_year || undefined, with_default_modules: true } });
     if (!r.ok) { setErr(msgOf(r)); return; }
     setMsg(t(`École « ${f.name} » créée avec son espace de données isolé.`, `School “${f.name}” created with its own isolated data space.`)); setCreated(f.slug);
     setF({ ...f, name: '', slug: '', scale: '' }); setSlugTouched(false); setGeo(EMPTY_GEO); setCountry(null); await load();
@@ -87,6 +87,7 @@ export default function RootConsole() {
           <label>{t('Type', 'Type')}<select value={f.school_type} onChange={(e) => setF({ ...f, school_type: e.target.value, scale: '' })}>{TYPES.map((x) => <option key={x[0]} value={x[0]}>{fr ? x[1] : x[2]}</option>)}</select></label>
         </div>
         <GeoPicker value={geo} onChange={setGeo} onCountry={setCountry} />
+        <div className="form-grid" style={{ marginTop: 12 }}><label>{t('Année scolaire de départ (facultatif)', 'Starting school year (optional)')}<input placeholder={t('ex. 2026-2027 — vide : année par défaut du pays', 'e.g. 2026-2027 — empty: the country’s default year')} value={f.school_year} onChange={(e) => setF({ ...f, school_year: e.target.value.trim() })} /></label></div>
         {country && !country.activated && (
           <fieldset>
             <legend>{t(`Activer ${country.fr} sur la plateforme`, `Activate ${country.n} on the platform`)}</legend>

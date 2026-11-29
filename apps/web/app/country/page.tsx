@@ -14,14 +14,14 @@ export default function CountryConsole() {
   const { fr, t } = useLang();
   const [country, setCountry] = useState('');
   const [schools, setSchools] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
-  const [f, setF] = useState({ name: '', slug: '', school_type: 'lycee', region: '', city: '' }); const [touched, setTouched] = useState(false);
+  const [f, setF] = useState({ name: '', slug: '', school_type: 'lycee', region: '', city: '', school_year: '' }); const [touched, setTouched] = useState(false);
 
   const load = useCallback(async () => { const s = await api('/tenants'); setSchools(s.data ?? []); }, []);
   useEffect(() => { const s = getSession(); if (s) { const c = decodeClaims(s.token).country; setCountry(typeof c === 'string' ? c.toUpperCase() : ''); } void load(); }, [load]);
 
   const create = async () => {
     setErr(''); setMsg('');
-    const r = await api('/tenants', { method: 'POST', online: true, body: { slug: f.slug, name: f.name, school_type: f.school_type, country_code: country, region: f.region || undefined, city: f.city || undefined, with_default_modules: true } });
+    const r = await api('/tenants', { method: 'POST', online: true, body: { slug: f.slug, name: f.name, school_type: f.school_type, country_code: country, region: f.region || undefined, city: f.city || undefined, school_year: f.school_year || undefined, with_default_modules: true } });
     if (!r.ok) { setErr(msgOf(r)); return; }
     setMsg(t(`École « ${f.name} » créée avec son espace de données isolé.`, `School “${f.name}” created with its own isolated data space.`));
     setF({ ...f, name: '', slug: '', region: '', city: '' }); setTouched(false); await load();
@@ -55,6 +55,7 @@ export default function CountryConsole() {
           <label>{t('Type', 'Type')}<select value={f.school_type} onChange={(e) => setF({ ...f, school_type: e.target.value })}>{TYPES.map((x) => <option key={x[0]} value={x[0]}>{fr ? x[1] : x[2]}</option>)}</select></label>
           <label>{t('Province / région', 'Province / region')}<input value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></label>
           <label>{t('Ville', 'City')}<input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
+          <label>{t('Année scolaire de départ (facultatif)', 'Starting school year (optional)')}<input placeholder={t('ex. 2026-2027 — vide : année par défaut du pays', 'e.g. 2026-2027 — empty: the country’s default year')} value={f.school_year} onChange={(e) => setF({ ...f, school_year: e.target.value.trim() })} /></label>
         </div>
         <p style={{ marginTop: 14 }}><button onClick={create} disabled={!f.name || f.slug.length < 2 || !country}>{t('Créer l’établissement', 'Create the school')}</button></p>
       </section>

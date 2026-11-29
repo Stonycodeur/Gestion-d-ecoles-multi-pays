@@ -106,4 +106,20 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('get', '/tenants', adm).expect(403);                                      // a school administrator manages no other school
     await admin.query("DELETE FROM country_admins WHERE user_id = $1", [U(61)]); await perms.refresh(true);
   });
+  it('school years: default from the country calendar, chosen at creation, a new year starts with fresh classes', async () => {
+    const ga = (await call('get', '/school/years', rootT).set('X-Tenant', 'e2e_p17').expect(200)).body;
+    expect(ga.current.label).toMatch(/^\d{4}-\d{4}$/);                       // Gabon: October → June spans two calendar years
+    await admin.query("DROP SCHEMA IF EXISTS tenant_e2e_yr CASCADE"); await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_yr'"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_yr'");
+    await call('post', '/tenants', rootT).send({ slug: 'e2e_yr', name: 'Collège Année', school_type: 'college', country_code: 'GA', school_year: '2031-2032' }).expect(201);
+    expect((await call('get', '/school/years/current', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body.label).toBe('2031-2032');
+    await call('post', '/tenants', rootT).send({ slug: 'e2e_yr2', name: 'Mauvaise année', school_type: 'college', country_code: 'GA', school_year: '2031' }).expect(400);   // one-year label impossible for this calendar
+    await call('post', '/classes', rootT).set('X-Tenant', 'e2e_yr').send({ name: '6e A', level_code: '6e', section: 'A', school_year: '2031-2032' }).expect(201);
+    const opened = (await call('post', '/school/years', rootT).set('X-Tenant', 'e2e_yr').send({ copy_classes: true, make_current: true }).expect(201)).body;
+    expect(opened.label).toBe('2032-2033'); expect(opened.copied_classes).toBe(1);
+    expect((await call('get', '/school/years/current', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body.label).toBe('2032-2033');
+    const cls = (await call('get', '/classes', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body; const rows = Array.isArray(cls) ? cls : cls.data;
+    expect(rows.some((c: any) => c.school_year === '2032-2033' && c.name === '5e A')).toBe(true);   // promoted to the next level of the country's system
+    await call('post', '/school/years', rootT).set('X-Tenant', 'e2e_yr').send({ label: '2032-2033' }).expect(409);
+    const head = await tok('head', 'e2e_yr', 71); await call('post', '/school/years', head).send({}).expect(403);
+  });
 });
