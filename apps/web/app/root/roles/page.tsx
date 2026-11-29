@@ -8,7 +8,7 @@ import { msgOf } from '../../../lib/profile';
 import { useLang } from '../../../lib/useLang';
 
 interface Role { code: string; label_fr: string; label_en: string; scope: string; editable: boolean; permissions: string[]; changed: boolean }
-interface Matrix { roles: Role[]; permissions: { code: string; group: string }[] }
+interface Matrix { roles: Role[]; permissions: { code: string; group: string; label_fr: string; label_en: string; group_fr: string; group_en: string }[] }
 
 /** Roles and permissions: which role may do what. Changes apply platform-wide; the root and visitor roles are fixed. */
 export default function RolesPage() {
@@ -29,9 +29,12 @@ export default function RolesPage() {
   const role = m?.roles.find((r) => r.code === code);
   const groups = useMemo(() => {
     const g = new Map<string, string[]>();
-    for (const p of m?.permissions ?? []) if (!q || p.code.includes(q.toLowerCase())) g.set(p.group, [...(g.get(p.group) ?? []), p.code]);
+    for (const p of m?.permissions ?? []) if (!q || p.code.includes(q.toLowerCase()) || p.label_fr.toLowerCase().includes(q.toLowerCase()) || p.label_en.toLowerCase().includes(q.toLowerCase())) g.set(p.group, [...(g.get(p.group) ?? []), p.code]);
     return [...g.entries()];
   }, [m, q]);
+  const permOf = (c: string) => m?.permissions.find((x) => x.code === c);
+  const plabel = (c: string) => { const x = permOf(c); return x ? (fr ? x.label_fr : x.label_en) : c; };
+  const glabel = (g: string) => { const x = m?.permissions.find((y) => y.group === g); return x ? (fr ? x.group_fr : x.group_en) : g; };
   const dirty = !!role && (draft.size !== role.permissions.length || role.permissions.some((p) => !draft.has(p)));
   const label = (r: Role) => (fr ? r.label_fr : r.label_en);
   const toggle = (p: string) => { const n = new Set(draft); if (n.has(p)) n.delete(p); else n.add(p); setDraft(n); setMsg(''); };
@@ -76,10 +79,10 @@ export default function RolesPage() {
                 const on = ps.filter((p) => draft.has(p)).length;
                 return (
                   <fieldset key={g} className="perm-group">
-                    <legend>{g} <small>({on}/{ps.length})</small></legend>
+                    <legend>{glabel(g)} <small>({on}/{ps.length})</small></legend>
                     {role.editable && <div className="row-actions"><button type="button" className="btn-sec" onClick={() => toggleGroup(ps, true)}>{t('Tout cocher', 'Select all')}</button><button type="button" className="btn-sec" onClick={() => toggleGroup(ps, false)}>{t('Tout décocher', 'Clear all')}</button></div>}
                     <div className="perm-grid">{ps.map((p) => (
-                      <label key={p} className="check"><input type="checkbox" checked={draft.has(p)} disabled={!role.editable} onChange={() => toggle(p)} /> <code>{p}</code></label>))}</div>
+                      <label key={p} className="check"><input type="checkbox" checked={draft.has(p)} disabled={!role.editable} onChange={() => toggle(p)} /> {plabel(p)} <small className="muted"><code>{p}</code></small></label>))}</div>
                   </fieldset>);
               })}
               {groups.length === 0 && <div className="empty-state"><Icon name="search" />{t('Aucune permission ne correspond.', 'No permission matches.')}</div>}

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, Param, Patch, Post, Put, Query, Req, StreamableFile } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Body, Controller, Get, Header, Param, Patch, Post, Put, Query, Req, StreamableFile } from '@nestjs/common';
 import { AcademicService } from './academic.service';
 import { TenantsService } from './tenants.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
@@ -52,10 +52,16 @@ export class AcademicController {
   @Post('lessons/:id/attachments') attach(@Req() r: CoreRequest, @Param('id') id: string, @Body() b: any) { const { slug, p } = need(r); return this.svc.addAttachment(slug, p, id, b); }
   @Get('lessons/:id/attachments/:att') async attachment(@Req() r: CoreRequest, @Param('id') id: string, @Param('att') att: string) { const { slug, p } = need(r); return file(await this.svc.getAttachment(slug, p, id, att)); }
 
-  // schools (root super-admin)
-  @Get('tenants') @RequirePermission('tenants:manage') listTenants() { return this.tenants.list(); }
-  @Get('tenants/proposals') @RequirePermission('tenants:manage') proposals(@Query('country_code') c: string, @Query('school_type') t: string) { return this.tenants.proposals(c, t); }
-  @Get('tenants/:slug') @RequirePermission('tenants:manage') tenant(@Param('slug') slug: string) { return this.tenants.get(slug); }
-  @Post('tenants') @RequirePermission('tenants:manage') createTenant(@Req() r: CoreRequest, @Body() b: any) { return this.tenants.create(r.principal!.id, b); }
-  @Patch('tenants/:slug') @RequirePermission('tenants:manage') updateTenant(@Req() r: CoreRequest, @Param('slug') slug: string, @Body() b: any) { return this.tenants.update(r.principal!.id, slug, b); }
+  // schools: the root super-admin sees all, a country super-admin only the schools of his country
+  private scope(r: CoreRequest): string | undefined {
+    const p = r.principal!; if (p.isRoot) return undefined;
+    if (!p.countryCode) throw new ForbiddenException('country super-admin only');
+    return p.countryCode;
+  }
+  private inScope(r: CoreRequest, country: unknown) { const c = this.scope(r); if (c && String(country ?? '').toUpperCase() !== c) throw new ForbiddenException('this school is outside your country'); }
+  @Get('tenants') @RequirePermission('country:manage') async listTenants(@Req() r: CoreRequest) { const c = this.scope(r); const rows = await this.tenants.list(); return c ? rows.filter((x: any) => x.country_code === c) : rows; }
+  @Get('tenants/proposals') @RequirePermission('country:manage') proposals(@Req() r: CoreRequest, @Query('country_code') c: string, @Query('school_type') t: string) { this.inScope(r, c); return this.tenants.proposals(c, t); }
+  @Get('tenants/:slug') @RequirePermission('country:manage') async tenant(@Req() r: CoreRequest, @Param('slug') slug: string) { const t = await this.tenants.get(slug); this.inScope(r, (t as any).country_code); return t; }
+  @Post('tenants') @RequirePermission('country:manage') createTenant(@Req() r: CoreRequest, @Body() b: any) { this.inScope(r, b?.country_code); return this.tenants.create(r.principal!.id, b); }
+  @Patch('tenants/:slug') @RequirePermission('country:manage') async updateTenant(@Req() r: CoreRequest, @Param('slug') slug: string, @Body() b: any) { const t = await this.tenants.get(slug); this.inScope(r, (t as any).country_code); if (b?.country_code !== undefined) this.inScope(r, b.country_code); return this.tenants.update(r.principal!.id, slug, b); }
 }

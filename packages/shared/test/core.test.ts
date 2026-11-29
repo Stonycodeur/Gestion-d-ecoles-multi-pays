@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { satisfies, compareVersions, ModuleRegistry, validateManifest, resolveTenant, can } from '../src/index.ts';
+import { satisfies, compareVersions, ModuleRegistry, validateManifest, resolveTenant, can, roleHas, NON_GRANTABLE } from '../src/index.ts';
 import type { Principal, ModuleManifest } from '../src/index.ts';
 
 test('semver ranges', () => {
@@ -170,4 +170,36 @@ test('the root sees every page of every level, even when no module is enabled', 
     const root = hrefs(visibleNav({ roles: ['root_super_admin'], isRoot: true, schoolType: type, modules: [] }));
     for (const h of ['/xr', '/ministry', '/marketplace', '/gps', '/play', '/risk', '/orientation', '/school/users', '/administration']) assert.ok(root.includes(h), `${type}: ${h}`);
   }
+});
+
+import { permissionLabel, permissionGroupLabel, allPermissions as allPerms } from '../src/index.ts';
+test('every permission and group has a French and an English label (nothing shown in the wrong language)', () => {
+  for (const p of allPerms()) {
+    for (const l of ['fr', 'en'] as const) { assert.notEqual(permissionLabel(p, l), p, `${p} has no ${l} label`); }
+    assert.ok(permissionGroupLabel(p.split(':')[0], 'en') && permissionGroupLabel(p.split(':')[0], 'fr'));
+  }
+  assert.equal(permissionLabel('notify:send', 'fr'), 'Envoyer des notifications');
+  assert.equal(permissionLabel('schedule:read', 'en'), 'View the timetable');
+});
+
+test('school administrator and country super-admin: scopes and rights', () => {
+  assert.equal(roleHas('admin', 'admins:create'), true);                  // the school administrator creates the other administrators of his school
+  assert.equal(roleHas('admin', 'country:manage'), false);                // ...but manages no other school
+  assert.equal(roleHas('country_super_admin', 'country:manage'), true);
+  assert.equal(roleHas('country_super_admin', 'roles:manage'), true);
+  assert.equal(roleHas('country_super_admin', 'tenants:manage'), false);  // the platform console stays with the root
+  assert.ok(NON_GRANTABLE.includes('country:manage') && NON_GRANTABLE.includes('tenants:manage'));
+});
+
+import { defaultYear, yearFromStart, nextYearLabel } from '../src/index.ts';
+test('school year default comes from the country calendar, never from the code', () => {
+  const ga = [{ code: 'T1', start_month: 10, end_month: 12 }, { code: 'T2', start_month: 1, end_month: 3 }, { code: 'T3', start_month: 4, end_month: 6 }];
+  assert.deepEqual(defaultYear(ga, new Date('2026-11-28T10:00:00Z')), { label: '2026-2027', starts_on: '2026-10-01', ends_on: '2027-06-30' });
+  assert.equal(defaultYear(ga, new Date('2027-02-10T10:00:00Z')).label, '2026-2027');          // in the middle of the year: the running one
+  assert.equal(defaultYear(ga, new Date('2027-08-15T10:00:00Z')).label, '2027-2028');          // summer break: the next one
+  const oneYear = [{ code: 'S1', start_month: 2, end_month: 6 }, { code: 'S2', start_month: 7, end_month: 11 }];   // a calendar inside one calendar year
+  assert.equal(defaultYear(oneYear, new Date('2026-05-01T10:00:00Z')).label, '2026');
+  assert.equal(yearFromStart(ga, 2030).ends_on, '2031-06-30');
+  assert.equal(nextYearLabel('2026-2027'), '2027-2028'); assert.equal(nextYearLabel('2026'), '2027');
+  assert.throws(() => nextYearLabel('26'));
 });

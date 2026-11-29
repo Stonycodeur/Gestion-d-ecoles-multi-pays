@@ -22,6 +22,9 @@ const CTX = 'em_ctx';
 /** The root super-admin belongs to no school: it works inside one by naming it (sent as X-Tenant, audited by the API). */
 export const getContext = (): string => { try { return sessionStorage.getItem(CTX) ?? ''; } catch { return ''; } };
 export const isRootSession = (s: Session | null = getSession()): boolean => s?.school === 'root';
+/** A country super-admin manages every school of one country: like the root he opens a school by naming it, but only inside his country. */
+export const isCountrySession = (s: Session | null = getSession()): boolean => s?.school === 'country';
+export const isOutsideSchool = (s: Session | null = getSession()): boolean => isRootSession(s) || isCountrySession(s);
 export const setContext = (slug: string) => {
   try { if (slug) sessionStorage.setItem(CTX, slug); else sessionStorage.removeItem(CTX); } catch { /* ignore */ }
   purge({ cache: true });   // cached answers belong to the previous school
@@ -42,7 +45,7 @@ const VIEW_AS = 'em_view_as';
 export const getViewAs = (): { id: string; label: string; role?: string } | null => { try { return JSON.parse(sessionStorage.getItem(VIEW_AS) ?? 'null'); } catch { return null; } };
 export const setViewAs = (v: { id: string; label: string; role?: string } | null) => { try { if (v) sessionStorage.setItem(VIEW_AS, JSON.stringify(v)); else sessionStorage.removeItem(VIEW_AS); Object.keys(localStorage).filter((k) => k.startsWith('em_nav:')).forEach((k) => localStorage.removeItem(k)); } catch { /* storage unavailable */ } };
 const headers = (s: Session | null): Record<string, string> => {
-  const tenant = s ? (s.school === 'root' ? getContext() : s.school) : '';
+  const tenant = s ? (s.school === 'root' || s.school === 'country' ? getContext() : s.school) : '';
   return { 'content-type': 'application/json', ...(s ? { ...(tenant ? { 'x-tenant': tenant } : {}), ...(getViewAs() ? (getViewAs()!.role ? { 'x-view-role': getViewAs()!.role! } : { 'x-view-as': getViewAs()!.id }) : {}), authorization: `Bearer ${s.token}` } : {}) };
 };
 const cacheKey = (p: string) => `em_cache:${getViewAs() ? `as-${getViewAs()!.role ?? getViewAs()!.id}:` : ''}${p}`;

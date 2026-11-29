@@ -7,7 +7,7 @@ import { api, setContext, setViewAs } from '../../../lib/api';
 import { useLang } from '../../../lib/useLang';
 
 const ROLE_LABEL: Record<string, [string, string]> = {
-  root_super_admin: ['Super-Admin racine', 'Root super-admin'], tenant_super_admin: ['Super-Admin d’établissement', 'School super-admin'], admin: ['Admin', 'Admin'],
+  root_super_admin: ['Super-Admin racine', 'Root super-admin'], country_super_admin: ['Super-Admin du pays', 'Country super-admin'], tenant_super_admin: ['Administrateur d’école', 'School administrator'], admin: ['Administrateur d’école', 'School administrator'],
   head: ['Directeur / Proviseur / Doyen', 'Head / Principal / Dean'], teacher: ['Professeur', 'Teacher'], education_assistant: ['Assistant d’éducation', 'Education assistant'],
   accountant: ['Comptable / Intendance', 'Accountant / Bursar'], student: ['Élève / Étudiant', 'Student'], guardian: ['Parent / Tuteur', 'Parent / Guardian'], inspector: ['Inspecteur (accès limité)', 'Inspector (limited access)'],
 };
@@ -18,7 +18,7 @@ export default function AccountsPage() {
   const [schools, setSchools] = useState<any[]>([]); const [roles, setRoles] = useState<string[]>([]); const [rows, setRows] = useState<any[]>([]);
   const [filter, setFilter] = useState(''); const [err, setErr] = useState(''); const [secret, setSecret] = useState<{ who: string; pw: string } | null>(null); const [copied, setCopied] = useState(false);
   const [del, setDel] = useState<any>(null);
-  const [f, setF] = useState({ email: '', role: 'tenant_super_admin', school_slug: '', password: '' });
+  const [f, setF] = useState({ email: '', role: 'admin', school_slug: '', password: '' });
 
   const load = useCallback(async (school: string) => {
     const r = await api(`/admin/accounts${school ? `?school=${school}` : ''}`);
@@ -27,7 +27,7 @@ export default function AccountsPage() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('school') ?? '';
     setFilter(q); setF((x) => ({ ...x, school_slug: q }));
-    api('/tenants').then((r) => setSchools(r.data ?? [])); api('/admin/roles').then((r) => setRoles(r.data ?? []));
+    api('/tenants').then((r) => setSchools(r.data ?? [])); api('/admin/roles').then((r) => setRoles((r.data ?? []).filter((x: string) => x !== 'tenant_super_admin')));
     void load(q);
   }, [load]);
 

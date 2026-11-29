@@ -170,7 +170,7 @@ export class SchoolConfigService {
   // ---- timetable of a student / class / teacher, for every role (ABAC checked here, not by route) -----------------------
   /** One call for web and mobile: latest published timetable (staff also see a draft), slots with names, upcoming substitutions. */
   async timetable(slug: string, p: Principal, q0: { student_id?: string; class_id?: string; mine?: string }, range?: { from: string; to: string }) {
-    const staff = p.isRoot || p.roles.some((r) => ['tenant_super_admin', 'admin', 'head', 'teacher', 'education_assistant'].includes(r));
+    const staff = p.isRoot || p.roles.some((r) => ['country_super_admin', 'tenant_super_admin', 'admin', 'head', 'teacher', 'education_assistant'].includes(r));
     return this.tx(slug, async (q, t) => {
       let classId: string | undefined; let teacherId: string | undefined;
       const sid = q0.student_id ? uuid(q0.student_id, 'student_id') : (!q0.class_id && !q0.mine ? (p.studentId ?? p.childIds?.[0]) : undefined);

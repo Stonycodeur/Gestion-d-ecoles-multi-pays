@@ -25,3 +25,5 @@ export * from './marketplace.ts';
 export * from './offline.ts';
 export * from './pkce.ts';
 export * from './navigation.ts';
+export * from './permission-labels.ts';
+export * from './academic-year.ts';

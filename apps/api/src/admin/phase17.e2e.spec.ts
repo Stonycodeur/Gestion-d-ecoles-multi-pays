@@ -86,4 +86,40 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const adm = await tok('admin', 'e2e_p17', 51);
     await call('get', '/teachers', adm).set('X-View-Role', 'student').expect(200);
   });
+  it('country super-admin: manages only the schools of his own country', async () => {
+    await admin.query("DROP SCHEMA IF EXISTS tenant_e2e_ci CASCADE"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_ci'");
+    await call('post', '/tenants', rootT).send({ slug: 'e2e_ci', name: 'Collège CI', school_type: 'college', country_code: 'CI' }).expect(201);
+    await admin.query("DELETE FROM country_admins WHERE user_id = $1", [U(61)]);
+    await admin.query("INSERT INTO country_admins(user_id, country_code) VALUES ($1,'GA')", [U(61)]);
+    await perms.refresh(true);
+    const ca = await tok('country_super_admin', 'e2e_p17', 61);
+    const list = (await call('get', '/tenants', ca).expect(200)).body; const rows = Array.isArray(list) ? list : list.data;
+    expect(rows.some((x: any) => x.slug === 'e2e_p17')).toBe(true);
+    expect(rows.every((x: any) => x.country_code === 'GA')).toBe(true);                 // never a school of another country
+    await call('get', '/tenants/e2e_ci', ca).expect(403);
+    await call('patch', '/tenants/e2e_ci', ca).send({ name: 'x' }).expect(403);
+    await call('post', '/tenants', ca).send({ slug: 'e2e_p17b', name: 'Autre pays', school_type: 'lycee', country_code: 'CI' }).expect(403);
+    await call('get', '/classes', ca).set('X-Tenant', 'e2e_p17').expect(200);           // inside a school of his country
+    await call('get', '/classes', ca).set('X-Tenant', 'e2e_ci').expect(403);            // outside
+    await call('get', '/admin/overview', ca).expect(403);                               // platform console stays root-only
+    const adm = await tok('admin', 'e2e_p17', 62);
+    await call('get', '/tenants', adm).expect(403);                                      // a school administrator manages no other school
+    await admin.query("DELETE FROM country_admins WHERE user_id = $1", [U(61)]); await perms.refresh(true);
+  });
+  it('school years: default from the country calendar, chosen at creation, a new year starts with fresh classes', async () => {
+    const ga = (await call('get', '/school/years', rootT).set('X-Tenant', 'e2e_p17').expect(200)).body;
+    expect(ga.current.label).toMatch(/^\d{4}-\d{4}$/);                       // Gabon: October → June spans two calendar years
+    await admin.query("DROP SCHEMA IF EXISTS tenant_e2e_yr CASCADE"); await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_yr'"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_yr'");
+    await call('post', '/tenants', rootT).send({ slug: 'e2e_yr', name: 'Collège Année', school_type: 'college', country_code: 'GA', school_year: '2031-2032' }).expect(201);
+    expect((await call('get', '/school/years/current', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body.label).toBe('2031-2032');
+    await call('post', '/tenants', rootT).send({ slug: 'e2e_yr2', name: 'Mauvaise année', school_type: 'college', country_code: 'GA', school_year: '2031' }).expect(400);   // one-year label impossible for this calendar
+    await call('post', '/classes', rootT).set('X-Tenant', 'e2e_yr').send({ name: '6e A', level_code: '6e', section: 'A', school_year: '2031-2032' }).expect(201);
+    const opened = (await call('post', '/school/years', rootT).set('X-Tenant', 'e2e_yr').send({ copy_classes: true, make_current: true }).expect(201)).body;
+    expect(opened.label).toBe('2032-2033'); expect(opened.copied_classes).toBe(1);
+    expect((await call('get', '/school/years/current', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body.label).toBe('2032-2033');
+    const cls = (await call('get', '/classes', rootT).set('X-Tenant', 'e2e_yr').expect(200)).body; const rows = Array.isArray(cls) ? cls : cls.data;
+    expect(rows.some((c: any) => c.school_year === '2032-2033' && c.name === '5e A')).toBe(true);   // promoted to the next level of the country's system
+    await call('post', '/school/years', rootT).set('X-Tenant', 'e2e_yr').send({ label: '2032-2033' }).expect(409);
+    const tea = await tok('teacher', 'e2e_yr', 71); await call('post', '/school/years', tea).send({}).expect(403);
+  });
 });

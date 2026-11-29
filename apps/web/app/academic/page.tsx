@@ -1,4 +1,5 @@
 'use client';
+import { useSchoolYear } from '../../lib/schoolYear';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
 import { api, openPdf } from '../../lib/api';
@@ -50,7 +51,7 @@ function Competencies({ students }: { students: any[] }) {
 
 function Units({ students }: { students: any[] }) {
   const [units, setUnits] = useState<any[]>([]); const [sid, setSid] = useState(''); const [tr, setTr] = useState<any>(null); const [msg, setMsg] = useState('');
-  const [year, setYear] = useState('2025-2026'); const [f, setF] = useState({ code: '', title: '', credits: '3', semester: 'S1' }); const [val, setVal] = useState<Record<string, string>>({});
+  const curYear = useSchoolYear(); const [yearPick, setYear] = useState(''); const year = yearPick || curYear; const [f, setF] = useState({ code: '', title: '', credits: '3', semester: 'S1' }); const [val, setVal] = useState<Record<string, string>>({});
   const load = async () => { const r = await api('/course-units'); if (r.ok) setUnits(r.data); };
   useEffect(() => { void load(); }, []);
   const loadT = async (id: string) => { const r = await api(`/students/${id}/transcript?school_year=${year}`); setTr(r.ok ? r.data : null); };

@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { NON_GRANTABLE, ROLE_PERMISSIONS, allPermissions, effectivePermissions, setRoleOverrides, type Principal, type RoleCode, type RoleOverrides } from '@ecolemanager/shared';
+import { NON_GRANTABLE, ROLE_PERMISSIONS, permissionLabel, permissionGroupLabel, allPermissions, effectivePermissions, setRoleOverrides, type Principal, type RoleCode, type RoleOverrides } from '@ecolemanager/shared';
 import { sharedPool } from './shared-pool';
 import { AuditService } from './audit.service';
 
-export const ROLE_META: Record<string, { fr: string; en: string; scope: string; editable: boolean }> = {
+export const ROLE_META: Record<string, { fr: string; en: string; scope: string; editable: boolean; hidden?: boolean }> = {
   root_super_admin: { fr: 'Super-Admin racine', en: 'Root Super-Admin', scope: 'global', editable: false },
-  tenant_super_admin: { fr: 'Super-Admin d’établissement', en: 'School Super-Admin', scope: 'tenant', editable: true },
-  admin: { fr: 'Admin', en: 'Admin', scope: 'tenant', editable: true },
+  country_super_admin: { fr: 'Super-Admin du pays', en: 'Country Super-Admin', scope: 'country', editable: true },
+  tenant_super_admin: { fr: 'Admin d’école (ancien nom)', en: 'School admin (former name)', scope: 'tenant', editable: true, hidden: true },
+  admin: { fr: 'Administrateur d’école', en: 'School administrator', scope: 'tenant', editable: true },
   head: { fr: 'Directeur / Proviseur / Doyen', en: 'Head / Principal / Dean', scope: 'tenant', editable: true },
   teacher: { fr: 'Professeur', en: 'Teacher', scope: 'tenant', editable: true },
   education_assistant: { fr: 'Assistant d’éducation', en: 'Education assistant', scope: 'tenant', editable: true },
@@ -24,6 +25,8 @@ export class PermissionsService {
   private mem: { role_code: string; permission: string; granted: boolean }[] = [];
   private loadedAt = 0;
   private userOv = new Map<string, { tenant: string; grant: string[]; revoke: string[] }>();
+  private countryAdmins = new Map<string, string>();
+  private tenantCountries = new Map<string, { c: string | null; at: number }>();
   private flags = new Map<string, { tenant: string; must_change_password: boolean; locked: boolean; locked_reason: string | null; flagged_at: string }>();
   constructor(private readonly audit: AuditService) {}
 
@@ -41,11 +44,25 @@ export class PermissionsService {
         const ov = new Map<string, { tenant: string; grant: string[]; revoke: string[] }>();
         for (const r of (await p.query('SELECT user_id, tenant_slug, permission, granted FROM user_permission_overrides')).rows) { const e = ov.get(r.user_id) ?? { tenant: r.tenant_slug, grant: [], revoke: [] }; (r.granted ? e.grant : e.revoke).push(r.permission); ov.set(r.user_id, e); }
         this.userOv = ov;
+        const ca = new Map<string, string>();
+        for (const r of (await p.query('SELECT user_id::text AS user_id, country_code FROM country_admins')).rows) ca.set(r.user_id, r.country_code);
+        this.countryAdmins = ca;
         const fl = new Map<string, { tenant: string; must_change_password: boolean; locked: boolean; locked_reason: string | null; flagged_at: string }>();
         for (const r of (await p.query('SELECT user_id, tenant_slug, must_change_password, locked, locked_reason, flagged_at FROM user_flags WHERE must_change_password OR locked')).rows) fl.set(r.user_id, { tenant: r.tenant_slug, must_change_password: r.must_change_password, locked: r.locked, locked_reason: r.locked_reason, flagged_at: new Date(r.flagged_at).toISOString() });
         this.flags = fl;
       }
     } catch { /* keep the previous rules */ }
+  }
+
+  // ---- country super-admin --------------------------------------------------------------------------------------------------------------------------
+  /** The country this person administers (from the database, refreshed every few seconds), or undefined. */
+  countryOf(id: string): string | undefined { return this.countryAdmins.get(id); }
+  /** Country of a school (cached 30 s); null when the school is unknown. */
+  async tenantCountry(slug: string): Promise<string | null> {
+    const hit = this.tenantCountries.get(slug); if (hit && Date.now() - hit.at < 30000) return hit.c;
+    const p = sharedPool(); let c: string | null = null;
+    if (p) { try { c = (await p.query('SELECT country_code FROM tenants WHERE slug = $1 AND deleted_at IS NULL', [slug])).rows[0]?.country_code ?? null; } catch { c = null; } }
+    this.tenantCountries.set(slug, { c, at: Date.now() }); return c;
   }
 
   // ---- one person -------------------------------------------------------------------------------------------------------------------------------
@@ -92,12 +109,12 @@ export class PermissionsService {
 
   async matrix() {
     await this.refresh(true);
-    const roles = Object.keys(ROLE_META).map((code) => {
+    const roles = Object.keys(ROLE_META).filter((c) => !ROLE_META[c].hidden).map((code) => {
       const eff = effectivePermissions(code as RoleCode); const def = ROLE_PERMISSIONS[code as RoleCode] ?? [];
       return { code, label_fr: ROLE_META[code].fr, label_en: ROLE_META[code].en, scope: ROLE_META[code].scope, editable: ROLE_META[code].editable,
         permissions: eff, changed: eff.length !== def.length || eff.some((x) => !def.includes(x)) };
     });
-    return { roles, permissions: allPermissions().map((code) => ({ code, group: code.split(':')[0] })) };
+    return { roles, permissions: allPermissions().map((code) => ({ code, group: code.split(':')[0], label_fr: permissionLabel(code, 'fr'), label_en: permissionLabel(code, 'en'), group_fr: permissionGroupLabel(code.split(':')[0], 'fr'), group_en: permissionGroupLabel(code.split(':')[0], 'en') })) };
   }
 
   private editable(code: string) {

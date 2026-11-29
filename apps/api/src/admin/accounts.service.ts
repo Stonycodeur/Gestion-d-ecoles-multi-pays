@@ -32,7 +32,7 @@ export class AccountsAdminService {
     const err = e as { code?: string; message?: string };
     if (err.code === '42883') throw new NotImplementedException('account administration needs the Supabase account functions (infra/sql/101_supabase_accounts.sql); with another identity provider, create the user there');
     const m = String(err.message ?? '');
-    if (/unknown (school|account|role)|invalid email|password too short|only school roles|unique and immutable|root super-admin|cannot be deleted/.test(m)) throw new BadRequestException(m);
+    if (/unknown (school|account|role|country)|invalid email|password too short|only school roles|unique and immutable|root super-admin|cannot be deleted/.test(m)) throw new BadRequestException(m);
     if (/not in the trash/.test(m)) throw new NotFoundException(m);
     throw e;
   }
@@ -60,6 +60,23 @@ export class AccountsAdminService {
     } catch (e) { return this.fail(e); }
     await this.audit.log({ actorId: actor, action: 'account.create', entity: 'user', entityId: id, details: { email, role: b.role, school: b.school_slug } });
     return { id, email, role: b.role, school_slug: b.school_slug, ...(generated ? { temporary_password: password } : {}), must_change_password: generated };
+  }
+
+  /** Appoints a country super-admin: an account that manages every school of one country (Supabase function in 117_supabase_country_admins.sql). */
+  async createCountryAdmin(actor: string, b: any) {
+    const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : '';
+    if (!EMAIL.test(email)) throw new BadRequestException('a valid email is required');
+    const country = typeof b?.country_code === 'string' ? b.country_code.trim().toUpperCase() : '';
+    if (!/^[A-Z]{2}$/.test(country)) throw new BadRequestException('country_code must be an ISO 3166-1 alpha-2 code');
+    if (b.password !== undefined && b.password !== '' && !strongEnough(b.password)) throw new BadRequestException('password: 10+ characters with lower case, upper case and a digit');
+    const generated = !b.password; const password = generated ? generatePassword() : (b.password as string);
+    let id: string;
+    try { id = (await this.root((q) => q('SELECT admin_create_country_admin($1,$2,$3) AS id', [email, password, country])))[0].id as string; } catch (e) { return this.fail(e); }
+    await this.audit.log({ actorId: actor, action: 'account.create_country_admin', entity: 'user', entityId: id, details: { email, country } });
+    return { id, email, role: 'country_super_admin', country_code: country, ...(generated ? { temporary_password: password } : {}), must_change_password: generated };
+  }
+  async listCountryAdmins() {
+    return this.root((q) => q('SELECT c.user_id AS id, u.email, c.country_code, c.created_at FROM public.country_admins c LEFT JOIN public.users u ON u.id = c.user_id ORDER BY c.country_code, u.email'));
   }
 
   async resetPassword(actor: string, id: string, b: any) {

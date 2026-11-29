@@ -1,4 +1,5 @@
 'use client';
+import { useSchoolYear } from '../../lib/schoolYear';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
 import { api } from '../../lib/api';
@@ -6,7 +7,7 @@ import { api } from '../../lib/api';
 /** Ministry transmissions: prepare → preview → direction validates (checksum) → send → exchange log. Every step is a human decision. */
 export default function MinistryPage() {
   const [conn, setConn] = useState<any[]>([]); const [mode, setMode] = useState(''); const [list, setList] = useState<any[]>([]); const [msg, setMsg] = useState('');
-  const [f, setF] = useState({ connector: '', dataset: '', format: '', school_year: '' }); const [sel, setSel] = useState<any>(null); const [insp, setInsp] = useState<any[]>([]);
+  const curYear = useSchoolYear(); const [f, setF0] = useState({ connector: '', dataset: '', format: '', school_year: '' }); const setF = (v: typeof f) => setF0(v); useEffect(() => { if (curYear) setF0((x) => (x.school_year ? x : { ...x, school_year: curYear })); }, [curYear]); const [sel, setSel] = useState<any>(null); const [insp, setInsp] = useState<any[]>([]);
   const [i, setI] = useState({ user_id: '', display_name: '', expires_at: '' });
   const load = async () => {
     const c = await api('/ministry/connectors'); if (c.ok) { setConn(c.data.connectors); setMode(c.data.mode); } else setMsg(`Accès refusé ou module inactif : ${c.error}`);

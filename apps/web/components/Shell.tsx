@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, getContext, getSession, getViewAs, setViewAs, isRootSession, replayQueue, setContext, setSession } from '../lib/api';
+import { api, getContext, getSession, getViewAs, setViewAs, isRootSession, isCountrySession, isOutsideSchool, replayQueue, setContext, setSession } from '../lib/api';
 import { fetchAuthConfig, logoutUrl } from '../lib/oidc';
 import { getLocale, setLocale, t, type Locale } from '../lib/i18n';
 import { pendingOps } from '../lib/offline-queue';
-import { HOME, PLATFORM, pick } from '../lib/nav';
+import { HOME, PLATFORM, COUNTRY, pick } from '../lib/nav';
 import { useNavigation } from '../lib/navigation';
 import NotificationBell from './NotificationBell';
 import Icon from './Icon';
@@ -17,7 +17,7 @@ import { initialsOf, useProfile } from '../lib/profile';
 import { loadPrefs, mergeRemote, savePrefs } from '../lib/prefs';
 
 const ROOT_VIEWS = [
-  { code: 'tenant_super_admin', fr: 'Super-Admin d’école', en: 'School super-admin' }, { code: 'admin', fr: 'Administrateur', en: 'Administrator' }, { code: 'head', fr: 'Direction', en: 'Head' },
+  { code: 'country_super_admin', fr: 'Super-Admin du pays', en: 'Country super-admin' }, { code: 'admin', fr: 'Administrateur d’école', en: 'School administrator' }, { code: 'head', fr: 'Direction', en: 'Head' },
   { code: 'teacher', fr: 'Enseignant', en: 'Teacher' }, { code: 'education_assistant', fr: 'Assistant d’éducation', en: 'Education assistant' }, { code: 'accountant', fr: 'Comptable', en: 'Accountant' },
   { code: 'student', fr: 'Élève / étudiant', en: 'Student' }, { code: 'guardian', fr: 'Parent / tuteur', en: 'Parent' }, { code: 'inspector', fr: 'Inspecteur', en: 'Inspector' },
 ];
@@ -45,10 +45,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     }
     const bip = (e: Event) => { e.preventDefault(); setInstall(e); };
     window.addEventListener('beforeinstallprompt', bip);
-    if (isRootSession(s)) {
+    if (isOutsideSchool(s)) {
       setCtx(getContext());
       api('/tenants').then((r) => setSchools(r.data ?? []));
-      if (!getContext() && window.location.pathname === '/') router.replace('/root');   // the platform owner starts in the root console
+      if (!getContext() && window.location.pathname === '/') router.replace(isCountrySession(s) ? '/country' : '/root');   // the platform owner and a country super-admin start in their console
     }
     const up = async () => { setOnline(true); await replayQueue(); setPending(pendingOps().length); };
     const down = () => setOnline(false);
@@ -69,14 +69,15 @@ export default function Shell({ children }: { children: ReactNode }) {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setMenu(false); } };
     window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc);
   }, []);
-  const enter = (slug: string) => { setContext(slug); window.location.assign(slug ? '/' : '/root'); };
+  const enter = (slug: string) => { setContext(slug); window.location.assign(slug ? '/' : isCountry ? '/country' : '/root'); };
   const fr = locale === 'fr';
   const navGroups = nav.groups.map((g) => ({ title: g.title, items: g.items }));
-  const found = [...PLATFORM.items, ...navGroups.flatMap((g) => g.items)].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((x, y) => y.href.length - x.href.length)[0];
+  const found = [...PLATFORM.items, ...COUNTRY.items, ...navGroups.flatMap((g) => g.items)].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((x, y) => y.href.length - x.href.length)[0];
   const title = path === '/' ? pick(HOME.label, locale) : found ? pick(found.label, locale) : path.startsWith('/account') ? (fr ? 'Mon espace' : 'My space') : t('app', locale);
   const isRoot = who === 'root';
-  const groups = isRoot ? [PLATFORM, ...(ctx ? navGroups : [])] : navGroups;
-  const needsSchool = isRoot && !ctx && path !== '/' && !path.startsWith('/root') && !path.startsWith('/account');
+  const isCountry = who === 'country';
+  const groups = isRoot ? [PLATFORM, ...(ctx ? navGroups : [])] : isCountry ? [COUNTRY, ...(ctx ? navGroups : [])] : navGroups;
+  const needsSchool = (isRoot || isCountry) && !ctx && path !== '/' && !path.startsWith('/root') && !path.startsWith('/country') && !path.startsWith('/account');
   const initials = initialsOf(profile?.full_name, isRoot ? 'SA' : who.replace(/[^a-z0-9]/gi, '').slice(0, 2) || '··');
   const display = profile?.full_name || email || (isRoot ? 'Super-Admin' : who);
   const t2 = (a: string, b: string) => (fr ? a : b);
@@ -101,7 +102,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <span className="brand-name">ÉcoleManager<small>Pro · STONY-TECHNOLOGIE</small></span>
         </Link>
         <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'}>
-          {(!isRoot || ctx) && link(HOME.href, HOME.icon, pick(HOME.label, locale))}
+          {((!isRoot && !isCountry) || ctx) && link(HOME.href, HOME.icon, pick(HOME.label, locale))}
           {groups.map((g) => (
             <div className="nav-group" key={g.title.fr} role="group" aria-label={pick(g.title, locale)}>
               <div className="nav-title" aria-hidden="true">{pick(g.title, locale)}</div>
@@ -116,7 +117,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <header className="topbar">
           <button className="menu-btn" aria-label={fr ? 'Ouvrir le menu' : 'Open menu'} aria-expanded={open} aria-controls="menu-principal" onClick={() => setOpen(!open)}><Icon name="menu" /></button>
           <div className="topbar-title">{title}</div>
-          {isRoot && (
+          {(isRoot || isCountry) && (
             <select className="ctx-select" aria-label={fr ? 'École dans laquelle vous agissez' : 'School you are acting in'} value={ctx} onChange={(e) => enter(e.target.value)}>
               <option value="">{fr ? '— Aucune école (console) —' : '— No school (console) —'}</option>
               {schools.map((x) => <option key={x.slug} value={x.slug}>{x.name}{x.active ? '' : ' (inactive)'}</option>)}
@@ -129,7 +130,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </select>
           )}
           <button type="button" className={`pill ${online ? 'ok' : 'warn'}`} style={{ minHeight: 0, border: 0 }} onClick={() => setDlg('sync')} aria-label={`${online ? (pending ? `${pending} ${fr ? 'en attente' : 'pending'}` : t('synced', locale)) : t('offline', locale)} — ${fr ? 'ouvrir la synchronisation' : 'open synchronisation'}`}>{online ? (pending ? `${pending} ${fr ? 'en attente' : 'pending'}` : t('synced', locale)) : t('offline', locale)}</button>
-          <NotificationBell active={!!who && !(who === 'root' && !ctx)} />
+          <NotificationBell active={!!who && !((who === 'root' || who === 'country') && !ctx)} />
           <div className="usermenu" ref={menuRef}>
             <button type="button" className="avatar-btn" aria-expanded={menu} aria-controls="menu-user" aria-label={`${fr ? 'Mon espace' : 'My space'} : ${display}`} onClick={() => setMenu(!menu)}>
               {profile?.avatar ? <img src={profile.avatar} alt="" /> : <span aria-hidden="true">{initials}</span>}

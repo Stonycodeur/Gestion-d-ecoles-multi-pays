@@ -32,7 +32,8 @@ export async function passwordLogin(cfg: AuthConfig, email: string, password: st
   const t = await passwordCall(cfg, 'password', { email: email.trim(), password });
   const claims = decodeClaims(t.access_token);
   const isRoot = Array.isArray(claims.roles) && claims.roles.includes('root_super_admin');
-  const s = toSession(isRoot ? 'root' : '', t);   // the platform owner belongs to no school: administration screens only
+  const isCountry = !isRoot && Array.isArray(claims.roles) && claims.roles.includes('country_super_admin') && typeof claims.country === 'string';
+  const s = toSession(isRoot ? 'root' : isCountry ? 'country' : '', t);   // the platform owner and a country super-admin belong to no single school: console screens, then they open a school
   if (!s.school) throw new Error('Compte non rattaché à un établissement / account not linked to a school');
   const f = (await mfaFactors(cfg, s.token)).find((x) => x.status === 'verified');
   return f ? { ...s, mfaFactor: f.id } : s;
