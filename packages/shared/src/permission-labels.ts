@@ -1,5 +1,5 @@
 /** Human labels for permission codes and their groups, French and English. The code stays the technical key; screens show the label in the language chosen. */
-import type { Lang } from './notifications.ts';
+export type LabelLang = 'fr' | 'en';
 
 export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   absences: { fr: 'Absences', en: 'Absences' }, admins: { fr: 'Administrateurs', en: 'Administrators' }, ai: { fr: 'Intelligence artificielle', en: 'Artificial intelligence' },
@@ -60,10 +60,10 @@ const SPECIAL: Record<string, { fr: string; en: string }> = {
   'country:manage': { fr: 'Gérer les écoles de son pays', en: 'Manage the schools of the country' }, 'roles:manage': { fr: 'Gérer les rôles et permissions du pays', en: 'Manage the country’s roles and permissions' },
 };
 
-export function permissionLabel(code: string, lang: Lang): string {
+export function permissionLabel(code: string, lang: LabelLang): string {
   const s = SPECIAL[code]; if (s) return s[lang];
   const [g, a] = code.split(':');
   const act = ACTIONS[a]?.[lang]; const grp = PERMISSION_GROUPS[g]?.[lang];
   return act && grp ? `${act} · ${grp}` : code;
 }
-export function permissionGroupLabel(group: string, lang: Lang): string { return PERMISSION_GROUPS[group]?.[lang] ?? group; }
+export function permissionGroupLabel(group: string, lang: LabelLang): string { return PERMISSION_GROUPS[group]?.[lang] ?? group; }
