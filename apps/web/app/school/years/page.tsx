@@ -21,6 +21,13 @@ export default function SchoolYears() {
     setF({ ...f, label: '' }); await load();
   };
   const setCurrent = async (label: string) => { setErr(''); const r = await api(`/school/years/${label}/current`, { method: 'POST', online: true }); if (!r.ok) setErr(msgOf(r)); else window.location.reload(); };
+  const [pm, setPm] = useState('');
+  const promote = async (label: string) => {
+    setErr(''); setPm(''); const r = await api<any>(`/school/years/${label}/promote`, { method: 'POST', online: true, body: {} });
+    if (!r.ok || !r.data) { setErr(msgOf(r)); return; }
+    const x = r.data; setPm(t(`Élèves déplacés de ${x.from} vers ${x.to} : ${x.promoted} passés au niveau supérieur, ${x.repeated} redoublants, ${x.graduated} diplômés${x.skipped ? `, ${x.skipped} à déplacer à la main` : ''}, ${x.invoices} facture(s) créée(s).`,
+      `Students moved from ${x.from} to ${x.to}: ${x.promoted} promoted, ${x.repeated} repeating, ${x.graduated} graduated${x.skipped ? `, ${x.skipped} to move by hand` : ''}, ${x.invoices} invoice(s) issued.`));
+  };
   const status = (s: string) => s === 'current' ? t('En cours', 'Current') : s === 'closed' ? t('Clôturée', 'Closed') : t('À venir', 'Upcoming');
   return (
     <Shell>
@@ -28,11 +35,12 @@ export default function SchoolYears() {
         <p>{t('Chaque année scolaire repart sur des données neuves : classes, emplois du temps, notes, bulletins et frais sont rattachés à leur année. Les années passées restent consultables.', 'Every school year starts with fresh data: classes, timetables, grades, report cards and fees belong to their year. Past years stay available.')}</p></div>
       {d && <p role="status"><strong>{t('Année en cours :', 'Current year:')}</strong> {d.current.label} <small>({new Date(d.current.starts_on).toLocaleDateString(l)} → {new Date(d.current.ends_on).toLocaleDateString(l)})</small></p>}
       {msg && <p role="status">{msg}</p>}{err && <p role="alert">{err}</p>}
+      {pm && <p role="status">{pm}</p>}
       <table><thead><tr><th>{t('Année', 'Year')}</th><th>{t('Début', 'Start')}</th><th>{t('Fin', 'End')}</th><th>{t('Statut', 'Status')}</th><th></th></tr></thead>
         <tbody>{(d?.years ?? []).map((y) => (
           <tr key={y.label}><td><strong>{y.label}</strong></td><td>{new Date(y.starts_on).toLocaleDateString(l)}</td><td>{new Date(y.ends_on).toLocaleDateString(l)}</td>
             <td><span className={`badge ${y.is_current ? 'ok' : 'off'}`}>{status(y.status)}</span></td>
-            <td>{!y.is_current && <button onClick={() => setCurrent(y.label)}>{t('Passer à cette année', 'Switch to this year')}</button>}</td></tr>))}</tbody></table>
+            <td>{!y.is_current && <button onClick={() => setCurrent(y.label)}>{t('Passer à cette année', 'Switch to this year')}</button>} <button className="btn-sec" onClick={() => promote(y.label)} title={t('Déplace les élèves de l’année précédente vers cette année', 'Moves the students of the previous year into this year')}>{t('Reconduire les élèves', 'Carry students over')}</button></td></tr>))}</tbody></table>
       <section aria-labelledby="h-open">
         <h2 id="h-open">{t('Ouvrir une nouvelle année', 'Open a new year')}</h2>
         <div className="form-grid">

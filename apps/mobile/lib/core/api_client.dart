@@ -78,6 +78,13 @@ class ApiClient {
     return jsonDecode(r.body);
   }
 
+  /// Online PATCH returning the decoded body (validations, returns): never queued.
+  Future<dynamic> patchOnline(String school, String token, String path, Map<String, dynamic> body) async {
+    final r = await _c.patch(Uri.parse('$apiBase$path'), headers: _h(school, token), body: jsonEncode(body));
+    if (r.statusCode >= 300) throw Exception('PATCH $path failed (${r.statusCode}): ${r.body}');
+    return jsonDecode(r.body);
+  }
+
   /// Online DELETE with a JSON body (account deletion): never queued.
   Future<dynamic> deleteOnline(String school, String token, String path, Map<String, dynamic> body) async {
     final req = http.Request('DELETE', Uri.parse('$apiBase$path'))..headers.addAll(_h(school, token))..body = jsonEncode(body);
