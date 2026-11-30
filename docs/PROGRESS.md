@@ -299,3 +299,11 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Fait : facturation des abonnements cantine/transport via le module paiement (`POST /life/{canteen|transport}-subscriptions/:id/invoice`), boutons web, test e2e phase23.
 - Limite connue : la relance des prêts en retard est déclenchée à la demande (pas encore planifiée par le scheduler) ; pas de dé-doublonnage entre deux relances.
 - Reste : LMS, devoirs/anti-plagiat, examens/e-surveillance, QR/RFID, diplômes à QR, PayPal, marque blanche, « Voir comme » mobile.
+
+## Phase 24 — LMS (cours en ligne, classes virtuelles, devoirs, examens surveillés)
+- Module `module-lms` + migration 121 ; écrans web et mobile ; règles pures testées (plagiat, correction, surveillance).
+- Reste : lien examens en ligne ↔ gamification/OAA.
+
+## Correctif — révocation immédiate des comptes
+- Migration 122 `session_alive` ; `SessionCheck` (cache 5 s, `SESSION_CHECK_TTL_MS`) vérifié dans `CoreGuard` : compte désactivé/verrouillé, supprimé ou session fermée → 401 « session revoked ».
+- Web et mobile se déconnectent automatiquement (message sur /login?reason=revoked côté web).
