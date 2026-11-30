@@ -45,7 +45,7 @@ export class LmsService {
   private teacherClass(p: Principal, classId: string | null) { if (classId && isTeacher(p) && p.classIds && !p.classIds.includes(classId)) throw new ForbiddenException('not your class'); }
   /** Only a student (not a guardian) learns: progress, homework and exams belong to the student. */
   private me(p: Principal): string { if (!p.roles.includes('student') || !p.studentId) throw new ForbiddenException('only a student does this'); return p.studentId; }
-  private async audited(slug: string, p: Principal, action: string, entity: string, id?: string, details?: object) { await this.audit.log({ actorId: p.id, tenant: slug, action: `lms.${action}`, entity, entityId: id, details }); }
+  private async audited(slug: string, p: Principal, action: string, entity: string, id?: string, details?: Record<string, unknown>) { await this.audit.log({ actorId: p.id, tenant: slug, action: `lms.${action}`, entity, entityId: id, details }); }
   private studentName = async (q: Q, id: string) => { const r = (await q('SELECT first_name, last_name FROM students WHERE id = $1', [id]))[0]; return r ? `${r.last_name} ${r.first_name}` : ''; };
 
   // ---------------------------------------------------------------- courses

@@ -39,7 +39,7 @@ test('proctoring summary weights events and never reads the offline flag as chea
   assert.equal(proctorSummary([]).level, 'none');
   assert.equal(proctorSummary([{ kind: 'offline' }, { kind: 'offline' }]).level, 'none');
   assert.equal(proctorSummary([{ kind: 'window_blur' }]).level, 'low');
-  assert.equal(proctorSummary([{ kind: 'tab_hidden' }, { kind: 'copy' }, { kind: 'paste' }, { kind: 'fullscreen_exit' }]).level, 'high');
+  assert.equal(proctorSummary([{ kind: 'tab_hidden' }, { kind: 'copy' }, { kind: 'paste' }, { kind: 'fullscreen_exit' }, { kind: 'tab_hidden' }]).level, 'high');
 });
 
 test('seeded shuffle is stable per seed and keeps every item', () => {
