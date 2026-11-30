@@ -6,7 +6,8 @@ const ALL_TENANT = ['students:read', 'students:write', 'staff:read', 'staff:writ
   'billing:read', 'billing:write', 'ministry:prepare', 'marketplace:install', 'ai:use', 'ai:configure', 'locker:read', 'predictive:read',
   'news:write', 'news:read', 'directory:manage', 'contracts:write', 'inspectors:manage', 'messages:all', 'locker:write', 'notify:send', 'oaa:write', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
   'orientation:read', 'orientation:write', 'internships:manage', 'exam:read', 'exam:write', 'applications:manage', 'site:write', 'resources:read', 'resources:write', 'forums:post', 'xr:write', 'xr:read', 'ai:use', 'api:manage', 'marketplace:submit', 'students:erase', 'users:manage', 'school:configure',
-  'discipline:read', 'discipline:write', 'council:read', 'council:write', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write'];
+  'discipline:read', 'discipline:write', 'council:read', 'council:write', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write',
+  'lms:read', 'lms:write'];
 
 /** role -> permission codes. Data, mirrored from docs/PERMISSIONS.md; refined by ABAC in can(). */
 export const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
@@ -22,20 +23,20 @@ export const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
     'grades:read', 'grades:write', 'absences:read', 'absences:write', 'absences:validate', 'oaa:read', 'ministry:send', 'billing:read',
     'ai:use', 'locker:read', 'locker:write', 'predictive:read', 'messages:all', 'news:write', 'notify:send', 'oaa:write', 'oaa:configure', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
     'orientation:read', 'orientation:write', 'internships:manage', 'exam:read', 'exam:write', 'applications:manage', 'site:write', 'resources:read', 'resources:write', 'forums:post', 'xr:write', 'xr:read',
-    'discipline:read', 'discipline:write', 'council:read', 'council:write', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write'],
+    'discipline:read', 'discipline:write', 'council:read', 'council:write', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write', 'lms:read', 'lms:write'],
   teacher: ['students:read', 'news:read', 'schedule:read', 'lessons:read', 'lessons:write', 'grades:read', 'grades:write', 'absences:read', 'absences:write', 'oaa:read',
     'ai:use', 'predictive:read', 'messages:scoped', 'games:create', 'games:challenge', 'games:read', 'oaa:write',
     'orientation:read', 'internships:manage', 'exam:read', 'resources:read', 'resources:write', 'forums:post', 'xr:write', 'xr:read',
-    'discipline:write', 'council:read', 'canteen:read', 'transport:read', 'library:read'],
+    'discipline:write', 'council:read', 'canteen:read', 'transport:read', 'library:read', 'lms:read', 'lms:write'],
   education_assistant: ['resources:read', 'forums:post', 'xr:read', 'students:read', 'news:read', 'schedule:read', 'lessons:read', 'absences:read', 'absences:write', 'absences:validate', 'messages:scoped',
-    'discipline:read', 'discipline:write', 'council:read', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write'],
+    'discipline:read', 'discipline:write', 'council:read', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write', 'library:read', 'library:write', 'infirmary:read', 'infirmary:write', 'lms:read'],
   accountant: ['billing:read', 'news:read', 'billing:write', 'messages:scoped', 'canteen:read', 'canteen:write', 'transport:read', 'transport:write'],
   student: ['absences:read', 'news:read', 'schedule:read', 'lessons:read', 'grades:read', 'oaa:read', 'billing:pay', 'absences:justify', 'messages:scoped', 'games:play', 'games:read', 'gps:consent', 'gps:report', 'locker:read', 'ai:tutor',
     'orientation:read', 'internships:request', 'internships:read', 'exam:read', 'resources:read', 'forums:post', 'xr:read',
-    'discipline:read', 'council:read', 'canteen:read', 'transport:read', 'library:read', 'infirmary:read'],
+    'discipline:read', 'council:read', 'canteen:read', 'transport:read', 'library:read', 'infirmary:read', 'lms:read', 'lms:learn'],
   guardian: ['absences:read', 'news:read', 'schedule:read', 'lessons:read', 'grades:read', 'oaa:read', 'billing:pay', 'absences:justify', 'messages:scoped', 'gps:read', 'gps:consent', 'locker:read', 'games:read',
     'orientation:read', 'internships:read', 'exam:read', 'resources:read', 'xr:read',
-    'discipline:read', 'council:read', 'canteen:read', 'transport:read', 'library:read', 'infirmary:read'],
+    'discipline:read', 'council:read', 'canteen:read', 'transport:read', 'library:read', 'infirmary:read', 'lms:read'],
   visitor: ['public:read'],
   inspector: ['lessons:read'],
 };

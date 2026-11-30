@@ -15,7 +15,7 @@ export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   site: { fr: 'Site vitrine', en: 'School website' }, staff: { fr: 'Personnel', en: 'Staff' }, students: { fr: 'Élèves et étudiants', en: 'Students' },
   tenants: { fr: 'Établissements (plateforme)', en: 'Schools (platform)' }, users: { fr: 'Utilisateurs', en: 'Users' }, xr: { fr: 'Réalité virtuelle et augmentée', en: 'Virtual and augmented reality' },
   discipline: { fr: 'Discipline et sanctions', en: 'Discipline and sanctions' }, council: { fr: 'Conseil de classe', en: 'Class council' }, canteen: { fr: 'Cantine', en: 'Canteen' },
-  transport: { fr: 'Transport scolaire', en: 'School transport' }, library: { fr: 'Bibliothèque', en: 'Library' }, infirmary: { fr: 'Infirmerie', en: 'Infirmary' },
+  transport: { fr: 'Transport scolaire', en: 'School transport' }, library: { fr: 'Bibliothèque', en: 'Library' }, infirmary: { fr: 'Infirmerie', en: 'Infirmary' }, lms: { fr: 'Cours en ligne et évaluations', en: 'Online courses and assessments' },
   country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
 };
 
@@ -26,6 +26,7 @@ const ACTIONS: Record<string, { fr: string; en: string }> = {
 
 /** Codes whose label is not just "action + group". */
 const SPECIAL: Record<string, { fr: string; en: string }> = {
+  'lms:learn': { fr: 'Suivre les cours, rendre les devoirs, passer les examens en ligne', en: 'Follow courses, hand in homework, take online exams' },
   'absences:justify': { fr: 'Justifier une absence', en: 'Justify an absence' }, 'admins:create': { fr: 'Créer d’autres administrateurs', en: 'Create other administrators' },
   'ai:tutor': { fr: 'Utiliser le tuteur IA (élève)', en: 'Use the AI tutor (student)' }, 'ai:use': { fr: 'Utiliser l’assistant pédagogique IA', en: 'Use the AI teaching assistant' },
   'ai:configure': { fr: 'Configurer l’IA de l’école', en: 'Configure the school AI' }, 'api:manage': { fr: 'Gérer les clés et webhooks de l’API', en: 'Manage API keys and webhooks' },

@@ -28,7 +28,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     rootT = await new SignJWT({ roles: ['root_super_admin'] }).setSubject(U(9800)).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(SECRET));
     await admin.query('DROP SCHEMA IF EXISTS tenant_e2e_life23 CASCADE'); await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_life23'"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_life23'");
     await call('post', '/tenants', rootT).send({ slug: 'e2e_life23', name: 'Collège Vie', school_type: 'college', country_code: 'GA', school_year: '2031-2032' }).expect(201);
-    adm = await tokx('admin', 81);
+    adm = await tokx('admin', 2381);
     for (const m of ['module-school-life', 'module-payment']) {
       const r = await call('post', `/modules/${m}/enable`, adm).send({});
       if (r.status !== 201) throw new Error(`enable ${m}: ${r.status} ${JSON.stringify(r.body)}`);
@@ -51,7 +51,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2020-09-01', due_on: '2020-09-20', returned_on: '2020-09-10' }).expect(201);
     const r = (await call('post', '/life/loans/remind', adm).expect(201)).body;
     expect(r.overdue).toBe(1);
-    const stuT = await tokx('student', 82, { student_id: stu });
+    const stuT = await tokx('student', 2382, { student_id: stu });
     await call('post', '/life/loans/remind', stuT).expect(403);
   });
 
@@ -61,8 +61,8 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const res = await call('get', `/life/councils/${c.id}/pv?locale=en`, adm).buffer(true).parse((r: any, cb: any) => { const d: Buffer[] = []; r.on('data', (x: Buffer) => d.push(x)); r.on('end', () => cb(null, Buffer.concat(d))); }).expect(200);
     expect(res.headers['content-type']).toContain('application/pdf');
     expect((res.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
-    await call('get', `/life/councils/${c.id}/pv`, await tokx('student', 82, { student_id: stu })).expect(403);
-    await call('get', `/life/councils/${c.id}/pv`, await tokx('teacher', 83, { class_ids: [U(1)] })).expect(403);
+    await call('get', `/life/councils/${c.id}/pv`, await tokx('student', 2382, { student_id: stu })).expect(403);
+    await call('get', `/life/councils/${c.id}/pv`, await tokx('teacher', 2383, { class_ids: [U(1)] })).expect(403);
     await call('get', '/life/councils/not-a-uuid/pv', adm).expect(400);
   });
 
@@ -71,7 +71,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const inv = (await call('post', `/life/canteen-subscriptions/${sub.id}/invoice`, adm).send({ amount: 15000, label: 'Cantine octobre', installments: 1, first_due_on: '2031-10-31' }).expect(201)).body;
     expect(inv.number).toMatch(/^INV-/); expect(inv.label).toBe('Cantine octobre'); expect(inv.net_minor).toBe(15000);
     await call('post', `/life/canteen-subscriptions/${sub.id}/invoice`, adm).send({ amount: -5, first_due_on: '2031-10-31' }).expect(400);
-    await call('post', `/life/canteen-subscriptions/${sub.id}/invoice`, await tokx('teacher', 83)).send({ amount: 100, first_due_on: '2031-10-31' }).expect(403);
+    await call('post', `/life/canteen-subscriptions/${sub.id}/invoice`, await tokx('teacher', 2383)).send({ amount: 100, first_due_on: '2031-10-31' }).expect(403);
     await call('patch', `/life/canteen-subscriptions/${sub.id}`, adm).send({ active: false }).expect(200);
     await call('post', `/life/canteen-subscriptions/${sub.id}/invoice`, adm).send({ amount: 100, first_due_on: '2031-10-31' }).expect(409);
   });
