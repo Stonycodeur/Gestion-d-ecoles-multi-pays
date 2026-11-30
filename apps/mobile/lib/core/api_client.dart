@@ -12,6 +12,17 @@ class ApiClient {
   final http.Client _c;
   ApiClient([http.Client? c]) : _c = c ?? buildHttpClient();
 
+  /// Called once when the server says the account is disabled/locked or the session was closed by an administrator:
+  /// the session notifier signs the user out and returns to the login screen.
+  static void Function()? onRevoked;
+
+  void _revokedGuard(http.Response r) {
+    if ((r.statusCode == 401 && r.body.contains('session revoked')) || (r.statusCode == 403 && r.body.contains('account locked'))) {
+      final cb = onRevoked;
+      if (cb != null) Future.microtask(cb);
+    }
+  }
+
   Map<String, String> _h(String school, String? token) => {
         'content-type': 'application/json',
         'x-tenant': school, // school code typed at login; the API checks it against the token
@@ -41,7 +52,8 @@ class ApiClient {
   Future<({dynamic data, bool fromCache})> getJson(String school, String token, String path, JsonCache cache) async {
     try {
       final r = await _c.get(Uri.parse('$apiBase$path'), headers: _h(school, token));
-      if (r.statusCode >= 300) throw Exception('GET $path failed (${r.statusCode})');
+      _revokedGuard(r);
+    if (r.statusCode >= 300) throw Exception('GET $path failed (${r.statusCode})');
       await cache.put(path, r.body);
       return (data: jsonDecode(r.body), fromCache: false);
     } on http.ClientException {
@@ -56,7 +68,8 @@ class ApiClient {
     final key = OfflineQueue.newKey();   // same Idempotency-Key for the first attempt and the queued replay
     try {
       final r = await _c.post(Uri.parse('$apiBase$path'), headers: {..._h(school, token), 'idempotency-key': key}, body: jsonEncode(body));
-      if (r.statusCode >= 300) throw Exception('POST $path failed (${r.statusCode})');
+      _revokedGuard(r);
+    if (r.statusCode >= 300) throw Exception('POST $path failed (${r.statusCode})');
       return false;
     } on http.ClientException {
       await queue.enqueue('POST', path, body, priority: priority, id: key);
@@ -67,6 +80,7 @@ class ApiClient {
   /// Online-only write that returns the decoded body (quizzes: never queued, the server enforces timing).
   Future<dynamic> postOnline(String school, String token, String path, Map<String, dynamic> body, {Map<String, String> extraHeaders = const {}}) async {
     final r = await _c.post(Uri.parse('$apiBase$path'), headers: {..._h(school, token), ...extraHeaders}, body: jsonEncode(body));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('POST $path failed (${r.statusCode}): ${r.body}');
     return jsonDecode(r.body);
   }
@@ -74,6 +88,7 @@ class ApiClient {
   /// Online PUT returning the decoded body (settings such as notification channels): never queued.
   Future<dynamic> putOnline(String school, String token, String path, Map<String, dynamic> body) async {
     final r = await _c.put(Uri.parse('$apiBase$path'), headers: _h(school, token), body: jsonEncode(body));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('PUT $path failed (${r.statusCode}): ${r.body}');
     return jsonDecode(r.body);
   }
@@ -81,6 +96,7 @@ class ApiClient {
   /// Online PATCH returning the decoded body (validations, returns): never queued.
   Future<dynamic> patchOnline(String school, String token, String path, Map<String, dynamic> body) async {
     final r = await _c.patch(Uri.parse('$apiBase$path'), headers: _h(school, token), body: jsonEncode(body));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('PATCH $path failed (${r.statusCode}): ${r.body}');
     return jsonDecode(r.body);
   }
@@ -89,6 +105,7 @@ class ApiClient {
   Future<dynamic> deleteOnline(String school, String token, String path, Map<String, dynamic> body) async {
     final req = http.Request('DELETE', Uri.parse('$apiBase$path'))..headers.addAll(_h(school, token))..body = jsonEncode(body);
     final r = await http.Response.fromStream(await _c.send(req));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('DELETE $path failed (${r.statusCode}): ${r.body}');
     return jsonDecode(r.body);
   }
@@ -96,6 +113,7 @@ class ApiClient {
   /// Online GET returning the decoded JSON object (no cache: used for live values such as the GPS policy).
   Future<Map<String, dynamic>> getRaw(String school, String token, String path) async {
     final r = await _c.get(Uri.parse('$apiBase$path'), headers: _h(school, token));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('GET $path failed (${r.statusCode})');
     return jsonDecode(r.body) as Map<String, dynamic>;
   }
@@ -103,17 +121,20 @@ class ApiClient {
   /// Online download of a binary resource (lesson attachment); the bearer token cannot be sent by a plain link.
   Future<({Uint8List bytes, String contentType})> getBytes(String school, String token, String path) async {
     final r = await _c.get(Uri.parse('$apiBase$path'), headers: _h(school, token));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('GET $path failed (${r.statusCode})');
     return (bytes: r.bodyBytes, contentType: r.headers['content-type'] ?? 'application/octet-stream');
   }
 
   Future<int> replay(String school, String token, QueuedOp op) async {
     final r = await _c.post(Uri.parse('$apiBase${op.path}'), headers: {..._h(school, token), 'idempotency-key': op.id}, body: jsonEncode(op.body));
+    _revokedGuard(r);
     return r.statusCode;
   }
 
   Future<List<ActiveModule>> activeModules(String school, String token) async {
     final r = await _c.get(Uri.parse('$apiBase/modules/active'), headers: _h(school, token));
+    _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('modules failed (${r.statusCode})');
     return (jsonDecode(r.body) as List).map((e) => ActiveModule.fromJson(e as Map<String, dynamic>)).toList();
   }

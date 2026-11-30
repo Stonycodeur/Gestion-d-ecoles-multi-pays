@@ -21,6 +21,7 @@ export default function LoginPage() {
     const sl = new URLSearchParams(window.location.search).get('school')?.toLowerCase(); if (!sl || !/^[a-z0-9_]{2,40}$/.test(sl)) return;
     setSchool(sl); void fetch(`${API_BASE}/directory/schools?slug=${encodeURIComponent(sl)}`).then((r) => (r.ok ? r.json() : [])).then((d) => { if (d[0]) setBrand(d[0]); }).catch(() => undefined);
   }, []);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('reason') === 'revoked') setErr(l === 'fr' ? 'Votre session a été fermée ou votre compte désactivé ou verrouillé par un administrateur.' : 'Your session was closed, or your account was disabled or locked, by an administrator.'); }, [l]);
   const pwd = cfg?.mode === 'password'; const oidc = cfg?.mode === 'oidc';
   const fr = l === 'fr';
   return (

@@ -72,6 +72,8 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     let r = await send();
     if (r.status === 401 && s?.refresh && (await renew())) r = await send();   // same Idempotency-Key: a retried write cannot be applied twice
     const text = await r.text(); let data: any; try { data = text ? JSON.parse(text) : undefined; } catch { data = text; }
+    // an administrator disabled, locked or signed out this account: leave at once (offline data stays, the same person can sign in again)
+    if (s && ((r.status === 401 && text.includes('session revoked')) || (r.status === 403 && text.includes('account locked'))) && !location.pathname.startsWith('/login')) { setSession(null, { purgeCache: false }); location.assign('/login?reason=revoked'); }
     if (r.status === 403 && text.includes('password_change_required') && !location.pathname.startsWith('/account')) location.assign('/account/security?force=1');   // the account must change its password first
     if (r.ok && method === 'GET') { try { localStorage.setItem(cacheKey(path), text); } catch { /* ignore */ } }
     return r.ok ? { ok: true, status: r.status, data } : { ok: false, status: r.status, error: data?.message ? JSON.stringify(data.message) : r.statusText };

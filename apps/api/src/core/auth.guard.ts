@@ -1,3 +1,4 @@
+import { SessionCheck } from './session-check';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { resolveTenant, type RoleCode } from '@ecolemanager/shared';
@@ -17,14 +18,16 @@ export const RequirePermission = (p: string) => SetMetadata(PERMISSION, p);
 /** Global guard: authenticates, binds the tenant (token vs subdomain must agree), then enforces @RequirePermission via RBAC+ABAC. */
 @Injectable()
 export class CoreGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly auth: AuthService, private readonly audit: AuditService, private readonly ministry: MinistryService, private readonly perms: PermissionsService, private readonly schoolUsers: SchoolUsersService) {}
+  constructor(private readonly reflector: Reflector, private readonly auth: AuthService, private readonly audit: AuditService, private readonly ministry: MinistryService, private readonly perms: PermissionsService, private readonly schoolUsers: SchoolUsersService, private readonly sessions: SessionCheck) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [ctx.getHandler(), ctx.getClass()])) return true;
     const req = ctx.switchToHttp().getRequest<CoreRequest>();
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '');
     if (!m) throw new UnauthorizedException('missing bearer token');
-    const { principal, tenantSlug } = await this.auth.verify(m[1]);
+    const { principal, tenantSlug, sessionId } = await this.auth.verify(m[1]);
+    // disabled account or closed session: refuse the (still signed) token at once
+    if (!(await this.sessions.alive(principal.id, sessionId))) throw new UnauthorizedException('session revoked');
 
     await this.perms.refresh();
     // Country super-admin: the country comes from the database (and the token); he works inside any school of his country by naming it in X-Tenant.

@@ -37,7 +37,12 @@ class Session {
 
 class SessionNotifier extends StateNotifier<Session> {
   final Ref _ref;
-  SessionNotifier(this._ref) : super(const Session());
+  SessionNotifier(this._ref) : super(const Session()) {
+    // An administrator disabled/locked the account or closed its sessions: leave immediately, whatever screen is open.
+    ApiClient.onRevoked = () {
+      if (state.token != null) signOut();
+    };
+  }
   Timer? _timer;
   AuthConfig? _cfg;
 
