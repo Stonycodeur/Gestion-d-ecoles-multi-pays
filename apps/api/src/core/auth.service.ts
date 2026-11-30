@@ -4,7 +4,7 @@ import type { Principal, RoleCode } from '@ecolemanager/shared';
 
 const ROLES: RoleCode[] = ['root_super_admin', 'country_super_admin', 'tenant_super_admin', 'admin', 'head', 'teacher', 'education_assistant', 'accountant', 'student', 'guardian', 'visitor', 'inspector'];
 
-export interface AuthContext { principal: Principal; tenantSlug?: string }
+export interface AuthContext { principal: Principal; tenantSlug?: string; sessionId?: string }
 
 @Injectable()
 export class AuthService {
@@ -17,11 +17,11 @@ export class AuthService {
   }
 
   /** Dev/test only. Never mints a root token. Disabled in production. */
-  async issueSandbox(input: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string }): Promise<string> {
+  async issueSandbox(input: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string; session_id?: string }): Promise<string> {
     if (this.mode !== 'sandbox' || process.env.NODE_ENV === 'production') throw new UnauthorizedException('sandbox auth disabled');
     if (input.role === 'root_super_admin') throw new UnauthorizedException('root cannot be issued by sandbox');
     if (!ROLES.includes(input.role)) throw new UnauthorizedException('unknown role');
-    return new SignJWT({ roles: [input.role], tenant: input.tenant, class_ids: input.class_ids, child_ids: input.child_ids, student_id: input.student_id })
+    return new SignJWT({ roles: [input.role], tenant: input.tenant, class_ids: input.class_ids, child_ids: input.child_ids, student_id: input.student_id, session_id: input.session_id })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(input.sub).setIssuedAt().setExpirationTime('15m').sign(this.sandboxKey());
   }
 
@@ -39,6 +39,7 @@ export class AuthService {
     const isRoot = roles.includes('root_super_admin') && payload.is_root !== false;
     return {
       tenantSlug: payload.tenant as string | undefined,
+      sessionId: typeof payload.session_id === 'string' ? payload.session_id : undefined,
       principal: {
         id: String(payload.sub), roles, isRoot, countryCode: typeof payload.country === 'string' ? payload.country.toUpperCase() : undefined, tenantId: (payload.tenant as string | undefined) ?? null,
         classIds: payload.class_ids as string[] | undefined, childIds: payload.child_ids as string[] | undefined, studentId: payload.student_id as string | undefined,

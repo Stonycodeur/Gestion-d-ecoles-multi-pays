@@ -1,3 +1,4 @@
+import { SessionCheck } from '../core/session-check';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, NotImplementedException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { poolConfig } from '../core/db-config';
@@ -13,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable()
 export class AccountsAdminService {
   private pool?: Pool;
-  constructor(private readonly audit: AuditService) {}
+  constructor(private readonly audit: AuditService, private readonly sessions: SessionCheck) {}
   private get db(): Pool {
     if (!this.pool) { if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set'); this.pool = new Pool(poolConfig()); }
     return this.pool;
@@ -92,6 +93,7 @@ export class AccountsAdminService {
     if (!UUID.test(id)) throw new NotFoundException('unknown account');
     if (typeof active !== 'boolean') throw new BadRequestException('active must be boolean');
     try { await this.root((q) => q('SELECT admin_set_account_active($1,$2)', [id, active])); } catch (e) { return this.fail(e); }
+    this.sessions.forget(id);
     await this.audit.log({ actorId: actor, action: active ? 'account.enable' : 'account.disable', entity: 'user', entityId: id });
     return { id, active };
   }
@@ -114,6 +116,7 @@ export class AccountsAdminService {
   async closeSessions(actor: string, id: string) {
     if (!UUID.test(id)) throw new NotFoundException('unknown account');
     try { await this.root((q) => q('SELECT admin_close_sessions($1)', [id])); } catch (e) { return this.fail(e); }
+    this.sessions.forget(id);
     await this.audit.log({ actorId: actor, action: 'account.close_sessions', entity: 'user', entityId: id });
     return { closed: true };
   }
@@ -123,6 +126,7 @@ export class AccountsAdminService {
   async trash(actor: string, id: string) {
     if (!UUID.test(id)) throw new NotFoundException('unknown account');
     try { await this.root((q) => q('SELECT admin_trash_account($1,$2)', [id, actor])); } catch (e) { return this.fail(e); }
+    this.sessions.forget(id);
     await this.audit.log({ actorId: actor, action: 'account.trash', entity: 'user', entityId: id });
     return { trashed: true };
   }
