@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPlagiarism, gradeExam, isCorrect, proctorSummary, seededShuffle, shingles, courseProgress } from '../src/index.ts';
+import { checkPlagiarism, gradeExam, isCorrect, proctorSummary, shuffleForAttempt, shingles, courseProgress } from '../src/index.ts';
 
 const TEXT = 'La photosynthèse est le processus par lequel les plantes vertes transforment la lumière du soleil en énergie chimique stockée dans le glucose';
 
@@ -43,7 +43,7 @@ test('proctoring summary weights events and never reads the offline flag as chea
 });
 
 test('seeded shuffle is stable per seed and keeps every item', () => {
-  const a = seededShuffle([1, 2, 3, 4, 5, 6], 'x'); assert.deepEqual(a, seededShuffle([1, 2, 3, 4, 5, 6], 'x')); assert.deepEqual([...a].sort(), [1, 2, 3, 4, 5, 6]);
+  const a = shuffleForAttempt([1, 2, 3, 4, 5, 6], 'x'); assert.deepEqual(a, shuffleForAttempt([1, 2, 3, 4, 5, 6], 'x')); assert.deepEqual([...a].sort(), [1, 2, 3, 4, 5, 6]);
 });
 
 test('course progress', () => { assert.equal(courseProgress(1, 3), 33); assert.equal(courseProgress(0, 0), 0); assert.equal(courseProgress(9, 3), 100); });

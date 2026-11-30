@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { can, checkPlagiarism, courseProgress, gradeExam, proctorSummary, PROCTOR_EVENTS, seededShuffle, type ExamQuestion, type Principal } from '@ecolemanager/shared';
+import { can, checkPlagiarism, courseProgress, gradeExam, proctorSummary, PROCTOR_EVENTS, shuffleForAttempt, type ExamQuestion, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { mapDbError, num, optStr, str, uuid } from '../pedagogy/validate';
 import { AuditService } from '../core/audit.service';
@@ -342,7 +342,7 @@ export class LmsService {
       const deadline = Math.min(new Date(at.started_at).getTime() + e.duration_min * 60000, close);
       const qs = await q('SELECT id, kind, prompt, options, points FROM question_bank WHERE id = ANY($1::uuid[])', [e.question_ids]);
       const byId = new Map(qs.map((r: any) => [r.id, r])); const ordered = (e.question_ids as string[]).map((i) => byId.get(i)).filter(Boolean);
-      return { attempt_id: at.id, exam_id: examId, title: e.title, proctoring: e.proctoring, deadline: new Date(deadline).toISOString(), answers: at.answers, questions: e.shuffle ? seededShuffle(ordered, at.id) : ordered };
+      return { attempt_id: at.id, exam_id: examId, title: e.title, proctoring: e.proctoring, deadline: new Date(deadline).toISOString(), answers: at.answers, questions: e.shuffle ? shuffleForAttempt(ordered, at.id) : ordered };
     });
   }
   async event(slug: string, p: Principal, attemptId: string, b: any) {
