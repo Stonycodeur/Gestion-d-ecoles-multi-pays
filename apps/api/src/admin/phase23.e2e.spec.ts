@@ -29,8 +29,10 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await admin.query('DROP SCHEMA IF EXISTS tenant_e2e_life23 CASCADE'); await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_life23'"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_life23'");
     await call('post', '/tenants', rootT).send({ slug: 'e2e_life23', name: 'Collège Vie', school_type: 'college', country_code: 'GA', school_year: '2031-2032' }).expect(201);
     adm = await tokx('admin', 81);
-    await call('post', '/modules/module-school-life/enable', adm).expect(201);
-    await call('post', '/modules/module-payment/enable', adm).expect(201);
+    for (const m of ['module-school-life', 'module-payment']) {
+      const r = await call('post', `/modules/${m}/enable`, adm).send({});
+      if (r.status !== 201) throw new Error(`enable ${m}: ${r.status} ${JSON.stringify(r.body)}`);
+    }
     clsId = (await call('post', '/classes', adm).send({ name: '6e A', level_code: '6e', section: 'A', school_year: '2031-2032' }).expect(201)).body.id;
     stu = (await call('post', '/students', adm).send({ first_name: 'Ada', last_name: 'Test', class_id: clsId }).expect(201)).body.student.id;
   });
