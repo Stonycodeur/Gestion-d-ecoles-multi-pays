@@ -51,7 +51,7 @@ export async function seedDemo(admin: Pool, log: (s: string) => void = () => und
       return { id, email };
     };
 
-    for (const m of ['module-oaa', 'module-gamification', 'module-ia-predictive', 'module-payment', 'module-gps', 'module-orientation', 'module-resources', 'module-visitor', 'module-xr', 'module-ai-assistant', 'module-school-life'])
+    for (const m of ['module-oaa', 'module-gamification', 'module-ia-predictive', 'module-payment', 'module-gps', 'module-orientation', 'module-resources', 'module-visitor', 'module-xr', 'module-ai-assistant', 'module-school-life', 'module-lms'])
       await admin.query('INSERT INTO feature_flags(tenant_id, module_name, enabled) VALUES ($1,$2,TRUE) ON CONFLICT DO NOTHING', [t, m]);
 
     const staff: Record<string, { id: string; email: string }> = {};

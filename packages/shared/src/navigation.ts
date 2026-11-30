@@ -106,6 +106,11 @@ export const NAV_CATALOG: NavEntry[] = [
   e('/life/library', 'book', 'school', 'Bibliothèque', 'Library', 'Catalogue et prêts', 'Catalogue and loans', ['library:read', 'library:write'], { module: 'module-school-life' }),
   e('/life/infirmary', 'alert', 'school', 'Infirmerie', 'Infirmary', 'Passages et soins', 'Visits and care', ['infirmary:read', 'infirmary:write'], { module: 'module-school-life' }),
 
+  e('/lms/courses', 'book', 'teach', 'Cours en ligne', 'Online courses', 'Cours structurés et progression', 'Structured courses and progress', ['lms:read'], { module: 'module-lms' }),
+  e('/lms/assignments', 'edit', 'teach', 'Devoirs', 'Homework', 'Devoirs, rendus et détection de plagiat', 'Homework, submissions and plagiarism check', ['lms:read'], { module: 'module-lms' }),
+  e('/lms/exams', 'shield', 'teach', 'Examens en ligne', 'Online exams', 'Banque de questions, examens surveillés', 'Question bank, proctored exams', ['lms:read'], { module: 'module-lms' }),
+  e('/lms/classes', 'users', 'teach', 'Classes virtuelles', 'Virtual classes', 'Séances en visioconférence', 'Video sessions', ['lms:read'], { module: 'module-lms' }),
+
   e('/messages', 'chat', 'comm', 'Messages', 'Messages', 'Messagerie sécurisée 1:1 et groupes', 'Secure 1:1 and group messaging', ['messages:all', 'messages:scoped']),
   e('/news', 'news', 'comm', 'Actualités', 'News', 'Annonces, sondages, événements', 'Announcements, polls, events', ['news:read']),
   e('/notifications', 'bell', 'comm', 'Notifications', 'Notifications', 'Alertes et rappels', 'Alerts and reminders', []),
