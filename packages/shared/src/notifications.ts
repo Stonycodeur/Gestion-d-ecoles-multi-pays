@@ -1,4 +1,4 @@
-export type NotificationType = 'grade.published' | 'absence.recorded' | 'schedule.published' | 'schedule.substitution' | 'message.new' | 'news.published' | 'payment.confirmed' | 'payment.reminder' | 'invoice.issued' | 'gps.alert' | 'oaa.warning' | 'ai.risk' | 'internship.update' | 'application.received' | 'ministry.update' | 'account.erasure';
+export type NotificationType = 'grade.published' | 'absence.recorded' | 'schedule.published' | 'schedule.substitution' | 'message.new' | 'news.published' | 'payment.confirmed' | 'payment.reminder' | 'invoice.issued' | 'gps.alert' | 'oaa.warning' | 'ai.risk' | 'internship.update' | 'application.received' | 'ministry.update' | 'account.erasure' | 'life.sanction' | 'life.infirmary' | 'life.loan_overdue';
 export type Lang = 'fr' | 'en' | 'ar';
 
 const T: Record<NotificationType, Record<Lang, (p: Record<string, string>) => { title: string; body: string }>> = {
@@ -58,6 +58,21 @@ const T: Record<NotificationType, Record<Lang, (p: Record<string, string>) => { 
   'ai.risk': {
     fr: (p) => ({ title: 'Alerte accompagnement', body: p.student ?? '' }), en: (p) => ({ title: 'Support alert', body: p.student ?? '' }), ar: (p) => ({ title: 'تنبيه دعم', body: p.student ?? '' }),
   },
+  'life.sanction': {
+    fr: (p) => ({ title: 'Décision disciplinaire', body: `${p.student ?? 'Élève'} — ${p.text ?? ''}` }),
+    en: (p) => ({ title: 'Disciplinary decision', body: `${p.student ?? 'Student'} — ${p.text ?? ''}` }),
+    ar: (p) => ({ title: 'قرار تأديبي', body: `${p.student ?? ''} — ${p.text ?? ''}` }),
+  },
+  'life.infirmary': {
+    fr: (p) => ({ title: 'Passage à l’infirmerie', body: `${p.student ?? 'Élève'} — ${p.text ?? ''}` }),
+    en: (p) => ({ title: 'Infirmary visit', body: `${p.student ?? 'Student'} — ${p.text ?? ''}` }),
+    ar: (p) => ({ title: 'زيارة المستوصف', body: `${p.student ?? ''} — ${p.text ?? ''}` }),
+  },
+  'life.loan_overdue': {
+    fr: (p) => ({ title: 'Livre à rendre', body: `${p.student ?? 'Élève'} — ${p.text ?? ''}` }),
+    en: (p) => ({ title: 'Book overdue', body: `${p.student ?? 'Student'} — ${p.text ?? ''}` }),
+    ar: (p) => ({ title: 'كتاب متأخر', body: `${p.student ?? ''} — ${p.text ?? ''}` }),
+  },
 };
 
 export function buildNotification(type: NotificationType, lang: Lang, params: Record<string, string> = {}): { title: string; body: string } {
@@ -71,6 +86,9 @@ export const EXTERNAL_CHANNELS: Partial<Record<NotificationType, ExternalChannel
   'payment.reminder': ['sms', 'email'],
   'invoice.issued': ['email'],
   'payment.confirmed': ['email'],
+  'life.sanction': ['email'],
+  'life.infirmary': ['sms', 'email'],
+  'life.loan_overdue': ['email'],
 };
 
 /** Channels actually used for one recipient: the type's channels, minus those the person switched off, minus those without a contact. */

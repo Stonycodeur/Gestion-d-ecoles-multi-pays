@@ -6,6 +6,9 @@ import { mapDbError } from '../pedagogy/validate';
 import { AuditService } from '../core/audit.service';
 import { ModulesService } from '../modules/modules.service';
 import { poolConfig } from '../core/db-config';
+import { NotificationService } from '../comms/notification.service';
+import { PaymentsService } from '../payments/payments.service';
+import { councilPvPdf } from './council-pdf';
 import { ENTITIES, MODULE, type Col, type Ent } from './life.config';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +20,8 @@ const onlyRoles = (p: Principal, set: string[]) => !p.isRoot && p.roles.length >
 @Injectable()
 export class LifeService {
   private ready = new Set<string>(); private pool?: Pool;
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService,
+    private readonly notif: NotificationService, private readonly payments: PaymentsService) {}
 
   /** Creates the school-life tables of the school once per process (idempotent SQL function, see 120_school_life.sql). */
   private async ensure(slug: string) {
@@ -114,6 +118,7 @@ export class LifeService {
       return (await q(`INSERT INTO ${e.table}(${cols.join(', ')}) VALUES (${vals.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`, vals))[0];
     });
     await this.audit.log({ actorId: p.id, tenant: slug, action: `life.${name}.create`, entity: e.table, entityId: row.id });
+    await this.afterWrite(slug, e, row, true);
     return row;
   }
 
@@ -138,6 +143,7 @@ export class LifeService {
       if (!r) throw new NotFoundException('not found'); return r;
     });
     await this.audit.log({ actorId: p.id, tenant: slug, action: `life.${name}.update`, entity: e.table, entityId: id, details: { fields: Object.keys(v) } });
+    await this.afterWrite(slug, e, row, false, v);
     return row;
   }
 
@@ -152,5 +158,67 @@ export class LifeService {
     });
     await this.audit.log({ actorId: p.id, tenant: slug, action: `life.${name}.delete`, entity: e.table, entityId: id });
     return { deleted: id };
+  }
+
+  private async studentName(slug: string, id: string): Promise<string> {
+    const r = await this.tx(slug, async (q) => (await q('SELECT first_name, last_name FROM students WHERE id = $1', [id]))[0]);
+    return r ? `${r.first_name} ${r.last_name}` : '';
+  }
+
+  /** Family notifications (best effort, never fails the write): a validated sanction, an infirmary visit. */
+  private async afterWrite(slug: string, e: Ent, row: any, created: boolean, changed?: Record<string, unknown>) {
+    try {
+      if (e.table === 'discipline_incidents' && row.kind === 'sanction' && row.status === 'validated' && (created || changed?.status === 'validated')) {
+        const text = [row.sanction_type, row.sanction_until ? `→ ${String(row.sanction_until).slice(0, 10)}` : ''].filter(Boolean).join(' ') || String(row.description).slice(0, 80);
+        await this.notif.notifyFamily(slug, row.student_id, 'life.sanction', { student: await this.studentName(slug, row.student_id), text }, { incident_id: row.id });
+      }
+      if (e.table === 'infirmary_visits' && created) {
+        const n = await this.notif.notifyFamily(slug, row.student_id, 'life.infirmary', { student: await this.studentName(slug, row.student_id), text: String(row.reason).slice(0, 120) }, { visit_id: row.id });
+        if (n > 0 && !row.guardian_notified) await this.tx(slug, (q) => q('UPDATE infirmary_visits SET guardian_notified = true WHERE id = $1', [row.id]));
+      }
+    } catch { /* notifications are best effort */ }
+  }
+
+  /** Reminds families of every loan past its due date and not returned. Returns how many loans were reminded. */
+  async remindOverdueLoans(slug: string, p: Principal) {
+    this.enabled(slug); this.authorize(p, slug, 'library:write');
+    const loans = await this.tx(slug, (q) => q(`SELECT l.id, l.student_id, l.due_on::text AS due_on, b.title FROM library_loans l JOIN library_books b ON b.id = l.book_id WHERE l.returned_on IS NULL AND l.due_on < CURRENT_DATE ORDER BY l.due_on`));
+    let reminded = 0;
+    for (const l of loans) {
+      const n = await this.notif.notifyFamily(slug, l.student_id, 'life.loan_overdue', { student: await this.studentName(slug, l.student_id), text: `« ${l.title} » — ${l.due_on}` }, { loan_id: l.id });
+      if (n > 0) reminded++;
+    }
+    await this.audit.log({ actorId: p.id, tenant: slug, action: 'life.loans.remind', entity: 'library_loans', details: { overdue: loans.length, reminded } });
+    return { overdue: loans.length, reminded };
+  }
+
+  /** Class council minutes (PV) as a PDF. Teachers only get their own classes; students and guardians never. */
+  async councilPv(slug: string, p: Principal, id: string, locale = 'fr') {
+    this.enabled(slug); this.authorize(p, slug, 'council:read');
+    if (!UUID.test(id)) throw new BadRequestException('invalid identifier');
+    this.scope(p, this.ent('councils'));
+    const d = await this.tx(slug, async (q) => {
+      const c = (await q(`SELECT c.*, cl.name AS class_name, ten.name AS school FROM class_councils c JOIN classes cl ON cl.id = c.class_id JOIN public.tenants ten ON ten.slug = $2 WHERE c.id = $1`, [id, slug]))[0];
+      if (!c) throw new NotFoundException('council not found');
+      const decisions = await q(`SELECT s.last_name, s.first_name, d.decision, d.appreciation FROM council_decisions d JOIN students s ON s.id = d.student_id WHERE d.council_id = $1 ORDER BY s.last_name, s.first_name`, [id]);
+      return { c, decisions };
+    });
+    const teacher = onlyRoles(p, ['teacher']);
+    if (teacher && !(p.classIds ?? []).includes(d.c.class_id)) throw new ForbiddenException('not your class');
+    return councilPvPdf({ school: d.c.school, className: d.c.class_name, period: d.c.period_code, year: d.c.school_year, heldOn: d.c.held_on ? String(d.c.held_on).slice(0, 10) : null, president: d.c.president, notes: d.c.notes,
+      validated: d.c.status === 'validated', locale, decisions: d.decisions.map((x: any) => ({ student: `${x.last_name} ${x.first_name}`, decision: x.decision, appreciation: x.appreciation })) });
+  }
+
+  /** Bills a canteen or transport subscription through the payment module (amount, label and schedule given by the accountant). */
+  async invoiceSubscription(slug: string, p: Principal, name: 'canteen-subscriptions' | 'transport-subscriptions', id: string, b: any) {
+    const e = this.ent(name); this.enabled(slug); this.authorize(p, slug, `${e.mod}:write`);
+    if (!UUID.test(id)) throw new BadRequestException('invalid identifier');
+    const sub = await this.tx(slug, async (q) => (await q(`SELECT student_id, active FROM ${e.table} WHERE id = $1`, [id]))[0]);
+    if (!sub) throw new NotFoundException('subscription not found');
+    if (!sub.active) throw new ConflictException('subscription is not active');
+    const label = typeof b?.label === 'string' && b.label.trim() ? b.label.trim().slice(0, 120) : (name === 'canteen-subscriptions' ? 'Cantine' : 'Transport');
+    const inv = await this.payments.issueInvoice(slug, p, { student_id: sub.student_id, amount: b?.amount, label, installments: b?.installments ?? 1, first_due_on: b?.first_due_on, discounts: b?.discounts });
+    await this.audit.log({ actorId: p.id, tenant: slug, action: `life.${name}.invoice`, entity: e.table, entityId: id, details: { invoice: inv.number } });
+    return inv;
   }
 }

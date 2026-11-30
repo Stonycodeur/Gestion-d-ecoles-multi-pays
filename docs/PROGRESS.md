@@ -292,3 +292,10 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Fait : écrans Flutter pour discipline, conseil de classe, cantine, transport, bibliothèque, infirmerie (hors ligne en lecture, test widget).
 - Fait : `POST /school/years/:label/promote` (passage au niveau supérieur, redoublement selon conseils validés, diplômés, création des classes manquantes, factures d'inscription, audit) + bouton « Reconduire les élèves » sur /school/years + test e2e.
 - Reste : notifications (sanction, infirmerie, livre en retard), facturation cantine/transport, PV du conseil en PDF, LMS, devoirs/anti-plagiat, examens/e-surveillance, QR/RFID, diplômes à QR, PayPal, marque blanche, sélecteur « Voir comme » mobile.
+
+## Phase 23 — Notifications vie scolaire, PV du conseil, facturation cantine/transport
+- Fait : notifications famille (push/in-app, e-mail/SMS selon le type) pour sanction validée, passage à l'infirmerie (marque `guardian_notified`), livre en retard (`POST /life/loans/remind`, appel manuel).
+- Fait : PV du conseil de classe en PDF FR/EN (`GET /life/councils/:id/pv`, direction et professeur de la classe ; « PROJET » tant que non validé).
+- Fait : facturation des abonnements cantine/transport via le module paiement (`POST /life/{canteen|transport}-subscriptions/:id/invoice`), boutons web, test e2e phase23.
+- Limite connue : la relance des prêts en retard est déclenchée à la demande (pas encore planifiée par le scheduler) ; pas de dé-doublonnage entre deux relances.
+- Reste : LMS, devoirs/anti-plagiat, examens/e-surveillance, QR/RFID, diplômes à QR, PayPal, marque blanche, « Voir comme » mobile.
