@@ -28,3 +28,4 @@ export * from './navigation.ts';
 export * from './permission-labels.ts';
 export * from './academic-year.ts';
 export * from './lms.ts';
+export * from './attendance.ts';

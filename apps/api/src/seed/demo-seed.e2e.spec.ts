@@ -3,6 +3,7 @@ import { seedDemo } from './demo-seed';
 
 const enabled = !!process.env.DATABASE_ADMIN_URL;
 (enabled ? describe : describe.skip)('Gabon demo seed', () => {
+  jest.setTimeout(120000);
   let admin: Pool;
   beforeAll(() => { admin = new Pool({ connectionString: process.env.DATABASE_ADMIN_URL }); });
   afterAll(async () => { await admin.end(); });
