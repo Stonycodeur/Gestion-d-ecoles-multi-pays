@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/gps_tracker.dart';
 import '../core/money.dart';
 import '../core/session.dart';
@@ -65,10 +66,14 @@ class _PaymentState extends ConsumerState<PaymentScreen> {
       final r = await ref.read(apiProvider).postOnline(
           s.school!, s.token!, '/invoices/${inv['id']}/pay', {'method': method, 'payer': payer.text},
           extraHeaders: {'Idempotency-Key': '${inv['id']}-${DateTime.now().millisecondsSinceEpoch}'});
+      final pay = (r as Map<String, dynamic>)['payment'] as Map<String, dynamic>?;
       setState(() {
-        pending = r as Map<String, dynamic>;
-        message = (r['instructions'] ?? 'Paiement initié') as String;
+        pending = r;
+        message = '${r['instructions'] ?? 'Paiement initié / payment started'}${chargedText(pay)}';
       });
+      // card and PayPal: the payer approves on the provider page (never an in-app purchase)
+      final url = r['redirect_url'] as String?;
+      if (url != null) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (e) {
       setState(() => message = 'Impossible : $e (connexion requise / connection required)');
     }
@@ -301,3 +306,13 @@ class _GpsStudentState extends ConsumerState<GpsStudentScreen> {
 }
 
 String prettyJson(Object o) => const JsonEncoder.withIndent('  ').convert(o);
+
+/// Amount really debited when the gateway does not accept the invoice currency (converted at the platform rate).
+String chargedText(Map<String, dynamic>? pay) {
+  if (pay == null || pay['charge_currency'] == null) return '';
+  const noDecimals = {'JPY', 'HUF', 'TWD', 'XAF', 'XOF'};
+  final cur = pay['charge_currency'] as String;
+  final minor = (pay['charge_amount_minor'] as num).toDouble();
+  final value = noDecimals.contains(cur) ? minor.toStringAsFixed(0) : (minor / 100).toStringAsFixed(2);
+  return ' Montant débité / charged: $value $cur.';
+}

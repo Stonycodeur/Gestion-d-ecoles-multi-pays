@@ -22,9 +22,14 @@ export default function PaymentsPage() {
   };
   useEffect(() => { void load(); }, []);
 
+  const charged = (pay: any) => {   // amount actually debited when the gateway does not accept the invoice currency (converted at the platform rate)
+    if (!pay?.charge_currency) return '';
+    const d = new Intl.NumberFormat('en', { style: 'currency', currency: pay.charge_currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    return ` Montant débité / charged: ${new Intl.NumberFormat('fr', { style: 'currency', currency: pay.charge_currency }).format(pay.charge_amount_minor / 10 ** d)}.`;
+  };
   const pay = async (inv: any, amount?: number) => {
     const r = await api(`/invoices/${inv.id}/pay`, { method: 'POST', body: { method, payer, ...(amount ? { amount_minor: amount } : {}) }, headers: { 'Idempotency-Key': `${inv.id}-${Date.now()}` }, online: true });
-    if (r.ok) { setLast(r.data); setMsg(r.data.instructions ?? (r.data.redirect_url ? 'Redirection vers le paiement…' : 'Paiement initié')); if (r.data.redirect_url) window.location.href = r.data.redirect_url; } else setMsg(`Refusé : ${r.error}`);
+    if (r.ok) { setLast(r.data); setMsg((r.data.instructions ?? (r.data.redirect_url ? 'Redirection vers le paiement…' : 'Paiement initié')) + charged(r.data.payment)); if (r.data.redirect_url) window.location.href = r.data.redirect_url; } else setMsg(`Refusé : ${r.error}`);
   };
   const simulate = async () => { const r = await api(`/payments/${last.payment.id}/sandbox-confirm`, { method: 'POST', body: {}, online: true }); setMsg(r.ok ? `Confirmé : reçu ${r.data.receipt ?? ''}` : `Refusé : ${r.error}`); setLast(null); await load(); };
   const record = async () => { const r = await api('/payments/manual', { method: 'POST', body: { ...manual, amount_minor: Number(manual.amount_minor) }, online: true }); setMsg(r.ok ? `Enregistré : reçu ${r.data.receipt_number}` : `Refusé : ${r.error}`); await load(); };

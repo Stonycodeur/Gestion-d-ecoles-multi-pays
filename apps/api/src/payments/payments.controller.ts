@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PaymentsService } from './payments.service';
 import { Public } from '../core/auth.guard';
@@ -10,6 +10,8 @@ const need = (r: CoreRequest) => { if (!r.tenantSlug || !r.principal) throw new 
 export class PaymentsController {
   constructor(private readonly svc: PaymentsService) {}
   @Get('payments/config') config(@Req() r: CoreRequest) { return this.svc.config(need(r).slug); }
+  @Get('payments/rates') rates(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.listRates(slug, p); }
+  @Put('payments/rates') setRate(@Req() r: CoreRequest, @Body() b: any) { const { slug, p } = need(r); return this.svc.setRate(slug, p, b); }
   @Post('fee-plans') createPlan(@Req() r: CoreRequest, @Body() b: any) { const { slug, p } = need(r); return this.svc.createFeePlan(slug, p, b); }
   @Get('fee-plans') plans(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.listFeePlans(slug, p); }
   @Post('invoices') issue(@Req() r: CoreRequest, @Body() b: any) { const { slug, p } = need(r); return this.svc.issueInvoice(slug, p, b); }

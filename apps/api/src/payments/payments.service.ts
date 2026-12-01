@@ -2,13 +2,14 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import { DEFAULT_REMINDER_RULE, allocatePayment, applyDiscounts, can, formatMoney, invoiceStatus, recoveryStats, reconcile, remindersDue, splitInstallments, toMinor,
-  type Discount, type Installment, type Principal, type ReminderRule } from '@ecolemanager/shared';
+  type Discount, type Installment, type Principal, type ReminderRule, chooseCharge, type FxRate } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { date, mapDbError, num, optStr, str, uuid } from '../pedagogy/validate';
 import { ModulesService } from '../modules/modules.service';
 import { NotificationService } from '../comms/notification.service';
 import { AuditService } from '../core/audit.service';
-import { PaymentProviders, SandboxProvider } from './providers';
+import { PaymentProviders, SandboxProvider, IgnoredWebhook } from './providers';
+import { sharedPool } from '../core/shared-pool';
 import { receiptPdf } from './receipt-pdf';
 
 export const PAYMENT_MODULE = 'module-payment';
@@ -158,14 +159,35 @@ export class PaymentsService {
     });
     if (prep.replay) return { payment: this.slim(prep.replay), idempotent_replay: true };
     const provider = this.providers.get(prep.method!.code);
-    const init = await provider.initiate({ reference: prep.inv.number, amountMinor: prep.amount!, currency: prep.inv.currency, payer: optStr(b.payer, 'payer', 40) ?? undefined, country: prep.t.country });
+    await this.ensureFx(slug);
+    const charge = chooseCharge(await this.rates(slug), prep.inv.currency, prep.amount!, provider.supportedCurrencies, (process.env.PAYMENT_CHARGE_CURRENCIES ?? 'EUR,USD').split(',').map((c) => c.trim().toUpperCase()));
+    if (!charge) throw new BadRequestException(`no exchange rate is configured to charge ${prep.inv.currency} with ${prep.method!.code}`);
+    const converted = charge.currency !== prep.inv.currency;
+    const init = await provider.initiate({ reference: prep.inv.number, amountMinor: charge.amountMinor, currency: charge.currency, payer: optStr(b.payer, 'payer', 40) ?? undefined, country: prep.t.country });
     const payment = await this.tx(slug, async (q) => (await q(
-      "INSERT INTO payments(invoice_id, method, provider, provider_ref, idempotency_key, amount_minor, currency, status, payer, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9) RETURNING *",
-      [prep.inv.id, prep.method!.code, prep.method!.code, init.providerRef, key, prep.amount, prep.inv.currency, optStr(b.payer, 'payer', 40), p.id]))[0]);
+      "INSERT INTO payments(invoice_id, method, provider, provider_ref, idempotency_key, amount_minor, currency, status, payer, created_by, charge_currency, charge_amount_minor, fx_rate) VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8,$9,$10,$11,$12) RETURNING *",
+      [prep.inv.id, prep.method!.code, prep.method!.code, init.providerRef, key, prep.amount, prep.inv.currency, optStr(b.payer, 'payer', 40), p.id, converted ? charge.currency : null, converted ? charge.amountMinor : null, converted ? charge.rate : null]))[0]);
     await this.audit.log({ actorId: p.id, tenant: slug, action: 'payment.initiate', entity: 'payment', entityId: payment.id, details: { method: prep.method!.code, amount_minor: prep.amount } });
     return { payment: this.slim(payment), instructions: init.instructions, redirect_url: init.redirectUrl, idempotent_replay: false };
   }
-  private slim(x: any) { return { id: x.id, invoice_id: x.invoice_id, method: x.method, status: x.status, amount_minor: Number(x.amount_minor), currency: x.currency, provider_ref: x.provider_ref }; }
+  private slim(x: any) { return { id: x.id, invoice_id: x.invoice_id, method: x.method, status: x.status, amount_minor: Number(x.amount_minor), currency: x.currency, provider_ref: x.provider_ref,
+    charge_currency: x.charge_currency ?? null, charge_amount_minor: x.charge_amount_minor == null ? null : Number(x.charge_amount_minor) }; }
+
+  // ---- exchange rates (platform data) ----------------------------------------------------------------------------
+  /** payments gained their charge_* columns after the first release: add them on first use of a school. */
+  private fxReady = new Set<string>();
+  private async ensureFx(slug: string) { if (this.fxReady.has(slug)) return; await sharedPool()!.query('SELECT provision_payments_fx($1)', [slug]); this.fxReady.add(slug); }
+  private async rates(slug: string): Promise<FxRate[]> { return (await this.tx(slug, (q) => q('SELECT base, quote, rate::float8 AS rate FROM public.exchange_rates ORDER BY base, quote'))).map((r: any) => ({ base: String(r.base), quote: String(r.quote), rate: Number(r.rate) })); }
+  listRates(slug: string, p: Principal) { this.requireEnabled(slug); this.authorize(p, slug, 'billing:read'); return this.rates(slug); }
+  async setRate(slug: string, p: Principal, b: any) {
+    this.authorize(p, slug, 'country:manage');
+    const base = String(b?.base ?? '').toUpperCase(), quote = String(b?.quote ?? '').toUpperCase(), rate = Number(b?.rate);
+    if (!/^[A-Z]{3}$/.test(base) || !/^[A-Z]{3}$/.test(quote) || base === quote) throw new BadRequestException('base and quote must be two different ISO 4217 codes');
+    if (!Number.isFinite(rate) || rate <= 0 || rate > 1e9) throw new BadRequestException('rate must be a positive number');
+    await this.tx(slug, (q) => q('INSERT INTO public.exchange_rates(base, quote, rate, updated_by) VALUES ($1,$2,$3,$4) ON CONFLICT (base, quote) DO UPDATE SET rate = EXCLUDED.rate, updated_at = NOW(), updated_by = EXCLUDED.updated_by', [base, quote, rate, p.id]));
+    await this.audit.log({ actorId: p.id, tenant: slug, action: 'payment.rate.set', entity: 'exchange_rate', entityId: `${base}/${quote}`, details: { base, quote, rate } });
+    return { base, quote, rate };
+  }
 
   /** Cash, cheque, bank transfer: recorded by the accounting office (the money is already received). */
   async recordManual(slug: string, p: Principal, b: any) {
@@ -214,7 +236,7 @@ export class PaymentsService {
   /** Same code path for real providers and the sandbox. Safe to receive twice: the event id is unique, and a payment is confirmed once. */
   async handleWebhook(slug: string, providerCode: string, raw: string, headers: Record<string, string | undefined>) {
     this.requireEnabled(slug);
-    let ev; try { ev = this.providers.get(providerCode).parseWebhook(raw, headers); } catch (e) { throw new ForbiddenException((e as Error).message); }
+    let ev; try { ev = await this.providers.get(providerCode).parseWebhook(raw, headers); } catch (e) { if (e instanceof IgnoredWebhook) return { ignored: e.message }; throw new ForbiddenException((e as Error).message); }
     const out = await this.tx(slug, async (q) => {
       const fresh = await q('INSERT INTO payment_events(provider, event_id, payload) VALUES ($1,$2,$3) ON CONFLICT (provider, event_id) DO NOTHING RETURNING id', [providerCode, ev.eventId, raw]);
       if (!fresh.length) return { result: { duplicate: true } as Record<string, unknown>, done: null, studentId: '' };
@@ -222,7 +244,7 @@ export class PaymentsService {
       if (!pay) return { result: { ignored: 'unknown payment' }, done: null, studentId: '' };
       if (pay.status !== 'pending') return { result: { ignored: `already ${pay.status}` }, done: null, studentId: '' };
       if (ev.status === 'failed') { await q("UPDATE payments SET status = 'failed' WHERE id = $1", [pay.id]); return { result: { status: 'failed' }, done: null, studentId: '' }; }
-      if (ev.amountMinor !== undefined && ev.amountMinor !== Number(pay.amount_minor)) return { result: { ignored: 'amount mismatch' }, done: null, studentId: '' };
+      if (ev.amountMinor !== undefined && ev.amountMinor !== Number(pay.charge_amount_minor ?? pay.amount_minor)) return { result: { ignored: 'amount mismatch' }, done: null, studentId: '' };
       const done = await this.confirm(q, pay);
       const studentId = (await q('SELECT student_id FROM invoices WHERE id = $1', [pay.invoice_id]))[0].student_id as string;
       return { result: { status: 'succeeded', receipt: done.receipt }, done, studentId };
@@ -238,7 +260,7 @@ export class PaymentsService {
     this.canSee(p, slug, pay.student_id);
     if (!String(pay.provider_ref).startsWith('sbx_')) throw new BadRequestException('not a sandbox payment');
     const outcome = b?.outcome === 'failed' ? 'failed' : 'succeeded';
-    const e = SandboxProvider.signedEvent(pay.provider_ref, outcome, Number(pay.amount_minor), b?.event_id ? str(b.event_id, 'event_id', 80) : undefined);
+    const e = SandboxProvider.signedEvent(pay.provider_ref, outcome, Number(pay.charge_amount_minor ?? pay.amount_minor), b?.event_id ? str(b.event_id, 'event_id', 80) : undefined);
     return this.handleWebhook(slug, pay.provider, e.body, e.headers);
   }
 
