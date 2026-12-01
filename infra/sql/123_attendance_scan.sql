@@ -8,15 +8,15 @@ BEGIN
   IF p_slug !~ '^[a-z0-9_]{2,40}$' THEN RAISE EXCEPTION 'invalid slug'; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = s) THEN RETURN NULL; END IF;
 
-  EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.student_badges (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
+  EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.access_badges (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
     student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, code TEXT NOT NULL UNIQUE, kind TEXT NOT NULL DEFAULT 'qr' CHECK (kind IN ('qr','rfid')),
     active BOOLEAN NOT NULL DEFAULT TRUE, issued_by TEXT, issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), revoked_at TIMESTAMPTZ)$f$, s, tid, s);
   EXECUTE format($f$CREATE TABLE IF NOT EXISTS %I.attendance_scans (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), %s,
-    student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, badge_id UUID REFERENCES %I.student_badges(id) ON DELETE SET NULL,
+    student_id UUID NOT NULL REFERENCES %I.students(id) ON DELETE CASCADE, badge_id UUID REFERENCES %I.access_badges(id) ON DELETE SET NULL,
     scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), on_date DATE NOT NULL, period_index SMALLINT, direction TEXT NOT NULL DEFAULT 'in' CHECK (direction IN ('in','out')),
     status TEXT NOT NULL CHECK (status IN ('present','late','absent')), minutes_late INT NOT NULL DEFAULT 0, absence_id UUID, device TEXT, scanned_by TEXT)$f$, s, tid, s, s);
 
-  FOREACH t IN ARRAY ARRAY['student_badges','attendance_scans'] LOOP
+  FOREACH t IN ARRAY ARRAY['access_badges','attendance_scans'] LOOP
     EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', s, t);
     EXECUTE format('ALTER TABLE %I.%I FORCE ROW LEVEL SECURITY', s, t);
     EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON %I.%I', s, t);

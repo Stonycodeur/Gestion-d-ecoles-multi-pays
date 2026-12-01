@@ -35,8 +35,8 @@ export class AttendanceService {
     if (b.code !== undefined && b.code !== null && b.code !== '') { if (typeof b.code !== 'string' || !BADGE_CODE.test(b.code)) throw new BadRequestException('code: 8 to 64 letters, digits, - or _'); code = b.code; }
     else code = randomBytes(12).toString('base64url');
     const row = await this.tx(slug, async (q) => {
-      await q("UPDATE student_badges SET active = FALSE, revoked_at = NOW() WHERE student_id = $1 AND kind = $2 AND active", [st.id, kind]);
-      return (await q('INSERT INTO student_badges(student_id, code, kind, issued_by) VALUES ($1,$2,$3,$4) RETURNING *', [st.id, code, kind, p.id]))[0];
+      await q("UPDATE access_badges SET active = FALSE, revoked_at = NOW() WHERE student_id = $1 AND kind = $2 AND active", [st.id, kind]);
+      return (await q('INSERT INTO access_badges(student_id, code, kind, issued_by) VALUES ($1,$2,$3,$4) RETURNING *', [st.id, code, kind, p.id]))[0];
     });
     await this.log(slug, p, 'badge.issue', 'student_badge', row.id, { student_id: st.id, kind });
     return row;
@@ -44,21 +44,21 @@ export class AttendanceService {
   async listBadges(slug: string, p: Principal, studentId: string) {
     const st = await this.ped.getStudent(slug, uuid(studentId, 'student_id'));
     this.ped.authorize(p, slug, 'badges:manage', { studentId: st.id, classId: st.class_id ?? undefined });
-    return this.tx(slug, (q) => q('SELECT id, student_id, code, kind, active, issued_at, revoked_at FROM student_badges WHERE student_id = $1 ORDER BY issued_at DESC', [st.id]));
+    return this.tx(slug, (q) => q('SELECT id, student_id, code, kind, active, issued_at, revoked_at FROM access_badges WHERE student_id = $1 ORDER BY issued_at DESC', [st.id]));
   }
   /** SVG of the QR code of an active badge (printed on the student card). The QR holds only the opaque code. */
   async badgeQr(slug: string, p: Principal, id: string) {
-    const r = await this.tx(slug, async (q) => (await q('SELECT b.code, b.active, b.student_id, s.class_id FROM student_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
+    const r = await this.tx(slug, async (q) => (await q('SELECT b.code, b.active, b.student_id, s.class_id FROM access_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
     if (!r) throw new NotFoundException('badge not found');
     this.ped.authorize(p, slug, 'badges:manage', { studentId: r.student_id, classId: r.class_id ?? undefined });
     if (!r.active) throw new NotFoundException('badge revoked');
     return { svg: await QRCode.toString(r.code, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) };
   }
   async revokeBadge(slug: string, p: Principal, id: string) {
-    const r = await this.tx(slug, async (q) => (await q('SELECT b.id, b.student_id, s.class_id FROM student_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
+    const r = await this.tx(slug, async (q) => (await q('SELECT b.id, b.student_id, s.class_id FROM access_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
     if (!r) throw new NotFoundException('badge not found');
     this.ped.authorize(p, slug, 'badges:manage', { studentId: r.student_id, classId: r.class_id ?? undefined });
-    await this.tx(slug, (q) => q('UPDATE student_badges SET active = FALSE, revoked_at = NOW() WHERE id = $1', [r.id]));
+    await this.tx(slug, (q) => q('UPDATE access_badges SET active = FALSE, revoked_at = NOW() WHERE id = $1', [r.id]));
     await this.log(slug, p, 'badge.revoke', 'student_badge', r.id);
     return { revoked: true };
   }
@@ -66,7 +66,7 @@ export class AttendanceService {
   /** One scan. With `starts_at` (start of the lesson or of the school day) the scan is classified; late and absent arrivals create an absence record. */
   async scan(slug: string, p: Principal, b: any) {
     if (typeof b?.code !== 'string' || !BADGE_CODE.test(b.code)) throw new BadRequestException('unknown badge');
-    const badge = await this.tx(slug, async (q) => (await q('SELECT b.id, b.student_id, s.class_id, s.first_name, s.last_name FROM student_badges b JOIN students s ON s.id = b.student_id WHERE b.code = $1 AND b.active', [b.code]))[0]);
+    const badge = await this.tx(slug, async (q) => (await q('SELECT b.id, b.student_id, s.class_id, s.first_name, s.last_name FROM access_badges b JOIN students s ON s.id = b.student_id WHERE b.code = $1 AND b.active', [b.code]))[0]);
     if (!badge) throw new NotFoundException('unknown or revoked badge');
     this.ped.authorize(p, slug, 'absences:write', { studentId: badge.student_id, classId: badge.class_id ?? undefined });
     const at = isoOrNow(b.at); const period = b.period_index === undefined || b.period_index === null ? null : num(b.period_index, 'period_index', 0, 30);
