@@ -27,6 +27,7 @@ services:
       - ./sql/123_attendance_scan.sql:/docker-entrypoint-initdb.d/123_attendance_scan.sql:ro
       - ./sql/125_diplomas.sql:/docker-entrypoint-initdb.d/125_diplomas.sql:ro
       - ./sql/126_payments_fx.sql:/docker-entrypoint-initdb.d/126_payments_fx.sql:ro
+      - ./sql/127_white_label.sql:/docker-entrypoint-initdb.d/127_white_label.sql:ro
     ports: [ "5432:5432" ]
     healthcheck: { test: ["CMD-SHELL","pg_isready -U ${PG_USER:-ecole}"], interval: 5s, retries: 10 }
   ai:   # service IA prédictive (FastAPI) ; l'API l'utilise avec AI_MODE=live, sinon modèle local en processus (sandbox)

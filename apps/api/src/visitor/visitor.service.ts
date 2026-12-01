@@ -1,3 +1,4 @@
+import { BrandingService } from '../branding/branding.service';
 import { BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { can, publicStat, successRate, validateApplication, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
@@ -15,7 +16,7 @@ type Tenant = { id: string; slug: string; country: string; schoolType: string };
 @Injectable()
 export class VisitorService {
   private hits = new Map<string, number[]>();
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService, private readonly branding: BrandingService) {}
   private tx<T>(slug: string, fn: (q: Q, t: Tenant) => Promise<T>): Promise<T> { return this.db.run(slug, fn).catch((e) => mapDbError(e)); }
   private authorize(p: Principal, slug: string, perm: string) { const d = can(p, perm, { tenantId: slug }); if (!d.allowed) throw new ForbiddenException(d.reason); }
   private open(slug: string) { if (!this.modules.registry.isEnabled(slug, VISITOR_MODULE)) throw new NotFoundException('public space is not available'); }
@@ -50,6 +51,7 @@ export class VisitorService {
   }
   async apply(slug: string, ip: string, b: any) {
     this.open(slug); this.throttle(`${slug}|apply|${ip}`);
+    if (!(await this.branding.rulesOf(slug)).online_enrolment) throw new ForbiddenException('online enrolment is closed for this school');
     const levels = await this.levels(slug);
     const v = validateApplication(b ?? {}, levels);
     if (!v.ok) { if (v.spam) return { received: true }; throw new BadRequestException({ message: 'invalid application', errors: v.errors }); }   // honeypot: silently accepted, nothing stored
