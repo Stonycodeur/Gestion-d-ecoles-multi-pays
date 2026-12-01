@@ -30,3 +30,4 @@ export * from './academic-year.ts';
 export * from './lms.ts';
 export * from './attendance.ts';
 export * from './diplomas.ts';
+export * from './currency.ts';

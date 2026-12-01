@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { signWebhook, verifyWebhook } from '@ecolemanager/shared';
+import { PAYPAL_DEFAULT_CURRENCIES, signWebhook, toMinor, minorDigits, verifyWebhook } from '@ecolemanager/shared';
+
+/** Thrown by an adapter for a genuine event that needs no action (the webhook answers 200 so the provider stops retrying). */
+export class IgnoredWebhook extends Error {}
 
 export interface InitiateRequest { reference: string; amountMinor: number; currency: string; payer?: string; country: string }
 export interface InitiateResult { providerRef: string; status: 'pending' | 'succeeded'; redirectUrl?: string; instructions?: string }
@@ -10,9 +13,11 @@ export interface WebhookEvent { eventId: string; providerRef: string; status: 's
 export interface PaymentProvider {
   readonly code: string;
   readonly mode: 'sandbox' | 'live';
+  /** Currencies the gateway can charge; undefined = any currency. The service converts the invoice amount when the invoice currency is not in this list. */
+  readonly supportedCurrencies?: readonly string[];
   initiate(r: InitiateRequest): Promise<InitiateResult>;
   /** Verifies authenticity and returns the event, or throws. `raw` is the exact body received. */
-  parseWebhook(raw: string, headers: Record<string, string | undefined>): WebhookEvent;
+  parseWebhook(raw: string, headers: Record<string, string | undefined>): WebhookEvent | Promise<WebhookEvent>;
 }
 
 const webhookSecret = () => { const s = process.env.PAYMENT_WEBHOOK_SECRET; if (!s || s.length < 16) throw new Error('PAYMENT_WEBHOOK_SECRET (>= 16 chars) is required'); return s; };
@@ -20,7 +25,7 @@ const webhookSecret = () => { const s = process.env.PAYMENT_WEBHOOK_SECRET; if (
 /** Sandbox for ALL providers (mobile money, card): same flow as the real ones, confirmation arrives as a signed webhook. */
 export class SandboxProvider implements PaymentProvider {
   readonly mode = 'sandbox' as const;
-  constructor(readonly code: string) {}
+  constructor(readonly code: string, readonly supportedCurrencies?: readonly string[]) {}
   async initiate(r: InitiateRequest): Promise<InitiateResult> {
     return { providerRef: `sbx_${this.code}_${randomUUID()}`, status: 'pending', instructions: `SANDBOX: confirm with POST /payments/<id>/sandbox-confirm (ref ${r.reference})` };
   }
@@ -110,6 +115,52 @@ export class MoovMoneyProvider implements PaymentProvider {
   }
 }
 
+
+/** The PayPal currency list: PAYPAL_CURRENCIES (comma separated) replaces the default when PayPal opens the account to more currencies. */
+export const paypalCurrencies = (): readonly string[] => (process.env.PAYPAL_CURRENCIES ? process.env.PAYPAL_CURRENCIES.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean) : PAYPAL_DEFAULT_CURRENCIES);
+
+/** PayPal Checkout (Orders v2). Needs PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID; PAYPAL_BASE_URL defaults to production (use https://api-m.sandbox.paypal.com for tests).
+ *  Flow: create an order -> the payer approves on PayPal -> the signed webhook CHECKOUT.ORDER.APPROVED makes us capture the order -> the payment is confirmed once. */
+export class PaypalProvider implements PaymentProvider {
+  readonly code = 'paypal'; readonly mode = 'live' as const;
+  get supportedCurrencies() { return paypalCurrencies(); }
+  private base = () => process.env.PAYPAL_BASE_URL ?? 'https://api-m.paypal.com';
+  private async token(): Promise<string> {
+    const id = process.env.PAYPAL_CLIENT_ID, secret = process.env.PAYPAL_CLIENT_SECRET;
+    if (!id || !secret) throw new Error('PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET are required');
+    const r = await fetch(`${this.base()}/v1/oauth2/token`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
+    if (!r.ok) throw new Error(`PayPal auth error ${r.status}`);
+    return ((await r.json()) as { access_token: string }).access_token;
+  }
+  async initiate(r: InitiateRequest): Promise<InitiateResult> {
+    const ret = process.env.PAYMENT_RETURN_URL ?? 'https://example.invalid/paid';
+    const res = await fetch(`${this.base()}/v2/checkout/orders`, { method: 'POST', headers: { authorization: `Bearer ${await this.token()}`, 'content-type': 'application/json', 'paypal-request-id': r.reference + ':' + r.amountMinor },
+      body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ reference_id: r.reference, custom_id: r.reference, amount: { currency_code: r.currency, value: (r.amountMinor / 10 ** minorDigits(r.currency)).toFixed(minorDigits(r.currency)) } }],
+        payment_source: { paypal: { experience_context: { return_url: ret, cancel_url: ret, user_action: 'PAY_NOW' } } } }) });
+    if (!res.ok) throw new Error(`PayPal order error ${res.status}`);
+    const j = (await res.json()) as { id: string; links?: { rel: string; href: string }[] };
+    return { providerRef: j.id, status: 'pending', redirectUrl: j.links?.find((l) => l.rel === 'payer-action' || l.rel === 'approve')?.href };
+  }
+  /** Authenticity: PayPal verifies its own signature (verify-webhook-signature) with our webhook id. */
+  async parseWebhook(raw: string, h: Record<string, string | undefined>): Promise<WebhookEvent> {
+    const webhookId = process.env.PAYPAL_WEBHOOK_ID; if (!webhookId) throw new Error('PAYPAL_WEBHOOK_ID is not set');
+    const e = JSON.parse(raw) as { id: string; event_type: string; resource: Record<string, any> };
+    const ver = await fetch(`${this.base()}/v1/notifications/verify-webhook-signature`, { method: 'POST', headers: { authorization: `Bearer ${await this.token()}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ auth_algo: h['paypal-auth-algo'], cert_url: h['paypal-cert-url'], transmission_id: h['paypal-transmission-id'], transmission_sig: h['paypal-transmission-sig'], transmission_time: h['paypal-transmission-time'], webhook_id: webhookId, webhook_event: e }) });
+    if (!ver.ok || ((await ver.json()) as { verification_status?: string }).verification_status !== 'SUCCESS') throw new Error('invalid PayPal signature');
+    const amount = (a: any) => (a?.value && a?.currency_code ? toMinor(Number(a.value), String(a.currency_code)) : undefined);
+    if (e.event_type === 'CHECKOUT.ORDER.APPROVED') {   // capture once approved (PayPal-Request-Id makes the capture itself idempotent)
+      const cap = await fetch(`${this.base()}/v2/checkout/orders/${encodeURIComponent(e.resource.id)}/capture`, { method: 'POST', headers: { authorization: `Bearer ${await this.token()}`, 'content-type': 'application/json', 'paypal-request-id': `capture:${e.resource.id}` }, body: '{}' });
+      if (!cap.ok) return { eventId: e.id, providerRef: e.resource.id, status: 'failed' };
+      const c = (await cap.json()) as { status: string; purchase_units?: { payments?: { captures?: { amount?: unknown }[] } }[] };
+      const a = c.purchase_units?.[0]?.payments?.captures?.[0]?.amount;
+      return { eventId: e.id, providerRef: e.resource.id, status: c.status === 'COMPLETED' ? 'succeeded' : 'failed', amountMinor: amount(a) };
+    }
+    if (e.event_type === 'PAYMENT.CAPTURE.DENIED' || e.event_type === 'PAYMENT.CAPTURE.DECLINED') return { eventId: e.id, providerRef: String(e.resource?.supplementary_data?.related_ids?.order_id ?? ''), status: 'failed' };
+    throw new IgnoredWebhook(`event ${e.event_type} needs no action`);
+  }
+}
+
 /** Providers by country configuration code. PAYMENT_MODE=live uses the real ones; anything else (default) the sandbox. */
 @Injectable()
 export class PaymentProviders {
@@ -118,7 +169,7 @@ export class PaymentProviders {
     const live = process.env.PAYMENT_MODE === 'live';
     const key = `${code}:${live}`;
     if (!this.cache.has(key)) {
-      const p = !live ? new SandboxProvider(code) : code === 'stripe' ? new StripeProvider() : code === 'airtel_money' ? new AirtelMoneyProvider() : code === 'moov_money' ? new MoovMoneyProvider() : null;
+      const p = !live ? new SandboxProvider(code, code === 'paypal' ? paypalCurrencies() : undefined) : code === 'stripe' ? new StripeProvider() : code === 'airtel_money' ? new AirtelMoneyProvider() : code === 'moov_money' ? new MoovMoneyProvider() : code === 'paypal' ? new PaypalProvider() : null;
       if (!p) throw new Error(`no live provider for ${code}`);
       this.cache.set(key, p);
     }
