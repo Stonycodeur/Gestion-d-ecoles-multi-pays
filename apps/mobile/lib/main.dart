@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'core/brand.dart';
 import 'core/session.dart';
 import 'features/home_screen.dart';
 import 'features/login_screen.dart';
@@ -42,7 +43,9 @@ class _EcoleAppState extends ConsumerState<EcoleApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) {
+    final seed = ref.watch(brandProvider).maybeWhen(data: (b) => b.seed, orElse: () => platformSeed); // white label: the school colour
+    return MaterialApp.router(
         routerConfig: _router,
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -51,7 +54,8 @@ class _EcoleAppState extends ConsumerState<EcoleApp> {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales, // fr, en, ar (RTL via Directionality)
-        theme: ThemeData(colorSchemeSeed: const Color(0xFF0B5CAB), useMaterial3: true),
-        darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF0B5CAB), brightness: Brightness.dark, useMaterial3: true),
-      );
+        theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
+        darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark, useMaterial3: true),
+    );
+  }
 }

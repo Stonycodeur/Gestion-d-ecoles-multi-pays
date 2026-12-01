@@ -325,3 +325,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Migration 126 (`public.exchange_rates` avec parité EUR/XAF et EUR/XOF, colonnes `charge_*` sur les paiements, PayPal ajouté aux pays), `PaypalProvider` (commande, capture à l'approbation, vérification de signature par PayPal) et simulation sandbox.
 - Conversion automatique vers une devise acceptée par la passerelle (arrondi au-dessus), montant débité contrôlé au webhook ; API `GET/PUT /payments/rates` ; web et mobile affichent le montant débité ; mobile ouvre la page de paiement (url_launcher).
 - Reste : écran de saisie des taux (API seulement), autres passerelles (Orange Money, Wave, MTN MoMo).
+
+## Phase 29 — White label (en cours de vérification CI)
+- Fait : image de marque par école et par groupe d'écoles (nom, slogan, couleur contrôlée WCAG, logo PNG/JPEG/WebP ≤150 Ko), règles (inscription en ligne, annuaire public, classement, messagerie parents) avec verrous de groupe, domaine personnalisé unique par école ; API publique `GET /public/:school/branding` et `/public/branding?host=`, administration école `/branding`, plateforme `/school-groups`, `/tenants/:slug/domain` ; écran web `/branding` + thème appliqué dynamiquement ; mobile : couleur de l'école appliquée après connexion.
+- Règles appliquées : `online_enrolment` (candidature publique refusée en 403) et `public_directory` (école retirée de l'annuaire).
+- Reste : règles `student_ranking` et `parent_messaging` à brancher dans OAA/messagerie ; logo dans l'en-tête des PDF ; écran racine web pour groupes/domaines (API prête) ; DNS/TLS du domaine personnalisé à configurer côté hébergeur (voir docs/INTEGRATIONS.md).
