@@ -1,13 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { Pool } from 'pg';
 import QRCode from 'qrcode';
 import { BADGE_CODE, classifyScan, DEFAULT_SCAN_RULE, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
 import { AuditService } from '../core/audit.service';
 import { mapDbError, num, uuid } from '../pedagogy/validate';
-import { poolConfig } from '../core/db-config';
+import { sharedPool } from '../core/shared-pool';
 
 const day = (iso: string) => iso.slice(0, 10);
 const isoOrNow = (v: unknown): string => { if (v === undefined || v === null || v === '') return new Date().toISOString(); if (typeof v !== 'string' || Number.isNaN(Date.parse(v))) throw new BadRequestException('at must be a date and time'); return new Date(v).toISOString(); };
@@ -15,13 +14,12 @@ const isoOrNow = (v: unknown): string => { if (v === undefined || v === null || 
 /** Attendance by badge: a student badge (QR code or RFID card) is scanned at the gate or in class; late arrivals and closing the roll create absences. */
 @Injectable()
 export class AttendanceService {
-  private ready = new Set<string>(); private pool?: Pool;
+  private ready = new Set<string>();
   constructor(private readonly db: TenantDb, private readonly ped: PedagogyService, private readonly audit: AuditService) {}
 
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
-    this.pool ??= new Pool(poolConfig());
-    await this.pool.query('SELECT provision_attendance_scan($1)', [slug]);
+    await sharedPool()!.query('SELECT provision_attendance_scan($1)', [slug]);
     this.ready.add(slug);
   }
   private tx<T>(slug: string, fn: (q: Q) => Promise<T>): Promise<T> { return this.ensure(slug).then(() => this.db.run(slug, (q) => fn(q))).catch((e) => mapDbError(e)); }

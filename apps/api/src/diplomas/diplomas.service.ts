@@ -1,12 +1,11 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { Pool } from 'pg';
 import { can, DIPLOMA_KINDS, diplomaSerial, maskName, verifyUrl, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
 import { AuditService } from '../core/audit.service';
 import { mapDbError, uuid } from '../pedagogy/validate';
-import { poolConfig } from '../core/db-config';
+import { sharedPool } from '../core/shared-pool';
 import { diplomaPdf } from './diploma-pdf';
 
 const text = (v: unknown, name: string, min: number, max: number): string => { if (typeof v !== 'string' || v.trim().length < min || v.trim().length > max) throw new BadRequestException(`${name}: ${min} to ${max} characters`); return v.trim(); };
@@ -15,13 +14,12 @@ const optText = (v: unknown, name: string, max: number): string | null => (v ===
 /** Diplomas, certificates and attestations. Each one carries a serial number and a QR code that opens a public page confirming (or denying) its authenticity. */
 @Injectable()
 export class DiplomasService {
-  private ready = new Set<string>(); private pool?: Pool;
+  private ready = new Set<string>();
   constructor(private readonly db: TenantDb, private readonly ped: PedagogyService, private readonly audit: AuditService) {}
 
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
-    this.pool ??= new Pool(poolConfig());
-    await this.pool.query('SELECT provision_diplomas($1)', [slug]);
+    await sharedPool()!.query('SELECT provision_diplomas($1)', [slug]);
     this.ready.add(slug);
   }
   private tx<T>(slug: string, fn: (q: Q) => Promise<T>): Promise<T> { return this.ensure(slug).then(() => this.db.run(slug, (q) => fn(q))).catch((e) => mapDbError(e)); }
@@ -86,7 +84,7 @@ export class DiplomasService {
     try { row = await this.tx(slug, async (q) => (await q('SELECT d.kind, d.title, d.mention, d.issued_on, d.serial, d.status, d.revoked_at, s.first_name, s.last_name FROM diplomas d JOIN students s ON s.id = d.student_id WHERE d.verify_token = $1', [token]))[0]); }
     catch { throw new NotFoundException('document not found'); }
     if (!row) throw new NotFoundException('document not found');
-    const school = (await (this.pool ??= new Pool(poolConfig())).query('SELECT name FROM public.tenants WHERE slug = $1', [slug])).rows[0]?.name ?? slug;
+    const school = (await sharedPool()!.query('SELECT name FROM public.tenants WHERE slug = $1', [slug])).rows[0]?.name ?? slug;
     return { valid: row.status === 'active', status: row.status, kind: row.kind, title: row.title, mention: row.mention, issued_on: String(row.issued_on).slice(0, 10), serial: row.serial, school, holder: maskName(row.first_name, row.last_name), revoked_at: row.revoked_at };
   }
 }

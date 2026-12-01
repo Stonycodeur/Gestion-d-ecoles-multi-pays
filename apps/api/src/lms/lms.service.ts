@@ -1,13 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Pool } from 'pg';
 import { can, checkPlagiarism, courseProgress, gradeExam, proctorSummary, PROCTOR_EVENTS, shuffleForAttempt, type ExamQuestion, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { mapDbError, num, optStr, str, uuid } from '../pedagogy/validate';
 import { AuditService } from '../core/audit.service';
 import { ModulesService } from '../modules/modules.service';
 import { NotificationService } from '../comms/notification.service';
-import { poolConfig } from '../core/db-config';
+import { sharedPool } from '../core/shared-pool';
 
 export const LMS_MODULE = 'module-lms';
 const LEARNERS = ['student', 'guardian'];
@@ -22,13 +21,12 @@ const oneOf = <T extends string>(v: unknown, set: readonly T[], name: string, d?
 /** Learning platform: structured courses and progress, virtual classes, homework with plagiarism check, question bank and proctored exams. */
 @Injectable()
 export class LmsService {
-  private ready = new Set<string>(); private pool?: Pool;
+  private ready = new Set<string>();
   constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService, private readonly notif: NotificationService) {}
 
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
-    this.pool ??= new Pool(poolConfig());
-    await this.pool.query('SELECT provision_lms($1)', [slug]);
+    await sharedPool()!.query('SELECT provision_lms($1)', [slug]);
     this.ready.add(slug);
   }
   private tx<T>(slug: string, fn: (q: Q) => Promise<T>): Promise<T> { return this.ensure(slug).then(() => this.db.run(slug, (q) => fn(q))).catch((e) => mapDbError(e)); }
