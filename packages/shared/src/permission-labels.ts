@@ -16,7 +16,7 @@ export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   tenants: { fr: 'Établissements (plateforme)', en: 'Schools (platform)' }, users: { fr: 'Utilisateurs', en: 'Users' }, xr: { fr: 'Réalité virtuelle et augmentée', en: 'Virtual and augmented reality' },
   discipline: { fr: 'Discipline et sanctions', en: 'Discipline and sanctions' }, council: { fr: 'Conseil de classe', en: 'Class council' }, canteen: { fr: 'Cantine', en: 'Canteen' },
   transport: { fr: 'Transport scolaire', en: 'School transport' }, library: { fr: 'Bibliothèque', en: 'Library' }, infirmary: { fr: 'Infirmerie', en: 'Infirmary' }, lms: { fr: 'Cours en ligne et évaluations', en: 'Online courses and assessments' },
-  diplomas: { fr: 'Diplômes et attestations', en: 'Diplomas and certificates' }, badges: { fr: 'Badges de pointage', en: 'Attendance badges' }, country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
+  branding: { fr: 'Marque et règles de l’école', en: 'School brand and rules' }, diplomas: { fr: 'Diplômes et attestations', en: 'Diplomas and certificates' }, badges: { fr: 'Badges de pointage', en: 'Attendance badges' }, country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
 };
 
 const ACTIONS: Record<string, { fr: string; en: string }> = {

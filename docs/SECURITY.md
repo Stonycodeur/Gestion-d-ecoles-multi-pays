@@ -13,3 +13,6 @@ Audit des dépendances de production propre (aucun avis connu) depuis la migrati
 
 ## Signaler une faille
 Écrire au responsable de la sécurité de l'établissement exploitant ; ne pas publier la faille avant correction.
+
+## Dépendances : ws (GHSA-37g9-w4hg-h9qr)
+`ws` < 8.23.0 est exposé à un déni de service par mémoire (pongs automatiques non bornés). La version est forcée à `^8.23.0` pour toutes les dépendances transitives (socket.io, engine.io) via `overrides` dans le `package.json` racine ; la porte d'audit (`infra/security/audit-gate.mjs`) ne contient aucune exception.

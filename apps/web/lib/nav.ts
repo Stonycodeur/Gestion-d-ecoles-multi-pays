@@ -49,6 +49,7 @@ export const NAV: NavGroup[] = [
     { href: '/life/infirmary', icon: 'alert', label: { fr: 'Infirmerie', en: 'Infirmary' }, desc: { fr: 'Passages et soins', en: 'Visits and care' } },
   ] },
   { title: { fr: 'Gestion', en: 'Management' }, items: [
+    { href: '/branding', icon: 'globe', label: { fr: 'Image de marque', en: 'Brand and rules' }, desc: { fr: 'Logo, couleurs, nom et règles de l’école', en: 'Logo, colours, name and school rules' } },
     { href: '/administration', icon: 'settings', label: { fr: 'Administration', en: 'Administration' }, desc: { fr: 'Paramètres, échelles, audit, rapports', en: 'Settings, scales, audit, reports' } },
     { href: '/visitor', icon: 'globe', label: { fr: 'Site public', en: 'Public site' }, desc: { fr: 'Inscriptions en ligne et vitrine', en: 'Online enrolment and showcase' } },
   ] },

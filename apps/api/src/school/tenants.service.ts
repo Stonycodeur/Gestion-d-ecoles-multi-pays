@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { AuditService } from '../core/audit.service';
 import { GeoService } from '../geo/geo.service';
 import { ModulesService } from '../modules/modules.service';
-import { profileOf } from '@ecolemanager/shared';
+import { profileOf, resolveRules } from '@ecolemanager/shared';
 import { SchoolYearsService } from './school-years.service';
 
 const TYPES = ['primary', 'college', 'lycee', 'university'];
@@ -13,6 +13,7 @@ const TYPES = ['primary', 'college', 'lycee', 'university'];
 @Injectable()
 export class TenantsService {
   private pool?: Pool;
+  async onModuleDestroy() { await this.pool?.end().catch(() => undefined); }
   constructor(private readonly audit: AuditService, private readonly geo: GeoService, private readonly modules: ModulesService, private readonly years: SchoolYearsService) {}
   private get db(): Pool {
     if (!this.pool) {
@@ -33,13 +34,15 @@ export class TenantsService {
   }
 
   /** Public directory: active schools only, nothing private (no config, no ids). */
-  directory(country?: string, q?: string, type?: string, slug?: string) {
+  async directory(country?: string, q?: string, type?: string, slug?: string) {
     if (slug !== undefined && slug !== '' && !/^[a-z0-9_]{2,40}$/.test(slug)) throw new BadRequestException('invalid school code');
     if (country !== undefined && country !== '' && !/^[A-Za-z]{2}$/.test(country)) throw new BadRequestException('country must be an ISO code');
     if (type !== undefined && type !== '' && !TYPES.includes(type)) throw new BadRequestException(`type must be one of ${TYPES.join(', ')}`);
-    return this.root((qq) => qq(`SELECT slug, name, school_type, country_code, region, city, config FROM public.tenants WHERE active AND deleted_at IS NULL
-      AND ($4::text IS NULL OR slug = $4) AND ($1::text IS NULL OR country_code = $1) AND ($2::text IS NULL OR school_type = $2) AND ($3::text IS NULL OR lower(name) LIKE $3 OR lower(coalesce(city,'')) LIKE $3)
-      ORDER BY name LIMIT 200`, [country ? country.toUpperCase() : null, type || null, q ? `%${q.toLowerCase().replace(/[%_]/g, '')}%` : null, slug || null]));
+    const rows = await this.root((qq) => qq(`SELECT t.slug, t.name, t.school_type, t.country_code, t.region, t.city, t.config, g.rules AS group_rules FROM public.tenants t LEFT JOIN public.school_groups g ON g.id = t.group_id WHERE t.active AND t.deleted_at IS NULL
+      AND ($4::text IS NULL OR t.slug = $4) AND ($1::text IS NULL OR t.country_code = $1) AND ($2::text IS NULL OR t.school_type = $2) AND ($3::text IS NULL OR lower(t.name) LIKE $3 OR lower(coalesce(t.city,'')) LIKE $3)
+      ORDER BY t.name LIMIT 200`, [country ? country.toUpperCase() : null, type || null, q ? `%${q.toLowerCase().replace(/[%_]/g, '')}%` : null, slug || null]));
+    // rule public_directory (white label): a school may opt out of the listing; its own page stays reachable by its code
+    return rows.filter((r: any) => slug || resolveRules(r.group_rules, r.config?.rules).public_directory).map(({ group_rules, ...r }: any) => r);
   }
   async countsByCountry(): Promise<Record<string, number>> {
     const rows = await this.root((qq) => qq('SELECT country_code, COUNT(*)::int AS n FROM public.tenants WHERE active AND deleted_at IS NULL GROUP BY country_code'));
