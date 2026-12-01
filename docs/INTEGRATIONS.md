@@ -42,3 +42,8 @@ En mode sandbox, les push sont écrits dans la table `push_outbox` (consultable 
 | Planificateur | `SCHEDULER=on|off` | `SCHEDULER_INTERVAL_MIN` (15) | Activé par défaut en production |
 | Mobile OIDC | — | `OIDC_REDIRECT_SCHEME` (défaut `com.ecolemanager.pro`) pour `configure_native.py` | Doit correspondre à l'URI de redirection du client `ecolemanager-mobile` |
 
+
+## PayPal et devises (phase 28)
+Variables (mode réel, `PAYMENT_MODE=live`) : `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_BASE_URL` (défaut production ; `https://api-m.sandbox.paypal.com` pour les essais), `PAYPAL_CURRENCIES` (liste séparée par des virgules, remplace la liste par défaut), `PAYMENT_CHARGE_CURRENCIES` (devises de débit préférées quand la devise de la facture n'est pas acceptée, défaut `EUR,USD`), `PAYMENT_RETURN_URL`.
+Étapes : créer l'application REST dans le tableau de bord PayPal Developer ; déclarer le webhook `https://<api>/payments/webhooks/paypal/<école>` avec les événements `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.DENIED` et `PAYMENT.CAPTURE.DECLINED` ; reporter l'identifiant du webhook dans `PAYPAL_WEBHOOK_ID`.
+Taux de change : table `public.exchange_rates` (parité fixe EUR/XAF et EUR/XOF fournie) ; les autres taux sont saisis par l'administrateur de la plateforme (`PUT /payments/rates`). Le payeur voit le montant réellement débité, arrondi au-dessus.

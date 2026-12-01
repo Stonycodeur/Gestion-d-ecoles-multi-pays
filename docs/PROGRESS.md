@@ -320,3 +320,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Variable à renseigner : `PUBLIC_WEB_URL` (adresse publique du site web encodée dans le QR).
 - Correctif : les services vie scolaire, LMS, pointage et diplômes partagent le pool PostgreSQL commun.
 - Reste : téléchargement du PDF sur mobile (visionneuse PDF native).
+
+## Phase 28 — PayPal et devises supplémentaires
+- Migration 126 (`public.exchange_rates` avec parité EUR/XAF et EUR/XOF, colonnes `charge_*` sur les paiements, PayPal ajouté aux pays), `PaypalProvider` (commande, capture à l'approbation, vérification de signature par PayPal) et simulation sandbox.
+- Conversion automatique vers une devise acceptée par la passerelle (arrondi au-dessus), montant débité contrôlé au webhook ; API `GET/PUT /payments/rates` ; web et mobile affichent le montant débité ; mobile ouvre la page de paiement (url_launcher).
+- Reste : écran de saisie des taux (API seulement), autres passerelles (Orange Money, Wave, MTN MoMo).
