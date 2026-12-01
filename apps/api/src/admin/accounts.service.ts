@@ -14,6 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable()
 export class AccountsAdminService {
   private pool?: Pool;
+  async onModuleDestroy() { await this.pool?.end().catch(() => undefined); }
   constructor(private readonly audit: AuditService, private readonly sessions: SessionCheck) {}
   private get db(): Pool {
     if (!this.pool) { if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set'); this.pool = new Pool(poolConfig()); }

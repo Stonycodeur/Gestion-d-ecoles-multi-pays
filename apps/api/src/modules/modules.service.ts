@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { poolConfig } from '../core/db-config';
 import { Pool } from 'pg';
 import { runSandboxed } from './sandbox';
@@ -31,10 +31,11 @@ class PersistentStore implements EnablementStore {
 }
 
 @Injectable()
-export class ModulesService implements OnModuleInit {
+export class ModulesService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('ModulesService');
   readonly pool = process.env.DATABASE_URL ? new Pool(poolConfig()) : undefined;
   private readonly store = new PersistentStore(this.pool, this.log);
+  async onModuleDestroy() { await this.pool?.end().catch(() => undefined); }   // one pool per app instance: release it so repeated test apps do not exhaust the server
   readonly registry = new ModuleRegistry(CORE_VERSION, this.store);
   readonly loadErrors: string[] = [];
 

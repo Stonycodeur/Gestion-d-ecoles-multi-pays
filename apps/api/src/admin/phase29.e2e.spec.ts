@@ -34,6 +34,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await admin.query("DELETE FROM school_groups WHERE slug = 'e2e_wl_grp'");
     for (const [s, n] of [['e2e_wl_a', 'Collège Alpha'], ['e2e_wl_b', 'Collège Beta']]) await call('post', '/tenants', rootT).send({ slug: s, name: n, school_type: 'college', country_code: 'GA', school_year: '2034-2035' }).expect(201);
     a = await tok('e2e_wl_a', 'admin', 2901); b = await tok('e2e_wl_b', 'admin', 2902); teacher = await tok('e2e_wl_a', 'teacher', 2903);
+    for (const t of [a, b]) await call('post', '/modules/module-visitor/enable', t).send({}).expect(201);
   });
   afterAll(async () => { await app.close(); await admin.end(); });
 
@@ -93,7 +94,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   it('removing a school from its group drops the inherited brand; changes are audited', async () => {
     await call('delete', '/school-groups/e2e_wl_grp/members/e2e_wl_b', rootT).expect(200);
     expect((await request(server).get('/public/e2e_wl_b/branding').expect(200)).body.branding.primary_color).toBe('#1d4ed8');
-    const n = (await admin.query("SELECT count(*)::int AS n FROM audit_logs WHERE action IN ('branding.update','rules.update','group.create','domain.set')")).rows[0].n;
-    expect(n).toBeGreaterThanOrEqual(4);
+    const acts = (await admin.query("SELECT DISTINCT action FROM audit_logs WHERE entity_id IN ('e2e_wl_a','e2e_wl_b','e2e_wl_grp')")).rows.map((r: any) => r.action);
+    for (const x of ['branding.update', 'rules.update', 'domain.set', 'group.member.add', 'group.member.remove']) expect(acts).toContain(x);
   });
 });

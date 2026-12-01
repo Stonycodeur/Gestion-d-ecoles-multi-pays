@@ -13,6 +13,7 @@ const TYPES = ['primary', 'college', 'lycee', 'university'];
 @Injectable()
 export class TenantsService {
   private pool?: Pool;
+  async onModuleDestroy() { await this.pool?.end().catch(() => undefined); }
   constructor(private readonly audit: AuditService, private readonly geo: GeoService, private readonly modules: ModulesService, private readonly years: SchoolYearsService) {}
   private get db(): Pool {
     if (!this.pool) {
