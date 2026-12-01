@@ -313,3 +313,10 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - API `/attendance` : émission/révocation de badges (code opaque, QR en SVG), scan avec règle de retard (tolérance et seuil d'absence paramétrables), retard/absence enregistrés dans les absences, clôture de l'appel, appel du jour.
 - Web `/attendance` (caméra via BarcodeDetector si disponible, lecteur RFID ou saisie) ; mobile : saisie/lecteur RFID, appel du jour, clôture.
 - Reste : scan caméra sur mobile (plugin `mobile_scanner` + permissions) ; lecteur NFC natif.
+
+## Phase 27 — Diplômes, certificats et attestations à QR vérifiable
+- Migration 125 (`diplomas`, séquence de numéros de série par école, `provision_diplomas`), permissions `diplomas:manage` (admin, direction) et `diplomas:read` (élève, parent).
+- API `/diplomas` (émission, liste restreinte au titulaire, annulation motivée, PDF avec QR) et page publique `GET /public/:school/diplomas/verify/:token` (nom réduit, valide/annulé) ; web `/diplomas` et `/verify/[school]/[token]` ; mobile : liste avec numéro et adresse de vérification.
+- Variable à renseigner : `PUBLIC_WEB_URL` (adresse publique du site web encodée dans le QR).
+- Correctif : les services vie scolaire, LMS, pointage et diplômes partagent le pool PostgreSQL commun.
+- Reste : téléchargement du PDF sur mobile (visionneuse PDF native).
