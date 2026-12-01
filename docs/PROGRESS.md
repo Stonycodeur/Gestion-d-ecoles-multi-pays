@@ -307,3 +307,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Correctif — révocation immédiate des comptes
 - Migration 122 `session_alive` ; `SessionCheck` (cache 5 s, `SESSION_CHECK_TTL_MS`) vérifié dans `CoreGuard` : compte désactivé/verrouillé, supprimé ou session fermée → 401 « session revoked ».
 - Web et mobile se déconnectent automatiquement (message sur /login?reason=revoked côté web).
+
+## Phase 26 — Pointage par badge (QR / RFID)
+- Migration 123 (`access_badges`, `attendance_scans`, fonction `provision_attendance_scan`), permission `badges:manage` (admin, direction).
+- API `/attendance` : émission/révocation de badges (code opaque, QR en SVG), scan avec règle de retard (tolérance et seuil d'absence paramétrables), retard/absence enregistrés dans les absences, clôture de l'appel, appel du jour.
+- Web `/attendance` (caméra via BarcodeDetector si disponible, lecteur RFID ou saisie) ; mobile : saisie/lecteur RFID, appel du jour, clôture.
+- Reste : scan caméra sur mobile (plugin `mobile_scanner` + permissions) ; lecteur NFC natif.
