@@ -16,7 +16,7 @@ export const PERMISSION_GROUPS: Record<string, { fr: string; en: string }> = {
   tenants: { fr: 'Établissements (plateforme)', en: 'Schools (platform)' }, users: { fr: 'Utilisateurs', en: 'Users' }, xr: { fr: 'Réalité virtuelle et augmentée', en: 'Virtual and augmented reality' },
   discipline: { fr: 'Discipline et sanctions', en: 'Discipline and sanctions' }, council: { fr: 'Conseil de classe', en: 'Class council' }, canteen: { fr: 'Cantine', en: 'Canteen' },
   transport: { fr: 'Transport scolaire', en: 'School transport' }, library: { fr: 'Bibliothèque', en: 'Library' }, infirmary: { fr: 'Infirmerie', en: 'Infirmary' }, lms: { fr: 'Cours en ligne et évaluations', en: 'Online courses and assessments' },
-  badges: { fr: 'Badges de pointage', en: 'Attendance badges' }, country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
+  diplomas: { fr: 'Diplômes et attestations', en: 'Diplomas and certificates' }, badges: { fr: 'Badges de pointage', en: 'Attendance badges' }, country: { fr: 'Pays', en: 'Country' }, roles: { fr: 'Rôles et permissions', en: 'Roles and permissions' },
 };
 
 const ACTIONS: Record<string, { fr: string; en: string }> = {
@@ -26,6 +26,7 @@ const ACTIONS: Record<string, { fr: string; en: string }> = {
 
 /** Codes whose label is not just "action + group". */
 const SPECIAL: Record<string, { fr: string; en: string }> = {
+  'diplomas:read': { fr: 'Consulter ses diplômes et attestations', en: 'View own diplomas and certificates' }, 'diplomas:manage': { fr: 'Délivrer et annuler des diplômes et attestations', en: 'Issue and cancel diplomas and certificates' },
   'lms:learn': { fr: 'Suivre les cours, rendre les devoirs, passer les examens en ligne', en: 'Follow courses, hand in homework, take online exams' },
   'absences:justify': { fr: 'Justifier une absence', en: 'Justify an absence' }, 'admins:create': { fr: 'Créer d’autres administrateurs', en: 'Create other administrators' },
   'ai:tutor': { fr: 'Utiliser le tuteur IA (élève)', en: 'Use the AI tutor (student)' }, 'ai:use': { fr: 'Utiliser l’assistant pédagogique IA', en: 'Use the AI teaching assistant' },
