@@ -1,5 +1,6 @@
 import 'life_screens.dart';
 import 'lms_screens.dart';
+import 'attendance_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation.dart';
@@ -68,6 +69,7 @@ Widget? screenFor(String href, SchoolNav nav) => switch (href) {
       '/xr' => const XrViewerScreen(),
       '/visitor' => const VisitorApplicationsScreen(),
       '/school/classes' => const ClassesScreen(),
+      '/attendance' => const AttendanceScanScreen(),
       '/lms/courses' => LmsCoursesScreen(nav: nav),
       '/lms/assignments' => LmsAssignmentsScreen(nav: nav),
       '/lms/exams' => LmsExamsScreen(nav: nav),

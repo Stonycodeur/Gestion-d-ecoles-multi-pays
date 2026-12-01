@@ -78,6 +78,7 @@ export const NAV_CATALOG: NavEntry[] = [
   e('/grades', 'grades', 'teach', 'Notes', 'Grades', 'Évaluations, moyennes, bulletins', 'Assessments, averages, report cards', ['grades:read'],
     { byType: { primary: { label: { fr: 'Évaluations', en: 'Assessments' } }, university: { label: { fr: 'Notes et relevés', en: 'Grades and transcripts' } } } }),
   e('/absences', 'absence', 'teach', 'Absences', 'Absences', 'Pointage, justifications, alertes', 'Roll call, justifications, alerts', ['absences:read']),
+  e('/attendance', 'absence', 'teach', 'Pointage par badge', 'Badge attendance', 'QR, carte RFID, appel automatique', 'QR, RFID card, automatic roll call', ['absences:write']),
   e('/lessons', 'book', 'teach', 'Cahier de textes', 'Class log', 'Contenus, devoirs, visas', 'Lessons, homework, approvals', ['lessons:read'],
     { byType: { university: { label: { fr: 'Suivi des cours', en: 'Course log' } } } }),
   e('/academic', 'cap', 'teach', 'Compétences / UE', 'Competencies / Units', 'Compétences, crédits ECTS, relevés', 'Competencies, ECTS credits, transcripts', ['grades:read'],
