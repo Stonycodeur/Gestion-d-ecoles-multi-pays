@@ -1,7 +1,7 @@
 export type RoleCode = 'inspector' | 'root_super_admin' | 'country_super_admin' | 'tenant_super_admin' | 'admin' | 'head' | 'teacher'
   | 'education_assistant' | 'accountant' | 'student' | 'guardian' | 'visitor';
 
-const ALL_TENANT = ['students:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:write',
+const ALL_TENANT = ['badges:manage', 'students:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:write',
   'lessons:read', 'grades:read', 'absences:read', 'oaa:read', 'oaa:configure', 'modules:manage', 'grading:configure', 'audit:read',
   'billing:read', 'billing:write', 'ministry:prepare', 'marketplace:install', 'ai:use', 'ai:configure', 'locker:read', 'predictive:read',
   'news:write', 'news:read', 'directory:manage', 'contracts:write', 'inspectors:manage', 'messages:all', 'locker:write', 'notify:send', 'oaa:write', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
@@ -19,7 +19,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, string[]> = {
   // School administrator: manages only the school he is assigned to.
   // (the transmission to the ministries is validated by the direction, not by the administrator: spec 6.18)
   admin: [...ALL_TENANT.filter((p) => p !== 'ministry:send'), 'admins:create'],
-  head: ['students:read', 'news:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:validate', 'lessons:read', 'lessons:visa',
+  head: ['badges:manage', 'students:read', 'news:read', 'students:write', 'staff:read', 'staff:write', 'schedule:read', 'schedule:validate', 'lessons:read', 'lessons:visa',
     'grades:read', 'grades:write', 'absences:read', 'absences:write', 'absences:validate', 'oaa:read', 'ministry:send', 'billing:read',
     'ai:use', 'locker:read', 'locker:write', 'predictive:read', 'messages:all', 'news:write', 'notify:send', 'oaa:write', 'oaa:configure', 'games:create', 'games:challenge', 'games:read', 'gps:configure',
     'orientation:read', 'orientation:write', 'internships:manage', 'exam:read', 'exam:write', 'applications:manage', 'site:write', 'resources:read', 'resources:write', 'forums:post', 'xr:write', 'xr:read',

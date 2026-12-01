@@ -29,7 +29,7 @@ export class AttendanceService {
 
   async issueBadge(slug: string, p: Principal, b: any) {
     const st = await this.ped.getStudent(slug, uuid(b?.student_id, 'student_id'));
-    this.ped.authorize(p, slug, 'absences:write', { studentId: st.id, classId: st.class_id ?? undefined });
+    this.ped.authorize(p, slug, 'badges:manage', { studentId: st.id, classId: st.class_id ?? undefined });
     const kind = b.kind === 'rfid' ? 'rfid' : 'qr';
     let code: string;
     if (b.code !== undefined && b.code !== null && b.code !== '') { if (typeof b.code !== 'string' || !BADGE_CODE.test(b.code)) throw new BadRequestException('code: 8 to 64 letters, digits, - or _'); code = b.code; }
@@ -43,21 +43,21 @@ export class AttendanceService {
   }
   async listBadges(slug: string, p: Principal, studentId: string) {
     const st = await this.ped.getStudent(slug, uuid(studentId, 'student_id'));
-    this.ped.authorize(p, slug, 'absences:read', { studentId: st.id, classId: st.class_id ?? undefined });
+    this.ped.authorize(p, slug, 'badges:manage', { studentId: st.id, classId: st.class_id ?? undefined });
     return this.tx(slug, (q) => q('SELECT id, student_id, code, kind, active, issued_at, revoked_at FROM student_badges WHERE student_id = $1 ORDER BY issued_at DESC', [st.id]));
   }
   /** SVG of the QR code of an active badge (printed on the student card). The QR holds only the opaque code. */
   async badgeQr(slug: string, p: Principal, id: string) {
     const r = await this.tx(slug, async (q) => (await q('SELECT b.code, b.active, b.student_id, s.class_id FROM student_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
     if (!r) throw new NotFoundException('badge not found');
-    this.ped.authorize(p, slug, 'absences:write', { studentId: r.student_id, classId: r.class_id ?? undefined });
+    this.ped.authorize(p, slug, 'badges:manage', { studentId: r.student_id, classId: r.class_id ?? undefined });
     if (!r.active) throw new NotFoundException('badge revoked');
     return { svg: await QRCode.toString(r.code, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) };
   }
   async revokeBadge(slug: string, p: Principal, id: string) {
     const r = await this.tx(slug, async (q) => (await q('SELECT b.id, b.student_id, s.class_id FROM student_badges b JOIN students s ON s.id = b.student_id WHERE b.id = $1', [uuid(id, 'id')]))[0]);
     if (!r) throw new NotFoundException('badge not found');
-    this.ped.authorize(p, slug, 'absences:write', { studentId: r.student_id, classId: r.class_id ?? undefined });
+    this.ped.authorize(p, slug, 'badges:manage', { studentId: r.student_id, classId: r.class_id ?? undefined });
     await this.tx(slug, (q) => q('UPDATE student_badges SET active = FALSE, revoked_at = NOW() WHERE id = $1', [r.id]));
     await this.log(slug, p, 'badge.revoke', 'student_badge', r.id);
     return { revoked: true };

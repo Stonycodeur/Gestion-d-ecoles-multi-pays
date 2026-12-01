@@ -18,7 +18,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const call = (m: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, t: string) => (request(server) as any)[m](path).set('Authorization', `Bearer ${t}`);
   const tokx = async (role: string, n: number, extra: Record<string, unknown> = {}) => (await request(server).post('/auth/sandbox/token').send({ sub: U(n), role, tenant: 'e2e_att26', ...extra })).body.access_token as string;
-  let adm = ''; let clsA = ''; let clsB = ''; let ada = ''; let bao = ''; let cleo = ''; let dee = ''; let adaT = '';
+  let adm = ''; let hd = ''; let clsA = ''; let clsB = ''; let ada = ''; let bao = ''; let cleo = ''; let dee = ''; let adaT = '';
 
   beforeAll(async () => {
     admin = new Pool({ connectionString: process.env.DATABASE_ADMIN_URL });
@@ -28,7 +28,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     rootT = await new SignJWT({ roles: ['root_super_admin'] }).setSubject(U(9901)).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(SECRET));
     await admin.query('DROP SCHEMA IF EXISTS tenant_e2e_att26 CASCADE'); await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_att26'"); await admin.query("DELETE FROM tenants WHERE slug = 'e2e_att26'");
     await call('post', '/tenants', rootT).send({ slug: 'e2e_att26', name: 'Collège Badge', school_type: 'college', country_code: 'GA', school_year: '2032-2033' }).expect(201);
-    adm = await tokx('admin', 2601);
+    adm = await tokx('admin', 2601); hd = await tokx('head', 2604);
     clsA = (await call('post', '/classes', adm).send({ name: '6e A', level_code: '6e', section: 'A', school_year: '2032-2033' }).expect(201)).body.id;
     clsB = (await call('post', '/classes', adm).send({ name: '6e B', level_code: '6e', section: 'B', school_year: '2032-2033' }).expect(201)).body.id;
     const mk = async (fn: string, cls: string) => (await call('post', '/students', adm).send({ first_name: fn, last_name: 'Badge', class_id: cls }).expect(201)).body.student.id as string;
@@ -44,7 +44,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const b2 = await badge(ada); expect(b2.code).not.toBe(b1.code);
     const list = (await call('get', `/attendance/badges?student_id=${ada}`, adm).expect(200)).body;
     expect(list.filter((x: any) => x.active)).toHaveLength(1);
-    await call('post', '/attendance/scan', adm).send({ code: b1.code }).expect(404);          // revoked
+    await call('post', '/attendance/scan', hd).send({ code: b1.code }).expect(404);          // revoked
     const qr = (await call('get', `/attendance/badges/${list.find((x: any) => x.active).id}/qr`, adm).expect(200)).body; expect(qr.svg).toContain('<svg');
     await call('get', `/attendance/badges/${b1.id}/qr`, adm).expect(404);
     const rf = await badge(ada, { kind: 'rfid', code: 'RFID-04A1B2C3' }); expect(rf.code).toBe('RFID-04A1B2C3');
@@ -55,26 +55,26 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   it('scan: present within the grace period, late creates an absence record, duplicate scans are ignored', async () => {
     const starts = '2032-10-04T08:00:00.000Z';
     const bAda = await badge(ada); const bBao = await badge(bao);
-    const s1 = (await call('post', '/attendance/scan', adm).send({ code: bAda.code, at: '2032-10-04T07:58:00.000Z', starts_at: starts }).expect(201)).body;
+    const s1 = (await call('post', '/attendance/scan', hd).send({ code: bAda.code, at: '2032-10-04T07:58:00.000Z', starts_at: starts }).expect(201)).body;
     expect(s1.status).toBe('present'); expect(s1.duplicate).toBe(false);
-    const s2 = (await call('post', '/attendance/scan', adm).send({ code: bBao.code, at: '2032-10-04T08:12:00.000Z', starts_at: starts }).expect(201)).body;
+    const s2 = (await call('post', '/attendance/scan', hd).send({ code: bBao.code, at: '2032-10-04T08:12:00.000Z', starts_at: starts }).expect(201)).body;
     expect(s2.status).toBe('late'); expect(s2.minutes_late).toBe(12); expect(s2.absence_id).toBeTruthy();
-    const again = (await call('post', '/attendance/scan', adm).send({ code: bBao.code, at: '2032-10-04T08:20:00.000Z', starts_at: starts }).expect(201)).body;
+    const again = (await call('post', '/attendance/scan', hd).send({ code: bBao.code, at: '2032-10-04T08:20:00.000Z', starts_at: starts }).expect(201)).body;
     expect(again.duplicate).toBe(true);
     const att = (await call('get', `/students/${bao}/attendance`, adm).expect(200)).body; expect(JSON.stringify(att)).toContain('late');
-    await call('post', '/attendance/scan', adm).send({ code: 'doesnotexist1' }).expect(404);
-    await call('post', '/attendance/scan', adm).send({ code: bAda.code, at: 'nope' }).expect(400);
+    await call('post', '/attendance/scan', hd).send({ code: 'doesnotexist1' }).expect(404);
+    await call('post', '/attendance/scan', hd).send({ code: bAda.code, at: 'nope' }).expect(400);
     await call('post', '/attendance/scan', adaT).send({ code: bAda.code }).expect(403);
   });
 
   it('closing the roll marks every student without an arrival scan as absent, once', async () => {
     const day = '2032-10-04';
-    const before = (await call('get', `/attendance/roll?class_id=${clsA}&date=${day}`, adm).expect(200)).body;
+    const before = (await call('get', `/attendance/roll?class_id=${clsA}&date=${day}`, hd).expect(200)).body;
     expect(before.find((x: any) => x.student_id === ada).status).toBe('present'); expect(before.find((x: any) => x.student_id === cleo).status).toBeNull();
-    const r1 = (await call('post', '/attendance/close', adm).send({ class_id: clsA, on_date: day }).expect(201)).body;
+    const r1 = (await call('post', '/attendance/close', hd).send({ class_id: clsA, on_date: day }).expect(201)).body;
     expect(r1.student_ids).toEqual([cleo]);        // Ada present, Bao late (already recorded)
-    expect((await call('post', '/attendance/close', adm).send({ class_id: clsA, on_date: day }).expect(201)).body.absent).toBe(0);
-    await call('post', '/attendance/close', adm).send({ class_id: clsA, on_date: '04/10/2032' }).expect(400);
+    expect((await call('post', '/attendance/close', hd).send({ class_id: clsA, on_date: day }).expect(201)).body.absent).toBe(0);
+    await call('post', '/attendance/close', hd).send({ class_id: clsA, on_date: '04/10/2032' }).expect(400);
     expect(dee).toBeTruthy(); expect(clsB).toBeTruthy();
   });
 
