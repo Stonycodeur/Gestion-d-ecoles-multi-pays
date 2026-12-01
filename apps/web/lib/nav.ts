@@ -9,6 +9,7 @@ export const NAV: NavGroup[] = [
   { title: { fr: 'Pédagogie', en: 'Teaching' }, items: [
     { href: '/timetable', icon: 'calendar', label: { fr: 'Emploi du temps', en: 'Timetable' }, desc: { fr: 'Cours, salles, remplacements, export', en: 'Classes, rooms, substitutions, export' } },
     { href: '/grades', icon: 'grades', label: { fr: 'Notes', en: 'Grades' }, desc: { fr: 'Évaluations, moyennes, bulletins', en: 'Assessments, averages, report cards' } },
+    { href: '/diplomas', icon: 'book', label: { fr: 'Diplômes et attestations', en: 'Diplomas and certificates' }, desc: { fr: 'Documents officiels à QR vérifiable', en: 'Official documents with a verifiable QR code' } },
     { href: '/attendance', icon: 'absence', label: { fr: 'Pointage par badge', en: 'Badge attendance' }, desc: { fr: 'QR, carte RFID, appel automatique', en: 'QR, RFID card, automatic roll call' } },
     { href: '/absences', icon: 'absence', label: { fr: 'Absences', en: 'Absences' }, desc: { fr: 'Pointage, justifications, alertes', en: 'Roll call, justifications, alerts' } },
     { href: '/lessons', icon: 'book', label: { fr: 'Cahier de textes', en: 'Class log' }, desc: { fr: 'Contenus, devoirs, visas', en: 'Lessons, homework, approvals' } },

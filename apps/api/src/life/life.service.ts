@@ -1,11 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { can, type Principal } from '@ecolemanager/shared';
-import { Pool } from 'pg';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { mapDbError } from '../pedagogy/validate';
 import { AuditService } from '../core/audit.service';
 import { ModulesService } from '../modules/modules.service';
-import { poolConfig } from '../core/db-config';
+import { sharedPool } from '../core/shared-pool';
 import { NotificationService } from '../comms/notification.service';
 import { PaymentsService } from '../payments/payments.service';
 import { councilPvPdf } from './council-pdf';
@@ -19,15 +18,14 @@ const onlyRoles = (p: Principal, set: string[]) => !p.isRoot && p.roles.length >
 /** Discipline, class councils, canteen, transport, library and infirmary. Reads and writes are built from the entity table in life.config.ts. */
 @Injectable()
 export class LifeService {
-  private ready = new Set<string>(); private pool?: Pool;
+  private ready = new Set<string>();
   constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService,
     private readonly notif: NotificationService, private readonly payments: PaymentsService) {}
 
   /** Creates the school-life tables of the school once per process (idempotent SQL function, see 120_school_life.sql). */
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
-    this.pool ??= new Pool(poolConfig());
-    await this.pool.query('SELECT provision_school_life($1)', [slug]);
+    await sharedPool()!.query('SELECT provision_school_life($1)', [slug]);
     this.ready.add(slug);
   }
   private tx<T>(slug: string, fn: (q: Q) => Promise<T>): Promise<T> { return this.ensure(slug).then(() => this.db.run(slug, (q) => fn(q))).catch((e) => mapDbError(e)); }
