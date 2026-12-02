@@ -23,10 +23,14 @@ class ApiClient {
     }
   }
 
+  /// "View as": an administrator looks at the school as one person (X-View-As, read-only) or, for the root, as a whole role (X-View-Role). Audited by the API.
+  static ViewAs? viewAs;
+
   Map<String, String> _h(String school, String? token) => {
         'content-type': 'application/json',
         'x-tenant': school, // school code typed at login; the API checks it against the token
         if (token != null) 'authorization': 'Bearer $token',
+        if (token != null && viewAs != null) ...viewAs!.headers,
       };
 
   /// Public, unauthenticated GET (the home directory: countries, schools, a school's public site). Never cached with credentials; null when offline or refused.
@@ -54,10 +58,10 @@ class ApiClient {
       final r = await _c.get(Uri.parse('$apiBase$path'), headers: _h(school, token));
       _revokedGuard(r);
     if (r.statusCode >= 300) throw Exception('GET $path failed (${r.statusCode})');
-      await cache.put(path, r.body);
+      await cache.put(apiCacheKey(path), r.body);
       return (data: jsonDecode(r.body), fromCache: false);
     } on http.ClientException {
-      final c = await cache.get(path);
+      final c = await cache.get(apiCacheKey(path));
       if (c == null) rethrow;
       return (data: jsonDecode(c), fromCache: true);
     }
@@ -138,4 +142,20 @@ class ApiClient {
     if (r.statusCode >= 300) throw Exception('modules failed (${r.statusCode})');
     return (jsonDecode(r.body) as List).map((e) => ActiveModule.fromJson(e as Map<String, dynamic>)).toList();
   }
+}
+
+/// The person (or role) an administrator is looking through.
+class ViewAs {
+  final String id;
+  final String label;
+  final bool isRole;
+  const ViewAs.user(this.id, this.label) : isRole = false;
+  const ViewAs.role(this.id, this.label) : isRole = true;
+  Map<String, String> get headers => isRole ? {'x-view-role': id} : {'x-view-as': id};
+}
+
+/// Cache key of a GET: views as someone else never share (or overwrite) the administrator's own offline copy.
+String apiCacheKey(String path, [ViewAs? v]) {
+  final a = v ?? ApiClient.viewAs;
+  return a == null ? path : 'as-${a.isRole ? 'role' : 'user'}-${a.id}:$path';
 }

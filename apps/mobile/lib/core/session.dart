@@ -25,6 +25,9 @@ class _LazyEncryptedStore implements TokenStore {
   Future<void> deleteWhere(bool Function(String key) test) async => (await _open()).deleteWhere(test);
 }
 final apiProvider = Provider<ApiClient>((_) => ApiClient());
+
+/// "View as" in progress (null = my own view); the API client sends the matching header while it is set.
+final viewAsProvider = StateProvider<ViewAs?>((_) => null);
 final oidcProvider = Provider<OidcAuth>((_) => OidcAuth());
 
 class Session {
@@ -153,6 +156,8 @@ class SessionNotifier extends StateNotifier<Session> {
 
   Future<void> signOut() async {
     _timer?.cancel();
+    ApiClient.viewAs = null;                       // a view as someone else never survives the session
+    _ref.read(viewAsProvider.notifier).state = null;
     final store = _ref.read(tokenStoreProvider);
     if (_cfg?.isOidc == true) await _ref.read(oidcProvider).signOut(_cfg!, await store.read('id_token'));
     await OfflineData.onSignOut(store); // unsent writes are kept (same user, next sign-in); cached answers are purged

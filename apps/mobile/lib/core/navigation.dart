@@ -23,11 +23,11 @@ class NavGroup {
 }
 
 class SchoolNav {
-  final String schoolName, type, typeFr, typeEn;
+  final String schoolName, type, typeFr, typeEn, slug, country;
   final List<NavGroup> groups;
   final Set<String> rights;
   final Map<String, Map<String, String>> vocabulary;
-  const SchoolNav({required this.schoolName, required this.type, required this.typeFr, required this.typeEn, required this.groups, required this.rights, required this.vocabulary});
+  const SchoolNav({required this.schoolName, required this.type, required this.typeFr, required this.typeEn, this.slug = '', this.country = '', required this.groups, required this.rights, required this.vocabulary});
 
   List<NavItem> get items => [for (final g in groups) ...g.items];
   bool has(String right) => rights.contains(right);
@@ -48,6 +48,8 @@ class SchoolNav {
     });
     return SchoolNav(
       schoolName: (school['name'] as String?) ?? '',
+      slug: (school['slug'] as String?) ?? '',
+      country: (school['country'] as String?) ?? '',
       type: (school['type'] as String?) ?? '',
       typeFr: (label['fr'] as String?) ?? '',
       typeEn: (label['en'] as String?) ?? '',
@@ -64,7 +66,7 @@ const nativePages = {
   '/timetable', '/grades', '/absences', '/lessons', '/resources', '/messages', '/news', '/notifications', '/oaa', '/play', '/risk',
   '/orientation', '/gps', '/payments', '/ministry', '/marketplace', '/assistant', '/xr', '/visitor', '/school/classes',
   '/life/discipline', '/life/council', '/life/canteen', '/life/transport', '/life/library', '/life/infirmary',
-  '/lms/courses', '/lms/assignments', '/lms/exams', '/lms/classes', '/attendance', '/diplomas',
+  '/lms/courses', '/lms/assignments', '/lms/exams', '/lms/classes', '/attendance', '/diplomas', '/school/users',
 };
 
 class Country {
