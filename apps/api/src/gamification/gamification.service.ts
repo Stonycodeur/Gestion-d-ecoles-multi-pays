@@ -85,6 +85,26 @@ export class GamificationService {
     }
     return done;
   }
+  /**
+   * Link with the proctored online exams of the learning platform: a handed-in exam counts as an 'exam' result (table 8.4), earns XP through the
+   * module hook onExamCompleted, can unlock badges and challenges, and feeds the OAA. A school without the gamification module still gets the OAA update.
+   * Idempotent per attempt (the result reference is the attempt).
+   */
+  async recordOnlineExam(slug: string, studentId: string, attemptId: string, score100: number) {
+    const sc = Math.max(0, Math.min(100, Math.round(score100)));
+    if (!this.modules.registry.isEnabled(slug, GAME_MODULE)) { await this.oaa.recompute(slug, studentId, 'onExamCompleted', 'online exam'); return null; }
+    const ref = `online_exam:${attemptId}`;
+    const fresh = await this.tx(slug, async (q) => {
+      if ((await q('SELECT 1 FROM game_results WHERE student_id = $1 AND ref = $2', [studentId, ref])).length) return false;
+      await q("INSERT INTO game_results(student_id, kind, score100, ref) VALUES ($1,'exam',$2,$3)", [studentId, sc, ref]); return true;
+    });
+    if (!fresh) return null;
+    let xp = xpFor('exam', sc, this.rules(slug));
+    const h = await this.modules.registry.emitTo(slug, 'onExamCompleted', GAME_MODULE, { studentId, examId: attemptId, score100: sc });
+    if (h?.ok) xp = (h.value as { xp: number }).xp;
+    const granted = await this.tx(slug, (q) => this.grantXp(q, studentId, 'exam', xp, attemptId));
+    return { xp: granted, ...(await this.afterActivity(slug, studentId)) };
+  }
   /** Common path after any activity: challenges, badges, then the OAA is fed (table 8.4). */
   private async afterActivity(slug: string, studentId: string) {
     const rules = this.rules(slug);

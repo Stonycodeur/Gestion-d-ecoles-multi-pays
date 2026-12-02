@@ -47,3 +47,14 @@ En mode sandbox, les push sont écrits dans la table `push_outbox` (consultable 
 Variables (mode réel, `PAYMENT_MODE=live`) : `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_BASE_URL` (défaut production ; `https://api-m.sandbox.paypal.com` pour les essais), `PAYPAL_CURRENCIES` (liste séparée par des virgules, remplace la liste par défaut), `PAYMENT_CHARGE_CURRENCIES` (devises de débit préférées quand la devise de la facture n'est pas acceptée, défaut `EUR,USD`), `PAYMENT_RETURN_URL`.
 Étapes : créer l'application REST dans le tableau de bord PayPal Developer ; déclarer le webhook `https://<api>/payments/webhooks/paypal/<école>` avec les événements `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.DENIED` et `PAYMENT.CAPTURE.DECLINED` ; reporter l'identifiant du webhook dans `PAYPAL_WEBHOOK_ID`.
 Taux de change : table `public.exchange_rates` (parité fixe EUR/XAF et EUR/XOF fournie) ; les autres taux sont saisis par l'administrateur de la plateforme (`PUT /payments/rates`). Le payeur voit le montant réellement débité, arrondi au-dessus.
+
+## Orange Money, Wave, MTN MoMo (adaptateurs réels, `PAYMENT_MODE=live`)
+Le mode simulé fonctionne sans configuration pour ces trois méthodes (même flux : demande, webhook, confirmation, reçu). En production, renseigner :
+
+| Passerelle | Variables | Notes |
+|---|---|---|
+| Orange Money (Web Payment) | `ORANGE_BASE_URL`, `ORANGE_CLIENT_ID`, `ORANGE_CLIENT_SECRET`, `ORANGE_MERCHANT_KEY`, `ORANGE_NOTIF_URL`, `ORANGE_CALLBACK_SECRET` | La notification Orange n'est pas signée : la faire transiter par une passerelle/proxy qui ajoute `x-webhook-timestamp` et `x-webhook-signature` (HMAC-SHA256 de `timestamp.corps` avec `ORANGE_CALLBACK_SECRET`). `ORANGE_NOTIF_URL` = `…/payments/webhooks/orange_money/<code école>`. |
+| Wave (Checkout) | `WAVE_API_KEY`, `WAVE_WEBHOOK_SECRET`, `WAVE_BASE_URL` (défaut `https://api.wave.com`), `WAVE_CURRENCIES` (défaut `XOF`) | Signature `Wave-Signature` vérifiée (HMAC-SHA256, tolérance 5 min). Webhook : `…/payments/webhooks/wave/<code école>`. Une facture dans une autre devise est convertie avec les taux de change (écran Paiements › Taux de change). |
+| MTN MoMo (Collection) | `MTN_BASE_URL`, `MTN_SUBSCRIPTION_KEY`, `MTN_API_USER`, `MTN_API_KEY`, `MTN_TARGET_ENV`, `MTN_CALLBACK_URL`, `MTN_CALLBACK_SECRET` | Même principe de signature que Orange pour le callback (proxy). `MTN_CALLBACK_URL` = `…/payments/webhooks/mtn_momo/<code école>`. |
+
+Les trois adaptateurs ont des tests de signature et de correspondance des événements (sans réseau) ; les appels sortants doivent être validés sur le compte marchand réel (formats propres à chaque opérateur).

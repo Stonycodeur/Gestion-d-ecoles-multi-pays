@@ -1,3 +1,4 @@
+import { GamificationService } from '../gamification/gamification.service';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { can, checkPlagiarism, courseProgress, gradeExam, proctorSummary, PROCTOR_EVENTS, shuffleForAttempt, type ExamQuestion, type Principal } from '@ecolemanager/shared';
@@ -22,7 +23,7 @@ const oneOf = <T extends string>(v: unknown, set: readonly T[], name: string, d?
 @Injectable()
 export class LmsService {
   private ready = new Set<string>();
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService, private readonly notif: NotificationService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService, private readonly notif: NotificationService, private readonly game: GamificationService) {}
 
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
@@ -366,7 +367,10 @@ export class LmsService {
       await q('UPDATE exam_attempts SET submitted_at = NOW(), answers = $2, score = $3, max_score = $4 WHERE id = $1', [attemptId, JSON.stringify(answers), g.score, g.max]);
       return { score: g.score, max: g.max, percent: g.percent, late };
     });
-    await this.audited(slug, p, 'exam.finish', 'exam_attempts', attemptId); return out;
+    await this.audited(slug, p, 'exam.finish', 'exam_attempts', attemptId);
+    // gamification and OAA are fed by the handed-in exam; a failure there never loses the student's result
+    const gain = await this.game.recordOnlineExam(slug, sid, attemptId, out.percent).catch(() => null);
+    return gain ? { ...out, xp: gain.xp, badges: gain.badges } : out;
   }
   async results(slug: string, p: Principal, examId: string) {
     this.guard(slug, p, 'lms:write'); uuid(examId, 'id');
