@@ -1,3 +1,4 @@
+import { BrandingService } from '../branding/branding.service';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { can, canMessage, decryptText, encryptText, refusedRecipients, type Party, type PartyRole, type Principal } from '@ecolemanager/shared';
 import { randomUUID } from 'node:crypto';
@@ -27,7 +28,7 @@ const AUDIENCE_OF: Record<string, string[]> = {
 import { WebhooksService } from '../publicapi/webhooks.service';
 @Injectable()
 export class CommsService {
-  constructor(private readonly db: TenantDb, private readonly adapters: Adapters, private readonly notif: NotificationService, private readonly rt: RealtimeGateway, private readonly webhooks: WebhooksService) {}
+  constructor(private readonly db: TenantDb, private readonly adapters: Adapters, private readonly notif: NotificationService, private readonly rt: RealtimeGateway, private readonly webhooks: WebhooksService, private readonly branding: BrandingService) {}
 
   private tx<T>(slug: string, fn: (q: Q, t: { id: string }) => Promise<T>): Promise<T> {
     return this.db.run(slug, fn).catch((e) => mapDbError(e));
@@ -74,6 +75,8 @@ export class CommsService {
   // ---- messaging --------------------------------------------------------------------------------------------------
   async createThread(slug: string, p: Principal, b: any) {
     this.canWrite(p, slug);
+    // white-label rule parent_messaging: a school (or its group) may stop guardians from opening conversations
+    if (p.roles.includes('guardian') && !(await this.branding.rulesOf(slug)).parent_messaging) throw new ForbiddenException('guardians cannot start conversations in this school');
     const members = [...new Set<string>((Array.isArray(b.member_ids) ? b.member_ids : []).map((x: unknown) => uuid(x, 'member_ids')))].filter((x) => x !== p.id);
     if (!members.length || members.length > 200) throw new BadRequestException('member_ids required (1..200)');
     const first = str(b.body, 'body', 8000);

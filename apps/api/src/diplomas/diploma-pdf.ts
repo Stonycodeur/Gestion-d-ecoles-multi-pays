@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 
 export interface DiplomaPdfData { school: string; student: string; kind: 'diploma' | 'certificate' | 'attestation'; title: string; mention: string | null; schoolYear: string | null; issuedOn: string;
-  serial: string; url: string; revoked: boolean; locale: string; }
+  serial: string; url: string; revoked: boolean; locale: string; logo?: Buffer | null; color?: string; }
 const L = {
   fr: { kind: { diploma: 'DIPLÔME', certificate: 'CERTIFICAT', attestation: 'ATTESTATION' }, awarded: 'est délivré à', mention: 'Mention', year: 'Année scolaire', on: 'Délivré le', serial: 'N°', scan: 'Vérifier l’authenticité : scannez le QR code', revoked: 'ANNULÉ' },
   en: { kind: { diploma: 'DIPLOMA', certificate: 'CERTIFICATE', attestation: 'ATTESTATION' }, awarded: 'is awarded to', mention: 'Distinction', year: 'School year', on: 'Issued on', serial: 'No.', scan: 'Check authenticity: scan the QR code', revoked: 'CANCELLED' },
@@ -14,7 +14,8 @@ export async function diplomaPdf(d: DiplomaPdfData): Promise<Buffer> {
     const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 56 }); const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
     doc.rect(28, 28, doc.page.width - 56, doc.page.height - 56).lineWidth(2).stroke('#444');
-    doc.fontSize(20).text(d.school, { align: 'center' }).moveDown(0.6);
+    if (d.logo) { try { doc.image(d.logo, 56, 44, { fit: [64, 64] }); } catch { /* unreadable logo: the letterhead falls back to text */ } }
+    doc.fillColor(d.color ?? '#000000').fontSize(20).text(d.school, { align: 'center' }).fillColor('#000000').moveDown(0.6);
     doc.fontSize(30).text(t.kind[d.kind], { align: 'center' }).moveDown(0.3).fontSize(16).text(d.title, { align: 'center' }).moveDown(0.8);
     doc.fontSize(12).text(t.awarded, { align: 'center' }).moveDown(0.3).fontSize(24).text(d.student, { align: 'center' }).moveDown(0.6).fontSize(12);
     if (d.mention) doc.text(`${t.mention} : ${d.mention}`, { align: 'center' });
