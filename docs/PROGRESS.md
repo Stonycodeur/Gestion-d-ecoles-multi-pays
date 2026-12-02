@@ -338,3 +338,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 31 — Relances de prêts planifiées, écrans racine et taux de change (fusionnée)
 - Relances de prêts en retard exécutées par le planificateur (job `loan_reminders`), dédupliquées (`LOAN_REMINDER_DAYS`, 7 par défaut) ; écran web racine `/root/white-label` (groupes, membres, domaines) ; écran web `/payments/rates` (taux de change).
 - Reste : candidatures/formations en ligne, « Voir comme » et rôles personnalisés sur mobile, lien examens en ligne/OAA, passerelles Orange Money/Wave/MTN MoMo, scan QR caméra mobile, PDF diplômes mobile, logo sur bulletins/reçus.
+
+## Phase 32 — Examens en ligne reliés à la gamification/OAA, passerelles Orange Money/Wave/MTN MoMo (fusionnée)
+- Un examen en ligne rendu donne un résultat « exam » (XP, badges, défis) et met à jour l'OAA (`GamificationService.recordOnlineExam`, idempotent par tentative).
+- Adaptateurs réels Orange Money, Wave (signature `Wave-Signature`) et MTN MoMo + tests de webhooks ; variables dans docs/INTEGRATIONS.md. Les appels sortants restent à valider sur un compte marchand réel.
+- Reste : candidatures/formations en ligne, « Voir comme » et rôles personnalisés sur mobile, scan QR caméra mobile, PDF diplômes mobile, logo sur bulletins/reçus.
