@@ -51,6 +51,9 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/life/loans', adm).send({ book_id: b.id, student_id: stu, loaned_on: '2020-09-01', due_on: '2020-09-20', returned_on: '2020-09-10' }).expect(201);
     const r = (await call('post', '/life/loans/remind', adm).expect(201)).body;
     expect(r.overdue).toBe(1);
+    // a loan reminded within the last days is not reminded again (manual or scheduled run)
+    const again = (await call('post', '/life/loans/remind', adm).expect(201)).body;
+    expect(again.overdue).toBe(r.reminded > 0 ? 0 : 1);
     const stuT = await tokx('student', 2382, { student_id: stu });
     await call('post', '/life/loans/remind', stuT).expect(403);
   });

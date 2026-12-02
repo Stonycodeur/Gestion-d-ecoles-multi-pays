@@ -56,7 +56,7 @@ export class TenantsService {
     await this.audit.log({ actorId: actor, tenant: slug, action: 'school.profile.update', entity: 'tenant', entityId: slug });
     return next;
   }
-  list() { return this.root((q) => q('SELECT id, slug, name, school_type, country_code, continent_code, region, city, active, created_at FROM public.tenants WHERE deleted_at IS NULL ORDER BY name')); }
+  list() { return this.root((q) => q('SELECT id, slug, name, school_type, country_code, continent_code, region, city, active, created_at, custom_domain FROM public.tenants WHERE deleted_at IS NULL ORDER BY name')); }
   /** Countries of the referential (the ones a school can be created in), with their currency and grading scales. */
   activated() { return this.root((q) => q('SELECT c.code, c.name_fr, c.name_en, c.currency, c.is_sample, (SELECT count(*)::int FROM public.tenants t WHERE t.country_code = c.code AND t.deleted_at IS NULL) AS schools FROM public.countries c ORDER BY c.name_en')); }
 

@@ -39,6 +39,7 @@ export default function PaymentsPage() {
   return (
     <Shell>
       <h1>Paiements</h1>
+      <p><a href="/payments/rates">Taux de change / Exchange rates</a></p>
       <p role="status">{msg}</p>
       {cfg && <p>Devise : {cur} · Mode : {cfg.mode}</p>}
       {staff && stats && <p>Facturé {money(stats.billed, cur, digits(cur))} · Encaissé {money(stats.collected, cur, digits(cur))} · Reste {money(stats.outstanding, cur, digits(cur))} · Recouvrement {stats.rate} % <button onClick={remind}>Envoyer les rappels</button></p>}

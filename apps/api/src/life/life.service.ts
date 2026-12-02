@@ -177,16 +177,31 @@ export class LifeService {
     } catch { /* notifications are best effort */ }
   }
 
-  /** Reminds families of every loan past its due date and not returned. Returns how many loans were reminded. */
+  /**
+   * Reminds families of every loan past its due date and not returned. A loan already reminded during the last LOAN_REMINDER_DAYS (default 7) is skipped,
+   * so repeated manual or scheduled runs never spam a family. Returns how many loans were overdue and how many were reminded.
+   */
   async remindOverdueLoans(slug: string, p: Principal) {
     this.enabled(slug); this.authorize(p, slug, 'library:write');
-    const loans = await this.tx(slug, (q) => q(`SELECT l.id, l.student_id, l.due_on::text AS due_on, b.title FROM library_loans l JOIN library_books b ON b.id = l.book_id WHERE l.returned_on IS NULL AND l.due_on < CURRENT_DATE ORDER BY l.due_on`));
+    return this.remindLoans(slug, p.id);
+  }
+  /** Scheduled run (no user): same rules, only for schools with the school-life module enabled. */
+  async scheduledLoanReminders(slug: string) {
+    if (!this.modules.registry.isEnabled(slug, MODULE)) return { overdue: 0, reminded: 0 };
+    return this.remindLoans(slug, null);
+  }
+  private async remindLoans(slug: string, actor: string | null) {
+    const days = Math.max(1, Number(process.env.LOAN_REMINDER_DAYS ?? 7));
+    const loans = await this.tx(slug, (q) => q(`SELECT l.id, l.student_id, l.due_on::text AS due_on, b.title FROM library_loans l JOIN library_books b ON b.id = l.book_id
+      WHERE l.returned_on IS NULL AND l.due_on < CURRENT_DATE
+        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.type = 'life.loan_overdue' AND n.data->>'loan_id' = l.id::text AND n.created_at > NOW() - make_interval(days => $1::int))
+      ORDER BY l.due_on`, [days]));
     let reminded = 0;
     for (const l of loans) {
       const n = await this.notif.notifyFamily(slug, l.student_id, 'life.loan_overdue', { student: await this.studentName(slug, l.student_id), text: `« ${l.title} » — ${l.due_on}` }, { loan_id: l.id });
       if (n > 0) reminded++;
     }
-    await this.audit.log({ actorId: p.id, tenant: slug, action: 'life.loans.remind', entity: 'library_loans', details: { overdue: loans.length, reminded } });
+    await this.audit.log({ actorId: actor ?? undefined, tenant: slug, action: actor ? 'life.loans.remind' : 'life.loans.remind.scheduled', entity: 'library_loans', details: { overdue: loans.length, reminded } });
     return { overdue: loans.length, reminded };
   }
 
