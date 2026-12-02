@@ -343,3 +343,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Un examen en ligne rendu donne un résultat « exam » (XP, badges, défis) et met à jour l'OAA (`GamificationService.recordOnlineExam`, idempotent par tentative).
 - Adaptateurs réels Orange Money, Wave (signature `Wave-Signature`) et MTN MoMo + tests de webhooks ; variables dans docs/INTEGRATIONS.md. Les appels sortants restent à valider sur un compte marchand réel.
 - Reste : candidatures/formations en ligne, « Voir comme » et rôles personnalisés sur mobile, scan QR caméra mobile, PDF diplômes mobile, logo sur bulletins/reçus.
+
+## Phase 33 — Mobile : scan QR caméra, PDF diplômes, « Voir comme » et rôles personnalisés (fusionnée)
+- Scan QR par caméra (`mobile_scanner`, permissions déjà déclarées par `tool/configure_native.py`) pour les badges d'assiduité ; téléchargement du PDF des diplômes ; écran natif `/school/users` : « Voir comme » une personne (ou un rôle pour le root) avec bandeau et sortie, cache séparé par vue, réinitialisé à la déconnexion ; attribution des rôles personnalisés du pays.
+- Non vérifié ici : le scan caméra et le PDF sur appareil réel (CI : analyse + tests unitaires seulement).
+- Reste : candidatures/formations en ligne ; logo sur bulletins/reçus ; boutons PV/relance/facture sur les écrans vie scolaire mobiles.

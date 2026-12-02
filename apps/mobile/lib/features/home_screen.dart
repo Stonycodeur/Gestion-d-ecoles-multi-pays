@@ -2,8 +2,10 @@ import 'life_screens.dart';
 import 'lms_screens.dart';
 import 'attendance_screens.dart';
 import 'diplomas_screens.dart';
+import 'school_users_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/api_client.dart';
 import '../core/navigation.dart';
 import '../core/session.dart';
 import '../l10n/app_localizations.dart';
@@ -72,6 +74,7 @@ Widget? screenFor(String href, SchoolNav nav) => switch (href) {
       '/school/classes' => const ClassesScreen(),
       '/attendance' => const AttendanceScanScreen(),
       '/diplomas' => const DiplomasScreen(),
+      '/school/users' => SchoolUsersScreen(nav: nav),
       '/lms/courses' => LmsCoursesScreen(nav: nav),
       '/lms/assignments' => LmsAssignmentsScreen(nav: nav),
       '/lms/exams' => LmsExamsScreen(nav: nav),
@@ -95,13 +98,21 @@ class HomeScreen extends ConsumerWidget {
     ref.watch(sessionProvider);
     ref.watch(pushRegistrationProvider);
     final nav = ref.watch(navigationProvider);
+    final viewAs = ref.watch(viewAsProvider);
     void open(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
     return Scaffold(
       appBar: AppBar(title: Text(nav.valueOrNull?.schoolName.isNotEmpty == true ? nav.value!.schoolName : t.appTitle), actions: [
         IconButton(icon: const Icon(Icons.notifications_outlined), tooltip: 'Notifications', onPressed: () => open(const NotificationsScreen())),
         IconButton(icon: const Icon(Icons.settings), tooltip: fr ? 'Paramètres' : 'Settings', onPressed: () => open(const AccountScreen())),
         IconButton(icon: const Icon(Icons.logout), tooltip: t.signOut, onPressed: () => ref.read(sessionProvider.notifier).signOut()),
-      ]),
+      ], bottom: viewAs == null ? null : PreferredSize(preferredSize: const Size.fromHeight(44), child: Container(
+        width: double.infinity, color: Theme.of(context).colorScheme.tertiaryContainer, padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          const Icon(Icons.visibility_outlined, size: 18), const SizedBox(width: 8),
+          Expanded(child: Text(fr ? 'Vue « ${viewAs.label} »' : 'Viewing as “${viewAs.label}”', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          TextButton(onPressed: () { ref.read(viewAsProvider.notifier).state = null; ApiClient.viewAs = null; ref.invalidate(navigationProvider); }, child: Text(fr ? 'Quitter' : 'Exit')),
+        ]),
+      ))),
       body: nav.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ListView(padding: const EdgeInsets.all(24), children: [

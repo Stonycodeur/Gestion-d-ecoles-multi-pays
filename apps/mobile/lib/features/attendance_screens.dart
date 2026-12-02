@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/qr_scanner.dart';
 import '../core/session.dart';
 import 'pedagogy_screens.dart' show cacheProvider;
 
@@ -116,7 +117,13 @@ class _AttendanceScanState extends ConsumerState<AttendanceScanScreen> {
           controller: _code,
           autocorrect: false,
           textInputAction: TextInputAction.done,
-          decoration: InputDecoration(labelText: fr ? 'Code du badge (QR ou carte RFID)' : 'Badge code (QR or RFID card)'),
+          decoration: InputDecoration(labelText: fr ? 'Code du badge (QR ou carte RFID)' : 'Badge code (QR or RFID card)',
+            suffixIcon: IconButton(
+              tooltip: fr ? 'Scanner avec la caméra' : 'Scan with the camera', icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () async {
+                final c = await scanQr(context, title: fr ? 'Scanner un badge' : 'Scan a badge', hint: fr ? 'Place le QR du badge dans le cadre. La caméra n’est utilisée que pour lire le code.' : 'Point the camera at the badge QR. The camera is only used to read the code.');
+                if (c != null) { _code.text = c; await _scan(fr); }
+              })),
           onSubmitted: (_) => _scan(fr),
         ),
         const SizedBox(height: 8),
