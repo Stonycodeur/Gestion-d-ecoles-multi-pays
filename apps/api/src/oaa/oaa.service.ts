@@ -1,3 +1,4 @@
+import { BrandingService } from '../branding/branding.service';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { OAA_LEVEL_PROFILES, DEFAULT_FEED_WEIGHTS, DEFAULT_OAA_THRESHOLDS, absenceAlert, attendanceStats, can, deriveAxes, display, generalAverage,
   oaaAlert, oaaFeedFromGamification, penaltyDue, rank, socialAxisFromAttendance, subjectAverages, thresholdInScale,
@@ -15,7 +16,7 @@ interface Cfg { profile: AxisWeights; thresholds: { warning: number; penalty: nu
 
 @Injectable()
 export class OaaService {
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly branding: BrandingService) {}
 
   private tx<T>(slug: string, fn: (q: Q, t: { id: string; slug: string; country: string; schoolType: string }) => Promise<T>): Promise<T> {
     return this.db.run(slug, fn).catch((e) => mapDbError(e));
@@ -141,6 +142,7 @@ export class OaaService {
     if (p.roles.every((r) => r === 'student' || r === 'guardian')) throw new ForbiddenException('class view is reserved to staff');
     return this.tx(slug, async (q, t) => {
       const cfg = await this.loadConfig(q, t.schoolType);
+      if (!(await this.branding.rulesOf(slug)).student_ranking) cfg.rankingEnabled = false;   // white-label rule student_ranking
       const scale = rowToScale((await q(ACTIVE_SCALE_SQL, [slug]))[0]);
       const rows = await q(`SELECT o.*, s.first_name, s.last_name FROM oaa_scores o JOIN students s ON s.id = o.student_id WHERE s.class_id = $1 ORDER BY s.last_name, s.first_name`, [classId]);
       const ranks = cfg.rankingEnabled ? rank(rows.map((r: any) => ({ id: r.student_id, avg: r.score100 as number }))) : [];

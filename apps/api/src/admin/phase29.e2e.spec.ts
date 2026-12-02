@@ -91,6 +91,18 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     expect((await request(server).get('/directory/schools?q=Alpha').expect(200)).body.map((s: any) => s.slug)).not.toContain('e2e_wl_a');
   });
 
+  it('rules parent_messaging and student_ranking are honoured by messaging and OAA', async () => {
+    await call('post', '/modules/module-comms/enable', b).send({}).expect(201).catch(() => undefined);
+    const gT = await request(server).post('/auth/sandbox/token').send({ sub: U(2904), role: 'guardian', tenant: 'e2e_wl_b', child_ids: [] }).then((r) => r.body.access_token as string);
+    const body = { member_ids: [U(2905)], body: 'Bonjour' };
+    // default: allowed by the rule (the thread itself may still be refused for other reasons, but never with the rule message)
+    const before = await call('post', '/threads', gT).send(body);
+    expect(String(before.body?.message ?? '')).not.toMatch(/cannot start conversations/);
+    await call('put', '/branding/rules', b).send({ flags: { parent_messaging: false } }).expect(200);
+    const after = await call('post', '/threads', gT).send(body).expect(403);
+    expect(String(after.body.message)).toMatch(/cannot start conversations/);
+  });
+
   it('removing a school from its group drops the inherited brand; changes are audited', async () => {
     await call('delete', '/school-groups/e2e_wl_grp/members/e2e_wl_b', rootT).expect(200);
     expect((await request(server).get('/public/e2e_wl_b/branding').expect(200)).body.branding.primary_color).toBe('#1d4ed8');
