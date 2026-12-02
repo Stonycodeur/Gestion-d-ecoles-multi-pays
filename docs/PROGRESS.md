@@ -334,3 +334,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 30 — Règles de marque branchées, logo sur les diplômes (fusionnée)
 - `student_ranking` (classement OAA masqué) et `parent_messaging` (parents ne peuvent plus ouvrir de conversation) appliqués ; logo, nom et couleur de l'école sur l'en-tête des diplômes PDF.
 - Reste : logo sur bulletins/reçus ; écran racine web des groupes/domaines (API prête) ; inscription en ligne/formations/demandes d'admission, sélecteur « Voir comme » mobile, attribution de rôles personnalisés sur mobile, relances de prêts planifiées, lien examens en ligne/OAA, écran admin des taux de change, passerelles Orange Money/Wave/MTN MoMo, scan QR caméra mobile, PDF diplômes mobile.
+
+## Phase 31 — Relances de prêts planifiées, écrans racine et taux de change (fusionnée)
+- Relances de prêts en retard exécutées par le planificateur (job `loan_reminders`), dédupliquées (`LOAN_REMINDER_DAYS`, 7 par défaut) ; écran web racine `/root/white-label` (groupes, membres, domaines) ; écran web `/payments/rates` (taux de change).
+- Reste : candidatures/formations en ligne, « Voir comme » et rôles personnalisés sur mobile, lien examens en ligne/OAA, passerelles Orange Money/Wave/MTN MoMo, scan QR caméra mobile, PDF diplômes mobile, logo sur bulletins/reçus.
