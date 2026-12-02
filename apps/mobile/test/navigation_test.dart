@@ -37,7 +37,7 @@ void main() {
 
   test('school administration pages stay on the web, learner pages have a native screen', () {
     expect(nativePages.contains('/grades'), isTrue);
-    expect(nativePages.contains('/school/users'), isFalse);
+    expect(nativePages.contains('/school/users'), isTrue); // view as + custom roles are native; accounts creation stays on the web
     expect(nativePages.contains('/school/settings'), isFalse);
   });
 
