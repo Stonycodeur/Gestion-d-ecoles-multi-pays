@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import '../core/session.dart';
 import 'pedagogy_screens.dart' show cacheProvider;
 
@@ -13,6 +16,21 @@ class DiplomasScreen extends ConsumerStatefulWidget {
 class _DiplomasState extends ConsumerState<DiplomasScreen> {
   List<Map<String, dynamic>> rows = [];
   String error = '';
+
+  /// Downloads the official PDF (letterhead, QR code) and keeps a copy in the app documents. The bearer token cannot go through a plain link.
+  Future<void> _download(Map<String, dynamic> d, bool fr) async {
+    final s = ref.read(sessionProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final f = await ref.read(apiProvider).getBytes(s.school!, s.token!, '/diplomas/${d['id']}/pdf?locale=${fr ? 'fr' : 'en'}');
+      final dir = await getApplicationDocumentsDirectory();
+      final name = 'diplome_${'${d['serial']}'.replaceAll(RegExp(r'[^\w.\-]'), '_')}.pdf';
+      await File('${dir.path}/$name').writeAsBytes(f.bytes, flush: true);
+      messenger.showSnackBar(SnackBar(content: Text(fr ? '$name enregistré (${(f.bytes.length / 1024).ceil()} Ko).' : '$name saved (${(f.bytes.length / 1024).ceil()} KB).')));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(fr ? 'Téléchargement impossible : connexion requise.' : 'Download failed: a connection is required.')));
+    }
+  }
   bool loading = true;
 
   @override
@@ -50,6 +68,7 @@ class _DiplomasState extends ConsumerState<DiplomasScreen> {
                           title: Text('${d['title']}${d['mention'] != null ? ' — ${d['mention']}' : ''}'),
                           subtitle: SelectableText('${d['serial']} · ${d['status'] == 'active' ? (fr ? 'Valide' : 'Valid') : (fr ? 'Annulé' : 'Cancelled')}\n${d['verify_url']}'),
                           isThreeLine: true,
+                          trailing: IconButton(tooltip: fr ? 'Télécharger le PDF' : 'Download the PDF', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: () => _download(d, fr)),
                         ),
                     ]),
     );
