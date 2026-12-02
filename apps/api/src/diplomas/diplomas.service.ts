@@ -1,3 +1,4 @@
+import { BrandingService } from '../branding/branding.service';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { can, DIPLOMA_KINDS, diplomaSerial, maskName, verifyUrl, type Principal } from '@ecolemanager/shared';
@@ -15,7 +16,7 @@ const optText = (v: unknown, name: string, max: number): string | null => (v ===
 @Injectable()
 export class DiplomasService {
   private ready = new Set<string>();
-  constructor(private readonly db: TenantDb, private readonly ped: PedagogyService, private readonly audit: AuditService) {}
+  constructor(private readonly db: TenantDb, private readonly ped: PedagogyService, private readonly audit: AuditService, private readonly branding: BrandingService) {}
 
   private async ensure(slug: string) {
     if (this.ready.has(slug)) return;
@@ -73,7 +74,9 @@ export class DiplomasService {
     const d = await this.tx(slug, async (q) => (await q(`SELECT d.*, s.first_name, s.last_name, t.name AS school FROM diplomas d JOIN students s ON s.id = d.student_id JOIN public.tenants t ON t.slug = $2 WHERE d.id = $1`, [uuid(id, 'id'), slug]))[0]);
     if (!d) throw new NotFoundException('document not found');
     if (!staff) { const own = p.studentId ? [p.studentId] : (p.childIds ?? []); if (!own.includes(d.student_id)) throw new ForbiddenException('not your document'); }
-    return diplomaPdf({ school: d.school, student: `${d.first_name} ${d.last_name}`, kind: d.kind, title: d.title, mention: d.mention, schoolYear: d.school_year, issuedOn: String(d.issued_on).slice(0, 10),
+    const brand = (await this.branding.own(slug)).branding;   // white label: school name, colour and logo on the letterhead
+    const m = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(brand.logo_data ?? '');
+    return diplomaPdf({ logo: m && m[1] !== 'webp' ? Buffer.from(m[2], 'base64') : null, color: brand.primary_color, school: brand.display_name || d.school, student: `${d.first_name} ${d.last_name}`, kind: d.kind, title: d.title, mention: d.mention, schoolYear: d.school_year, issuedOn: String(d.issued_on).slice(0, 10),
       serial: d.serial, url: verifyUrl(this.base(), slug, d.verify_token), revoked: d.status === 'revoked', locale });
   }
 
