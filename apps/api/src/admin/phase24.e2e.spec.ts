@@ -108,8 +108,10 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', `/lms/attempts/${s.attempt_id}/events`, adaT).send({ kind: 'bogus' }).expect(400);
     await call('post', `/lms/attempts/${s.attempt_id}/events`, baoT).send({ kind: 'copy' }).expect(404);
     await call('post', `/lms/attempts/${s.attempt_id}/finish`, baoT).send({ answers: {} }).expect(404);
+    for (const m of ['module-oaa', 'module-gamification']) await call('post', `/modules/${m}/enable`, adm).send({});   // the handed-in exam feeds XP and the OAA
     const fin = (await call('post', `/lms/attempts/${s.attempt_id}/finish`, adaT).send({ answers: { [q1.id]: 1, [q2.id]: false, [q3.id]: ' Chlorophylle ' } }).expect(201)).body;
     expect(fin).toMatchObject({ score: 4, max: 5, percent: 80, late: false });
+    expect(fin.xp).toBeGreaterThan(0);
     await call('post', `/lms/attempts/${s.attempt_id}/finish`, adaT).send({ answers: {} }).expect(409);
     await call('post', `/lms/exams/${ex.id}/start`, adaT).expect(409);
     const mine = (await call('get', '/lms/exams', adaT).expect(200)).body[0]; expect(mine.score).toBe('4'); expect(mine.submitted_at).toBeTruthy();
