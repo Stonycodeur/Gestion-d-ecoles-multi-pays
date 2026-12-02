@@ -48,12 +48,12 @@ export default function WhiteLabelRoot() {
       <section aria-labelledby="l-h"><h2 id="l-h">{t('Groupes', 'Groups')}</h2>
         {groups.length === 0 ? <p>{t('Aucun groupe.', 'No groups.')}</p> : <ul>{groups.map((x) => <li key={x.slug}><strong>{x.name}</strong> ({x.slug}) — {x.schools} {t('école(s)', 'school(s)')}
           {' '}<select aria-label={t('Ajouter une école', 'Add a school')} value={pick[x.slug] ?? ''} onChange={(e) => setPick({ ...pick, [x.slug]: e.target.value })}><option value="">{t('Ajouter une école…', 'Add a school…')}</option>{schools.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
-          <button type="button" disabled={!pick[x.slug]} onClick={() => void done(api(`/school-groups/${x.slug}/members/${pick[x.slug]}`, { method: 'PUT', online: true }), t('École ajoutée.', 'School added.'))}>{t('Ajouter', 'Add')}</button></li>)}</ul>}
+          <button type="button" disabled={!pick[x.slug]} onClick={() => void (async () => done(await api(`/school-groups/${x.slug}/members/${pick[x.slug]}`, { method: 'PUT', online: true }), t('École ajoutée.', 'School added.')))()}>{t('Ajouter', 'Add')}</button></li>)}</ul>}
       </section>
       <section aria-labelledby="d-h"><h2 id="d-h">{t('Domaine personnalisé par école', 'Custom domain per school')}</h2>
         <ul>{schools.map((s) => <li key={s.slug}>{s.name}{' '}
           <input aria-label={`${t('Domaine de', 'Domain of')} ${s.name}`} placeholder="ecole.example.com" value={dom[s.slug] ?? s.custom_domain ?? ''} onChange={(e) => setDom({ ...dom, [s.slug]: e.target.value })} />
-          <button type="button" onClick={() => void done(api(`/tenants/${s.slug}/domain`, { method: 'PUT', online: true, body: { domain: (dom[s.slug] ?? s.custom_domain ?? '') || null } }), t('Domaine enregistré.', 'Domain saved.'))}>{t('Enregistrer', 'Save')}</button></li>)}</ul>
+          <button type="button" onClick={() => void (async () => done(await api(`/tenants/${s.slug}/domain`, { method: 'PUT', online: true, body: { domain: (dom[s.slug] ?? s.custom_domain ?? '') || null } }), t('Domaine enregistré.', 'Domain saved.')))()}>{t('Enregistrer', 'Save')}</button></li>)}</ul>
       </section>
     </Shell>
   );
