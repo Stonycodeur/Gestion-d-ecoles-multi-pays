@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { PAYPAL_DEFAULT_CURRENCIES, signWebhook, toMinor, minorDigits, verifyWebhook } from '@ecolemanager/shared';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { PAYPAL_DEFAULT_CURRENCIES, signWebhook, toMinor, minorDigits, fromMinor, verifyWebhook } from '@ecolemanager/shared';
 
 /** Thrown by an adapter for a genuine event that needs no action (the webhook answers 200 so the provider stops retrying). */
 export class IgnoredWebhook extends Error {}
@@ -116,6 +116,86 @@ export class MoovMoneyProvider implements PaymentProvider {
 }
 
 
+/** Orange Money Web Payment (OAuth2 client credentials, then a payment page the payer opens). Needs ORANGE_BASE_URL, ORANGE_CLIENT_ID, ORANGE_CLIENT_SECRET, ORANGE_MERCHANT_KEY,
+ *  ORANGE_NOTIF_URL (the platform webhook) and ORANGE_CALLBACK_SECRET (HMAC shared with the gateway or proxy that forwards the notification, see docs/INTEGRATIONS.md). */
+export class OrangeMoneyProvider implements PaymentProvider {
+  readonly code = 'orange_money'; readonly mode = 'live' as const;
+  async initiate(r: InitiateRequest): Promise<InitiateResult> {
+    const base = process.env.ORANGE_BASE_URL, id = process.env.ORANGE_CLIENT_ID, secret = process.env.ORANGE_CLIENT_SECRET, merchant = process.env.ORANGE_MERCHANT_KEY, notif = process.env.ORANGE_NOTIF_URL;
+    if (!base || !id || !secret || !merchant || !notif) throw new Error('ORANGE_BASE_URL / ORANGE_CLIENT_ID / ORANGE_CLIENT_SECRET / ORANGE_MERCHANT_KEY / ORANGE_NOTIF_URL are required');
+    const t = await fetch(`${base}/oauth/v3/token`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
+    if (!t.ok) throw new Error(`Orange auth error ${t.status}`);
+    const token = ((await t.json()) as { access_token: string }).access_token;
+    const ret = process.env.PAYMENT_RETURN_URL ?? 'https://example.org/payments/return';
+    const res = await fetch(`${base}/orange-money-webpay/${r.country.toLowerCase()}/v1/webpayment`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ merchant_key: merchant, currency: r.currency, order_id: r.reference, amount: fromMinor(r.amountMinor, r.currency), return_url: ret, cancel_url: ret, notif_url: notif, lang: 'fr', reference: r.reference }) });
+    if (!res.ok) throw new Error(`Orange payment error ${res.status}`);
+    const b = (await res.json()) as { payment_url: string; pay_token: string };
+    return { providerRef: b.pay_token, status: 'pending', redirectUrl: b.payment_url, instructions: 'Ouvrez la page Orange Money / open the Orange Money page' };
+  }
+  parseWebhook(raw: string, h: Record<string, string | undefined>): WebhookEvent {
+    const secret = process.env.ORANGE_CALLBACK_SECRET; if (!secret) throw new Error('ORANGE_CALLBACK_SECRET is not set');
+    if (!verifyWebhook(secret, Number(h['x-webhook-timestamp']), raw, h['x-webhook-signature'] ?? '')) throw new Error('invalid callback signature');
+    const b = JSON.parse(raw) as { pay_token: string; status: string; txnid?: string };
+    return { eventId: b.txnid ?? `${b.pay_token}:${b.status}`, providerRef: b.pay_token, status: b.status === 'SUCCESS' ? 'succeeded' : 'failed' };
+  }
+}
+
+/** Wave Checkout (API key, hosted payment page, signed webhook). Needs WAVE_API_KEY, WAVE_WEBHOOK_SECRET; WAVE_BASE_URL defaults to https://api.wave.com.
+ *  Wave only charges XOF (and GMD, GHS, UGX per account): the service converts the invoice with the configured rates (supportedCurrencies). */
+export class WaveProvider implements PaymentProvider {
+  readonly code = 'wave'; readonly mode = 'live' as const;
+  readonly supportedCurrencies = (process.env.WAVE_CURRENCIES ?? 'XOF').split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
+  async initiate(r: InitiateRequest): Promise<InitiateResult> {
+    const key = process.env.WAVE_API_KEY; if (!key) throw new Error('WAVE_API_KEY is required');
+    const ret = process.env.PAYMENT_RETURN_URL ?? 'https://example.org/payments/return';
+    const res = await fetch(`${process.env.WAVE_BASE_URL ?? 'https://api.wave.com'}/v1/checkout/sessions`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'idempotency-key': r.reference },
+      body: JSON.stringify({ amount: String(fromMinor(r.amountMinor, r.currency)), currency: r.currency, client_reference: r.reference, success_url: ret, error_url: ret }) });
+    if (!res.ok) throw new Error(`Wave checkout error ${res.status}`);
+    const b = (await res.json()) as { id: string; wave_launch_url: string };
+    return { providerRef: b.id, status: 'pending', redirectUrl: b.wave_launch_url, instructions: 'Ouvrez Wave pour payer / open Wave to pay' };
+  }
+  /** Header `Wave-Signature: t=<unix>,v1=<hex>`: HMAC-SHA256 of `<t><raw body>` with the webhook secret; five minutes of tolerance. */
+  parseWebhook(raw: string, h: Record<string, string | undefined>): WebhookEvent {
+    const secret = process.env.WAVE_WEBHOOK_SECRET; if (!secret) throw new Error('WAVE_WEBHOOK_SECRET is not set');
+    const parts = Object.fromEntries((h['wave-signature'] ?? '').split(',').map((x) => x.split('=') as [string, string]));
+    const t = Number(parts.t); const sig = String(parts.v1 ?? '');
+    if (!Number.isFinite(t) || Math.abs(Date.now() / 1000 - t) > 300) throw new Error('stale or missing Wave signature');
+    const want = createHmac('sha256', secret).update(`${parts.t}${raw}`).digest('hex');
+    if (sig.length !== want.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(want))) throw new Error('invalid callback signature');
+    const e = JSON.parse(raw) as { id: string; type: string; data: { id: string; amount?: string; currency?: string } };
+    if (e.type !== 'checkout.session.completed' && e.type !== 'checkout.session.payment_failed') throw new IgnoredWebhook(e.type);
+    const minor = e.data.amount !== undefined && e.data.currency ? toMinor(Number(e.data.amount), e.data.currency) : undefined;
+    return { eventId: e.id, providerRef: e.data.id, status: e.type === 'checkout.session.completed' ? 'succeeded' : 'failed', amountMinor: minor };
+  }
+}
+
+/** MTN MoMo Collection (request to pay): subscription key + API user, bearer token per call. Needs MTN_BASE_URL, MTN_SUBSCRIPTION_KEY, MTN_API_USER, MTN_API_KEY, MTN_TARGET_ENV,
+ *  MTN_CALLBACK_URL and MTN_CALLBACK_SECRET (HMAC shared with the gateway or proxy forwarding the callback, see docs/INTEGRATIONS.md). */
+export class MtnMomoProvider implements PaymentProvider {
+  readonly code = 'mtn_momo'; readonly mode = 'live' as const;
+  async initiate(r: InitiateRequest): Promise<InitiateResult> {
+    const base = process.env.MTN_BASE_URL, sub = process.env.MTN_SUBSCRIPTION_KEY, user = process.env.MTN_API_USER, key = process.env.MTN_API_KEY, env = process.env.MTN_TARGET_ENV, cb = process.env.MTN_CALLBACK_URL;
+    if (!base || !sub || !user || !key || !env) throw new Error('MTN_BASE_URL / MTN_SUBSCRIPTION_KEY / MTN_API_USER / MTN_API_KEY / MTN_TARGET_ENV are required');
+    if (!r.payer) throw new Error('payer phone number is required for Mobile Money');
+    const t = await fetch(`${base}/collection/token/`, { method: 'POST', headers: { authorization: `Basic ${Buffer.from(`${user}:${key}`).toString('base64')}`, 'ocp-apim-subscription-key': sub } });
+    if (!t.ok) throw new Error(`MTN auth error ${t.status}`);
+    const token = ((await t.json()) as { access_token: string }).access_token; const ref = randomUUID();
+    const res = await fetch(`${base}/collection/v1_0/requesttopay`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-reference-id': ref, 'x-target-environment': env, 'ocp-apim-subscription-key': sub, 'content-type': 'application/json', ...(cb ? { 'x-callback-url': cb } : {}) },
+      body: JSON.stringify({ amount: String(fromMinor(r.amountMinor, r.currency)), currency: r.currency, externalId: r.reference, payer: { partyIdType: 'MSISDN', partyId: r.payer }, payerMessage: r.reference, payeeNote: r.reference }) });
+    if (res.status !== 202) throw new Error(`MTN payment error ${res.status}`);
+    return { providerRef: ref, status: 'pending', instructions: 'Validez la demande MTN MoMo sur votre téléphone / approve the MTN MoMo prompt on your phone' };
+  }
+  parseWebhook(raw: string, h: Record<string, string | undefined>): WebhookEvent {
+    const secret = process.env.MTN_CALLBACK_SECRET; if (!secret) throw new Error('MTN_CALLBACK_SECRET is not set');
+    if (!verifyWebhook(secret, Number(h['x-webhook-timestamp']), raw, h['x-webhook-signature'] ?? '')) throw new Error('invalid callback signature');
+    const b = JSON.parse(raw) as { referenceId?: string; externalId?: string; financialTransactionId?: string; status: string };
+    const ref = b.referenceId ?? ''; if (!ref) throw new Error('referenceId missing');
+    if (b.status === 'PENDING') throw new IgnoredWebhook('pending');
+    return { eventId: b.financialTransactionId ?? `${ref}:${b.status}`, providerRef: ref, status: b.status === 'SUCCESSFUL' ? 'succeeded' : 'failed' };
+  }
+}
+
 /** The PayPal currency list: PAYPAL_CURRENCIES (comma separated) replaces the default when PayPal opens the account to more currencies. */
 export const paypalCurrencies = (): readonly string[] => (process.env.PAYPAL_CURRENCIES ? process.env.PAYPAL_CURRENCIES.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean) : PAYPAL_DEFAULT_CURRENCIES);
 
@@ -169,7 +249,7 @@ export class PaymentProviders {
     const live = process.env.PAYMENT_MODE === 'live';
     const key = `${code}:${live}`;
     if (!this.cache.has(key)) {
-      const p = !live ? new SandboxProvider(code, code === 'paypal' ? paypalCurrencies() : undefined) : code === 'stripe' ? new StripeProvider() : code === 'airtel_money' ? new AirtelMoneyProvider() : code === 'moov_money' ? new MoovMoneyProvider() : code === 'paypal' ? new PaypalProvider() : null;
+      const p = !live ? new SandboxProvider(code, code === 'paypal' ? paypalCurrencies() : undefined) : code === 'stripe' ? new StripeProvider() : code === 'airtel_money' ? new AirtelMoneyProvider() : code === 'moov_money' ? new MoovMoneyProvider() : code === 'orange_money' ? new OrangeMoneyProvider() : code === 'wave' ? new WaveProvider() : code === 'mtn_momo' ? new MtnMomoProvider() : code === 'paypal' ? new PaypalProvider() : null;
       if (!p) throw new Error(`no live provider for ${code}`);
       this.cache.set(key, p);
     }
