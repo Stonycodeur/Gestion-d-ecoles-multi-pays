@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/navigation.dart';
 import '../core/session.dart';
@@ -32,7 +35,8 @@ class LifeTab {
   final List<String> cols;
   final List<LifeField> fields;
   final String action; // '', 'validate' or 'return'
-  const LifeTab(this.fr, this.en, this.res, this.cols, this.fields, {this.action = ''});
+  final bool pv, invoice, remind; // council minutes PDF, bill a subscription, remind overdue loans
+  const LifeTab(this.fr, this.en, this.res, this.cols, this.fields, {this.action = '', this.pv = false, this.invoice = false, this.remind = false});
 }
 
 const _kind = [LifeOpt('incident', 'Incident', 'Incident'), LifeOpt('sanction', 'Sanction', 'Sanction'), LifeOpt('reward', 'Encouragement', 'Reward')];
@@ -68,7 +72,7 @@ final lifeModules = <String, LifeModule>{
     LifeTab('Conseils', 'Councils', 'councils', ['school_year', 'period_code', 'class_id', 'held_on', 'president', 'status'], [
       LifeField('class_id', 'Classe', 'Class', 'ref', ref: 'classes', req: true), LifeField('period_code', 'Période (T1, S1…)', 'Period (T1, S1…)', 'text', req: true), LifeField('school_year', 'Année scolaire', 'School year', 'text', req: true),
       LifeField('held_on', 'Date (AAAA-MM-JJ)', 'Date (YYYY-MM-DD)', 'date'), LifeField('president', 'Président', 'Chair', 'text'),
-    ], action: 'validate'),
+    ], action: 'validate', pv: true),
     LifeTab('Décisions', 'Decisions', 'decisions', ['council_id', 'student_id', 'decision', 'appreciation'], [
       LifeField('council_id', 'Conseil', 'Council', 'ref', ref: 'councils', req: true), LifeField('student_id', 'Élève', 'Student', 'student', req: true),
       LifeField('decision', 'Décision', 'Decision', 'select', opts: _decision, req: true), LifeField('appreciation', 'Appréciation', 'Comment', 'text'),
@@ -82,7 +86,7 @@ final lifeModules = <String, LifeModule>{
     LifeTab('Abonnements', 'Subscriptions', 'canteen-subscriptions', ['student_id', 'plan', 'active', 'starts_on', 'ends_on'], [
       LifeField('student_id', 'Élève', 'Student', 'student', req: true),
       LifeField('plan', 'Formule', 'Plan', 'select', opts: [LifeOpt('monthly', 'Mensuelle', 'Monthly'), LifeOpt('daily', 'Journalière', 'Daily'), LifeOpt('weekly', 'Hebdomadaire', 'Weekly'), LifeOpt('term', 'Trimestrielle', 'Per term'), LifeOpt('occasional', 'Occasionnelle', 'Occasional')], def: 'monthly'),
-    ]),
+    ], invoice: true),
     LifeTab('Repas pris', 'Meals taken', 'canteen-meals', ['on_date', 'student_id'], [LifeField('student_id', 'Élève', 'Student', 'student', req: true), LifeField('on_date', 'Date (AAAA-MM-JJ)', 'Date (YYYY-MM-DD)', 'date')]),
   ]),
   'transport': LifeModule('Transport scolaire', 'School transport', 'Lignes, arrêts, horaires et inscriptions.', 'Routes, stops, times and subscriptions.', [
@@ -93,7 +97,7 @@ final lifeModules = <String, LifeModule>{
     LifeTab('Inscriptions', 'Subscriptions', 'transport-subscriptions', ['student_id', 'route_id', 'stop_name', 'direction', 'active'], [
       LifeField('student_id', 'Élève', 'Student', 'student', req: true), LifeField('route_id', 'Ligne', 'Route', 'ref', ref: 'routes', req: true), LifeField('stop_name', 'Arrêt', 'Stop', 'text'),
       LifeField('direction', 'Trajet', 'Direction', 'select', opts: [LifeOpt('both', 'Aller-retour', 'Both ways'), LifeOpt('morning', 'Matin', 'Morning'), LifeOpt('evening', 'Soir', 'Evening')], def: 'both'),
-    ]),
+    ], invoice: true),
   ]),
   'library': LifeModule('Bibliothèque', 'Library', 'Catalogue, prêts et retours.', 'Catalogue, loans and returns.', [
     LifeTab('Catalogue', 'Catalogue', 'books', ['title', 'author', 'category', 'copies'], [
@@ -101,7 +105,7 @@ final lifeModules = <String, LifeModule>{
     ]),
     LifeTab('Prêts', 'Loans', 'loans', ['book_id', 'student_id', 'loaned_on', 'due_on', 'returned_on'], [
       LifeField('book_id', 'Livre', 'Book', 'ref', ref: 'books', req: true), LifeField('student_id', 'Élève', 'Student', 'student', req: true), LifeField('due_on', 'À rendre le (AAAA-MM-JJ)', 'Due on (YYYY-MM-DD)', 'date', req: true),
-    ], action: 'return'),
+    ], action: 'return', remind: true),
   ]),
   'infirmary': LifeModule('Infirmerie', 'Infirmary', 'Passages à l’infirmerie. Données de santé : accès restreint.', 'Infirmary visits. Health data: restricted access.', [
     LifeTab('Passages', 'Visits', 'visits', ['visited_at', 'student_id', 'reason', 'care', 'outcome', 'guardian_notified'], [
@@ -238,6 +242,58 @@ class _LifeTabState extends ConsumerState<_LifeTabView> {
     }
   }
 
+  /// Class council minutes: official PDF (letterhead of the school) saved in the app documents.
+  Future<void> _pv(String id) async {
+    final s = ref.read(sessionProvider);
+    try {
+      final f = await ref.read(apiProvider).getBytes(s.school!, s.token!, '/life/councils/$id/pv?locale=${_fr ? 'fr' : 'en'}');
+      final dir = await getApplicationDocumentsDirectory();
+      final name = 'pv_conseil_${id.substring(0, 8)}.pdf';
+      await File('${dir.path}/$name').writeAsBytes(f.bytes, flush: true);
+      _snack(_fr ? '$name enregistré (${(f.bytes.length / 1024).ceil()} Ko).' : '$name saved (${(f.bytes.length / 1024).ceil()} KB).');
+    } catch (_) {
+      _snack(_fr ? 'Impossible de générer le PV : connexion requise.' : 'Could not generate the minutes: a connection is required.');
+    }
+  }
+
+  Future<void> _remind() async {
+    final s = ref.read(sessionProvider);
+    try {
+      final r = await ref.read(apiProvider).postOnline(s.school!, s.token!, '/life/loans/remind', {}) as Map;
+      _snack(_fr ? '${r['reminded']} famille(s) prévenue(s) sur ${r['overdue']} prêt(s) en retard.' : '${r['reminded']} family(ies) reminded out of ${r['overdue']} overdue loan(s).');
+    } catch (e) {
+      _snack('$e');
+    }
+  }
+
+  /// Bills a canteen or transport subscription: the API creates the invoice in the payment module.
+  Future<void> _invoice(String id) async {
+    final amount = TextEditingController(), due = TextEditingController(text: _today());
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_fr ? 'Facturer l’abonnement' : 'Bill the subscription'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _fr ? 'Montant (devise du pays)' : 'Amount (country currency)')),
+          TextField(controller: due, decoration: InputDecoration(labelText: _fr ? 'Première échéance (AAAA-MM-JJ)' : 'First due date (YYYY-MM-DD)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_fr ? 'Annuler' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_fr ? 'Facturer' : 'Bill')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final s = ref.read(sessionProvider);
+    try {
+      final r = await ref.read(apiProvider).postOnline(s.school!, s.token!, '/life/${widget.tab.res}/$id/invoice',
+          {'amount': double.tryParse(amount.text.replaceAll(',', '.')) ?? 0, 'first_due_on': due.text, 'installments': 1}) as Map;
+      _snack(_fr ? 'Facture ${r['number']} émise.' : 'Invoice ${r['number']} issued.');
+    } catch (e) {
+      _snack('$e');
+    }
+  }
+
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _add() async {
@@ -260,6 +316,7 @@ class _LifeTabState extends ConsumerState<_LifeTabView> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(12), children: [
+                if (tab.remind && widget.write) Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(key: const Key('remind-loans'), icon: const Icon(Icons.notifications_active_outlined), onPressed: _remind, label: Text(_fr ? 'Relancer les prêts en retard' : 'Remind overdue loans'))),
                 if (error.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                 if (r.isEmpty && error.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_fr ? 'Aucun enregistrement.' : 'No records.'))),
                 for (final row in r)
@@ -269,8 +326,12 @@ class _LifeTabState extends ConsumerState<_LifeTabView> {
                       title: Text(_show(titleCol, row[titleCol])),
                       subtitle: Text([for (final c in tab.cols.where((c) => c != titleCol)) '${_col(c)} : ${_show(c, row[c])}'].join('\n')),
                       trailing: !widget.write
-                          ? null
-                          : tab.action == 'validate' && row['status'] != 'validated' && row['status'] != 'closed'
+                          ? (tab.pv ? IconButton(tooltip: _fr ? 'PV en PDF' : 'Minutes (PDF)', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: () => _pv('${row['id']}')) : null)
+                          : tab.pv && row['status'] == 'validated'
+                              ? IconButton(tooltip: _fr ? 'PV en PDF' : 'Minutes (PDF)', icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: () => _pv('${row['id']}'))
+                              : tab.invoice
+                                  ? TextButton(onPressed: () => _invoice('${row['id']}'), child: Text(_fr ? 'Facturer' : 'Bill'))
+                                  : tab.action == 'validate' && row['status'] != 'validated' && row['status'] != 'closed'
                               ? TextButton(onPressed: () => _patch('${row['id']}', {'status': 'validated'}, _fr ? 'Validé.' : 'Validated.'), child: Text(_fr ? 'Valider' : 'Validate'))
                               : tab.action == 'return' && row['returned_on'] == null
                                   ? TextButton(onPressed: () => _patch('${row['id']}', {'returned_on': _today()}, _fr ? 'Retour enregistré.' : 'Return recorded.'), child: Text(_fr ? 'Retour' : 'Return'))
