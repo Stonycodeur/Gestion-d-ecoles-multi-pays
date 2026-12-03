@@ -1,4 +1,5 @@
 import { BrandingService } from '../branding/branding.service';
+import { FormationsService } from './formations.service';
 import { BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { can, publicStat, successRate, validateApplication, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
@@ -16,7 +17,7 @@ type Tenant = { id: string; slug: string; country: string; schoolType: string };
 @Injectable()
 export class VisitorService {
   private hits = new Map<string, number[]>();
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService, private readonly branding: BrandingService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService, private readonly branding: BrandingService, private readonly formations: FormationsService) {}
   private tx<T>(slug: string, fn: (q: Q, t: Tenant) => Promise<T>): Promise<T> { return this.db.run(slug, fn).catch((e) => mapDbError(e)); }
   private authorize(p: Principal, slug: string, perm: string) { const d = can(p, perm, { tenantId: slug }); if (!d.allowed) throw new ForbiddenException(d.reason); }
   private open(slug: string) { if (!this.modules.registry.isEnabled(slug, VISITOR_MODULE)) throw new NotFoundException('public space is not available'); }
@@ -55,8 +56,11 @@ export class VisitorService {
     const levels = await this.levels(slug);
     const v = validateApplication(b ?? {}, levels);
     if (!v.ok) { if (v.spam) return { received: true }; throw new BadRequestException({ message: 'invalid application', errors: v.errors }); }   // honeypot: silently accepted, nothing stored
-    const row = await this.tx(slug, async (q) => (await q(`INSERT INTO visitor_applications(first_name, last_name, birth_date, level_code, guardian_name, guardian_email, guardian_phone, message)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, [v.data.first_name, v.data.last_name, v.data.birth_date, v.data.level_code, v.data.guardian_name, v.data.guardian_email, v.data.guardian_phone, v.data.message]))[0]);
+    // optional formation chosen on the public site: it must be open and have seats left
+    await this.formations.prepare(slug);
+    const formationId = b?.formation_id ? (await this.formations.assertApplicable(slug, String(b.formation_id), true)).id : null;
+    const row = await this.tx(slug, async (q) => (await q(`INSERT INTO visitor_applications(first_name, last_name, birth_date, level_code, guardian_name, guardian_email, guardian_phone, message, formation_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [v.data.first_name, v.data.last_name, v.data.birth_date, v.data.level_code, v.data.guardian_name, v.data.guardian_email, v.data.guardian_phone, v.data.message, formationId]))[0]);
     await this.notif.notifyAll(slug, 'application.received', { text: `${v.data.first_name} ${v.data.last_name} (${v.data.level_code})` }, { application_id: row.id }, ['tenant_super_admin', 'admin', 'head']);
     return { received: true, reference: row.id };
   }
