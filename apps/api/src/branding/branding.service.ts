@@ -10,6 +10,13 @@ const SLUG = /^[a-z0-9_]{2,40}$/;
 @Injectable()
 export class BrandingService {
   constructor(private readonly audit: AuditService) {}
+
+  /** Letterhead for generated PDFs (bulletins, receipts, diplomas): logo bytes (png/jpeg), colour and display name of the school. */
+  async letterhead(slug: string): Promise<{ logo: Buffer | null; color: string | undefined; name: string | undefined }> {
+    const b = (await this.own(slug)).branding;
+    const m = /^data:image\/(png|jpeg);base64,(.+)$/.exec(b.logo_data ?? '');
+    return { logo: m ? Buffer.from(m[2], 'base64') : null, color: b.primary_color || undefined, name: b.display_name || undefined };
+  }
   private async root<T>(fn: (q: Q) => Promise<T>): Promise<T> {
     const c = await sharedPool()!.connect();
     try {

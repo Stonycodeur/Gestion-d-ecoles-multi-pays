@@ -353,3 +353,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 34 — Formations et demandes d'information d'admission
 - Fait : catalogue de formations par établissement (migration 128, `formations`, `info_requests`, `visitor_applications.formation_id`), API publique (`GET /public/:school/formations`, `POST /public/:school/info-request`, antispam + consentement), choix de formation et contrôle des places à la candidature, API de gestion (`/formations`, permission `applications:manage`, audit), web : liste publique avec « Demander des informations » et « Candidater », écran admin `/formations`.
 - Mobile : le site public de l'établissement affiche le catalogue avec « Informations » (formulaire avec consentement), écran natif `/formations` (création, modification, suppression, demandes à traiter). Aucune limite connue.
+
+## Phase 35 — Logo sur les PDF, actions « vie scolaire » sur mobile
+- Fait : logo et couleur de l'établissement (white label) sur les bulletins et les reçus PDF (`BrandingService.letterhead`, test `letterhead.spec.ts`) ; mobile : PV de conseil de classe en PDF, facturation des abonnements cantine/transport, relance des prêts en retard (comme sur le web).
+- Limite connue : téléchargement PDF et boîtes de dialogue non testés sur appareil réel (analyse et tests Flutter en CI).

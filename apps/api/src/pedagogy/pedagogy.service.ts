@@ -6,6 +6,7 @@ import { ModulesService } from '../modules/modules.service';
 import { AuditService } from '../core/audit.service';
 import { date, mapDbError, num, optStr, str, uuid } from './validate';
 import { reportPdf } from './pdf';
+import { BrandingService } from '../branding/branding.service';
 import { NotificationService } from '../comms/notification.service';
 import { OaaService } from '../oaa/oaa.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -16,7 +17,7 @@ export { ACTIVE_SCALE_SQL, rowToScale };
 import { WebhooksService } from '../publicapi/webhooks.service';
 @Injectable()
 export class PedagogyService {
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService, private readonly notif: NotificationService, private readonly oaa: OaaService, private readonly payments: PaymentsService, private readonly webhooks: WebhooksService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly audit: AuditService, private readonly notif: NotificationService, private readonly oaa: OaaService, private readonly payments: PaymentsService, private readonly webhooks: WebhooksService, private readonly branding: BrandingService) {}
 
   authorize(p: Principal, tenant: string, perm: string, r: Resource = {}) {
     const d = can(p, perm, { tenantId: tenant, ...r });
@@ -296,7 +297,8 @@ export class PedagogyService {
     const r = await this.report(slug, studentId, period, locale);
     const info = await this.tx(slug, async (q) => ({ school: (await q('SELECT name FROM public.tenants WHERE slug = $1', [slug]))[0]?.name as string,
       year: ((await q('SELECT school_year FROM classes c JOIN students s ON s.class_id = c.id WHERE s.id = $1', [studentId]))[0]?.school_year as string) ?? '' }));
-    return reportPdf({ school: info.school, student: `${r.student.first_name} ${r.student.last_name}`, className: r.student.class ?? '', period, year: info.year, locale,
+    const lh = await this.branding.letterhead(slug);
+    return reportPdf({ logo: lh.logo, color: lh.color, school: lh.name || info.school, student: `${r.student.first_name} ${r.student.last_name}`, className: r.student.class ?? '', period, year: info.year, locale,
       lines: r.lines.map((l) => ({ subject: l.subject ?? '', coefficient: l.coefficient, average: l.average.text, mention: l.average.mention })),
       general: r.general?.text ?? null, rank: r.rank, classSize: r.classSize });
   }
