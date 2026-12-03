@@ -11,6 +11,7 @@ import { AuditService } from '../core/audit.service';
 import { PaymentProviders, SandboxProvider, IgnoredWebhook } from './providers';
 import { sharedPool } from '../core/shared-pool';
 import { receiptPdf } from './receipt-pdf';
+import { BrandingService } from '../branding/branding.service';
 
 export const PAYMENT_MODULE = 'module-payment';
 type Tenant = { id: string; slug: string; country: string; schoolType: string };
@@ -21,7 +22,7 @@ import { WebhooksService } from '../publicapi/webhooks.service';
 @Injectable()
 export class PaymentsService {
   constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService,
-    private readonly providers: PaymentProviders, private readonly audit: AuditService, private readonly webhooks: WebhooksService) {}
+    private readonly providers: PaymentProviders, private readonly audit: AuditService, private readonly webhooks: WebhooksService, private readonly branding: BrandingService) {}
 
   private tx<T>(slug: string, fn: (q: Q, t: Tenant) => Promise<T>): Promise<T> { return this.db.run(slug, fn).catch((e) => mapDbError(e)); }
   private authorize(p: Principal, slug: string, perm: string, r: Record<string, unknown> = {}) { const d = can(p, perm, { tenantId: slug, ...r }); if (!d.allowed) throw new ForbiddenException(d.reason); }
@@ -289,7 +290,8 @@ export class PaymentsService {
     });
     this.canSee(p, slug, r.row.student_id);
     const row = r.row;
-    return receiptPdf({ school: row.school, number: row.receipt_number, date: new Date(row.issued_at).toISOString().slice(0, 10), student: `${row.first_name} ${row.last_name}`, invoice: row.invoice_number,
+    const lh = await this.branding.letterhead(slug);
+    return receiptPdf({ logo: lh.logo, color: lh.color, school: lh.name || row.school, number: row.receipt_number, date: new Date(row.issued_at).toISOString().slice(0, 10), student: `${row.first_name} ${row.last_name}`, invoice: row.invoice_number,
       method: row.method, amount: formatMoney(Number(row.amount_minor), row.currency, locale), balance: formatMoney(r.outstanding, row.currency, locale), locale });
   }
 
