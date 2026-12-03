@@ -19,4 +19,13 @@ void main() {
       }
     }
   });
+
+  test('the actions of the web school-life screens exist on mobile: minutes PDF, subscription invoice, overdue loan reminder', () {
+    LifeTab tab(String mod, String res) => lifeModules[mod]!.tabs.firstWhere((t) => t.res == res);
+    expect(tab('council', 'councils').pv, isTrue);
+    expect(tab('canteen', 'canteen-subscriptions').invoice, isTrue);
+    expect(tab('transport', 'transport-subscriptions').invoice, isTrue);
+    expect(tab('library', 'loans').remind, isTrue);
+    expect(tab('library', 'books').remind, isFalse);
+  });
 }
