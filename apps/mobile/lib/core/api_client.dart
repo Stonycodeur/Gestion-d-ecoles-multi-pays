@@ -44,6 +44,17 @@ class ApiClient {
     }
   }
 
+  /// Public, unauthenticated POST (online enrolment, information request). Returns null on success, otherwise the error text.
+  Future<String?> publicPost(String path, Map<String, dynamic> body) async {
+    try {
+      final r = await _c.post(Uri.parse('$apiBase$path'), headers: const {'content-type': 'application/json'}, body: jsonEncode(body));
+      if (r.statusCode >= 300) return r.body;
+      return null;
+    } catch (e) {
+      return '$e';
+    }
+  }
+
   /// Sandbox sign-in (real deployments: OIDC + PKCE through Keycloak, configured in Phase 1 live mode).
   Future<String> sandboxLogin(String school, String role) async {
     final r = await _c.post(Uri.parse('$apiBase/auth/sandbox/token'),

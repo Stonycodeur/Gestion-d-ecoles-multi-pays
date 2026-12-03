@@ -348,3 +348,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Scan QR par caméra (`mobile_scanner`, permissions déjà déclarées par `tool/configure_native.py`) pour les badges d'assiduité ; téléchargement du PDF des diplômes ; écran natif `/school/users` : « Voir comme » une personne (ou un rôle pour le root) avec bandeau et sortie, cache séparé par vue, réinitialisé à la déconnexion ; attribution des rôles personnalisés du pays.
 - Non vérifié ici : le scan caméra et le PDF sur appareil réel (CI : analyse + tests unitaires seulement).
 - Reste : candidatures/formations en ligne ; logo sur bulletins/reçus ; boutons PV/relance/facture sur les écrans vie scolaire mobiles.
+
+
+## Phase 34 — Formations et demandes d'information d'admission
+- Fait : catalogue de formations par établissement (migration 128, `formations`, `info_requests`, `visitor_applications.formation_id`), API publique (`GET /public/:school/formations`, `POST /public/:school/info-request`, antispam + consentement), choix de formation et contrôle des places à la candidature, API de gestion (`/formations`, permission `applications:manage`, audit), web : liste publique avec « Demander des informations » et « Candidater », écran admin `/formations`.
+- Mobile : le site public de l'établissement affiche le catalogue avec « Informations » (formulaire avec consentement), écran natif `/formations` (création, modification, suppression, demandes à traiter). Aucune limite connue.

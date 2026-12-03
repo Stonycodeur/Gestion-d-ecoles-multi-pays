@@ -144,6 +144,7 @@ class _SiteState extends ConsumerState<SchoolSiteScreen> {
   SchoolSummary? _info;
   Map<String, dynamic>? _site;
   List<dynamic> _news = const [];
+  List<dynamic> _formations = const [];
   bool _loaded = false;
 
   @override
@@ -158,13 +159,50 @@ class _SiteState extends ConsumerState<SchoolSiteScreen> {
     final info = (i is List && i.isNotEmpty) ? SchoolSummary.fromJson((i.first as Map).cast<String, dynamic>()) : null;
     Map<String, dynamic>? site;
     var news = <dynamic>[];
+    var formations = <dynamic>[];
     if (info != null && info.siteOpen) {
       final s = await api.publicGet('/public/${widget.slug}/site');
       if (s is Map) site = s.cast<String, dynamic>();
       final n = await api.publicGet('/public/${widget.slug}/news');
       if (n is List) news = n;
+      final f = await api.publicGet('/public/${widget.slug}/formations');
+      if (f is List) formations = f;
     }
-    if (mounted) setState(() { _info = info; _site = site; _news = news; _loaded = true; });
+    if (mounted) setState(() { _info = info; _site = site; _news = news; _formations = formations; _loaded = true; });
+  }
+
+  Future<void> _askInfo(String formationId) async {
+    final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController(), message = TextEditingController();
+    var consent = false;
+    String error = '';
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => AlertDialog(
+        title: Text(_tr(ctx, 'Demander des informations', 'Request information')),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: InputDecoration(labelText: _tr(ctx, 'Nom', 'Name'))),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-mail')),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: _tr(ctx, 'Téléphone', 'Phone'))),
+          TextField(controller: message, maxLines: 3, decoration: InputDecoration(labelText: _tr(ctx, 'Votre question', 'Your question'))),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, value: consent, onChanged: (v) => setS(() => consent = v ?? false), title: Text(_tr(ctx, 'J’accepte le traitement de ces données personnelles', 'I accept the processing of this personal data'))),
+          if (error.isNotEmpty) Text(error, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_tr(ctx, 'Annuler', 'Cancel'))),
+          FilledButton(
+            onPressed: () async {
+              final e = await ref.read(apiProvider).publicPost('/public/${widget.slug}/info-request', {
+                'name': name.text, 'email': email.text.isEmpty ? null : email.text, 'phone': phone.text.isEmpty ? null : phone.text,
+                'message': message.text.isEmpty ? null : message.text, 'consent': consent, 'formation_id': formationId,
+              });
+              if (e == null) { if (ctx.mounted) Navigator.pop(ctx, true); } else { setS(() => error = e); }
+            },
+            child: Text(_tr(ctx, 'Envoyer', 'Send')),
+          ),
+        ],
+      )),
+    );
+    if (sent == true && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_tr(context, 'Votre demande est envoyée.', 'Your request was sent.'))));
   }
 
   String? _text(String key) => ((_site?['content'] as Map?)?[key] as Map?)?['text'] as String?;
@@ -193,6 +231,17 @@ class _SiteState extends ConsumerState<SchoolSiteScreen> {
                       Text(_tr(context, const {'history': 'Histoire', 'values': 'Valeurs', 'facilities': 'Infrastructures', 'faculty': 'Corps enseignant', 'programs': 'Formations'}[k]!, const {'history': 'History', 'values': 'Values', 'facilities': 'Facilities', 'faculty': 'Faculty', 'programs': 'Programmes'}[k]!), style: Theme.of(context).textTheme.titleMedium),
                       Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: Text(t)),
                     ],
+                  if (_formations.isNotEmpty) Text(_tr(context, 'Formations proposées', 'Programmes offered'), style: Theme.of(context).textTheme.titleMedium),
+                  for (final f in _formations)
+                    Card(child: ListTile(
+                      title: Text('${(f as Map)['title']} (${f['code']})'),
+                      subtitle: Text([
+                        if (f['level'] != null) '${f['level']}',
+                        if (f['duration_months'] != null) _tr(context, '${f['duration_months']} mois', '${f['duration_months']} months'),
+                        if (f['seats_left'] != null) (f['seats_left'] == 0 ? _tr(context, 'Complet', 'Full') : _tr(context, '${f['seats_left']} place(s)', '${f['seats_left']} seat(s) left')),
+                      ].join(' · ')),
+                      trailing: TextButton(key: Key('info-${f['id']}'), onPressed: () => _askInfo(f['id'] as String), child: Text(_tr(context, 'Informations', 'Information'))),
+                    )),
                   if (_news.isNotEmpty) Text(_tr(context, 'Actualités', 'News'), style: Theme.of(context).textTheme.titleMedium),
                   for (final n in _news) ListTile(contentPadding: EdgeInsets.zero, title: Text('${(n as Map)['title']}'), subtitle: Text('${n['body']}', maxLines: 3, overflow: TextOverflow.ellipsis)),
                 ]),

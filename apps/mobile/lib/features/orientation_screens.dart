@@ -314,3 +314,112 @@ class _ApplicationsState extends ConsumerState<VisitorApplicationsScreen> {
     );
   }
 }
+
+
+/// Formations catalogue and admission information requests (staff with applications:manage).
+class FormationsScreen extends ConsumerStatefulWidget {
+  const FormationsScreen({super.key});
+  @override
+  ConsumerState<FormationsScreen> createState() => _FormationsState();
+}
+
+class _FormationsState extends ConsumerState<FormationsScreen> {
+  List<Map<String, dynamic>> list = [], reqs = [];
+  String message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final a = (await _get(ref, '/formations') as List).cast<Map<String, dynamic>>();
+      final r = (await _get(ref, '/formations/info-requests?status=new') as List).cast<Map<String, dynamic>>();
+      if (mounted) setState(() { list = a; reqs = r; message = ''; });
+    } catch (e) {
+      if (mounted) setState(() => message = '$e');
+    }
+  }
+
+  Future<void> _run(Future<dynamic> Function() f, String ok) async {
+    try {
+      await f();
+      setState(() => message = ok);
+      await _load();
+    } catch (e) {
+      setState(() => message = '$e');
+    }
+  }
+
+  Future<void> _edit([Map<String, dynamic>? x]) async {
+    final code = TextEditingController(text: x?['code'] as String? ?? ''), title = TextEditingController(text: x?['title'] as String? ?? '');
+    final level = TextEditingController(text: x?['level'] as String? ?? ''), months = TextEditingController(text: '${x?['duration_months'] ?? ''}');
+    final seats = TextEditingController(text: '${x?['seats'] ?? ''}'), description = TextEditingController(text: x?['description'] as String? ?? '');
+    final tuition = TextEditingController(text: x?['tuition_minor'] == null ? '' : '${(x!['tuition_minor'] as num) / 100}');
+    final currency = TextEditingController(text: x?['currency'] as String? ?? '');
+    var open = x?['is_open'] as bool? ?? true;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => AlertDialog(
+        title: Text(x == null ? 'Nouvelle formation' : 'Modifier la formation'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: code, decoration: const InputDecoration(labelText: 'Code')),
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Intitulé')),
+          TextField(controller: level, decoration: const InputDecoration(labelText: 'Niveau')),
+          TextField(controller: months, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Durée (mois)')),
+          TextField(controller: tuition, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Frais de scolarité')),
+          TextField(controller: currency, maxLength: 3, decoration: const InputDecoration(labelText: 'Devise')),
+          TextField(controller: seats, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Places')),
+          TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: open, onChanged: (v) => setS(() => open = v), title: const Text('Ouverte aux candidatures')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+        ],
+      )),
+    );
+    if (save != true) return;
+    final body = <String, dynamic>{
+      'code': code.text, 'title': title.text, 'is_open': open,
+      if (level.text.isNotEmpty) 'level': level.text,
+      if (months.text.isNotEmpty) 'duration_months': int.tryParse(months.text),
+      if (tuition.text.isNotEmpty) 'tuition_minor': ((double.tryParse(tuition.text.replaceAll(',', '.')) ?? 0) * 100).round(),
+      if (currency.text.isNotEmpty) 'currency': currency.text,
+      if (seats.text.isNotEmpty) 'seats': int.tryParse(seats.text),
+      if (description.text.isNotEmpty) 'description': description.text,
+    };
+    final s = ref.read(sessionProvider);
+    final api = ref.read(apiProvider);
+    await _run(() => x == null ? api.postOnline(s.school!, s.token!, '/formations', body) : api.putOnline(s.school!, s.token!, '/formations/${x['id']}', body), 'Formation enregistrée');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.read(sessionProvider);
+    final api = ref.read(apiProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Formations')),
+      floatingActionButton: FloatingActionButton(key: const Key('add-formation'), tooltip: 'Nouvelle formation', onPressed: () => _edit(), child: const Icon(Icons.add)),
+      body: ListView(children: [
+        if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(message)),
+        for (final x in list)
+          ListTile(
+            title: Text('${x['title']} (${x['code']})'),
+            subtitle: Text('${x['is_open'] == true ? 'ouverte' : 'fermée'} · acceptés : ${x['accepted']}${x['seats'] != null ? ' / ${x['seats']} places' : ''}'),
+            onTap: () => _edit(x),
+            trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Supprimer', onPressed: () => _run(() => api.deleteOnline(s.school!, s.token!, '/formations/${x['id']}', {}), 'Formation supprimée')),
+          ),
+        if (reqs.isNotEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Demandes d’information à traiter', style: TextStyle(fontWeight: FontWeight.bold))),
+        for (final r in reqs)
+          ListTile(
+            title: Text('${r['name']} — ${r['email'] ?? r['phone']}'),
+            subtitle: Text('${r['message'] ?? ''}'),
+            trailing: IconButton(icon: const Icon(Icons.check), tooltip: 'Traitée', onPressed: () => _run(() => api.postOnline(s.school!, s.token!, '/formations/info-requests/${r['id']}/handled', {}), 'Demande traitée')),
+          ),
+      ]),
+    );
+  }
+}

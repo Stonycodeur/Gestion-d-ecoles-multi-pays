@@ -136,6 +136,7 @@ export const NAV_CATALOG: NavEntry[] = [
   e('/administration', 'settings', 'admin', 'Administration', 'Administration', 'Échelles, audit, rapports, modules', 'Scales, audit, reports, modules', ['audit:read', 'grading:configure', 'modules:manage']),
   e('/branding', 'globe', 'admin', 'Image de marque', 'Brand and rules', 'Logo, couleurs, nom et règles de l’école', 'Logo, colours, name and school rules', ['branding:manage']),
   e('/visitor', 'globe', 'admin', 'Site public', 'Public site', 'Inscriptions en ligne et vitrine', 'Online enrolment and showcase', ['applications:manage', 'site:write'], { module: 'module-visitor' }),
+  e('/formations', 'cap', 'admin', 'Formations', 'Programmes', 'Catalogue des formations et demandes d’information', 'Programme catalogue and information requests', ['applications:manage'], { module: 'module-visitor' }),
 ];
 
 export interface NavContext {

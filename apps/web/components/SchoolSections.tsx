@@ -38,7 +38,7 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
         {state === 'load' && <p>{t('Chargement…', 'Loading…')}</p>}
         {state === 'closed' && id !== 'contact' && closed}
         {state === 'ok' && id === 'presentation' && <Presentation site={site} />}
-        {state === 'ok' && id === 'programs' && <Programs site={site} />}
+        {state === 'ok' && id === 'programs' && <Programs school={school} site={site} />}
         {state === 'ok' && id === 'levels' && <Levels school={school} />}
         {state === 'ok' && id === 'results' && <Results school={school} />}
         {state === 'ok' && id === 'news' && <News school={school} />}
@@ -55,9 +55,49 @@ function Presentation({ site }: { site: any }) {
   if (!any) return <div className="empty-state"><Icon name="news" /><p>{t('L’établissement n’a pas encore publié sa présentation.', 'The school has not published its presentation yet.')}</p></div>;
   return <>{TEXTS.map(([k, a, b]) => site.content?.[k]?.text && <section key={k}><h2>{fr ? a : b}</h2><p className="prose">{site.content[k].text}</p></section>)}</>;
 }
-function Programs({ site }: { site: any }) {
-  const { t } = useLang(); const txt = site?.content?.programs?.text;
-  return txt ? <p className="prose">{txt}</p> : <div className="empty-state"><Icon name="cap" /><p>{t('Les formations ne sont pas encore publiées.', 'Programmes are not published yet.')}</p></div>;
+function Programs({ school, site }: { school: string; site: any }) {
+  const { t, fr } = useLang(); const txt = site?.content?.programs?.text;
+  const [list, setList] = useState<any[]>([]); const [ask, setAsk] = useState<string | null>(null);
+  useEffect(() => { void pub<any[]>(school, '/formations').then((r) => setList(r.data ?? [])); }, [school]);
+  const money = (f: any) => (f.tuition_minor == null || !f.currency ? '' : new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { style: 'currency', currency: f.currency, maximumFractionDigits: 0 }).format(f.tuition_minor / 100));
+  return (
+    <>
+      {txt && <p className="prose">{txt}</p>}
+      {list.length === 0 && !txt && <div className="empty-state"><Icon name="cap" /><p>{t('Les formations ne sont pas encore publiées.', 'Programmes are not published yet.')}</p></div>}
+      {list.length > 0 && <ul className="formations">{list.map((f) => (
+        <li key={f.id}>
+          <h2>{f.title} <small>({f.code})</small></h2>
+          <p>{[f.level, f.duration_months ? t(`${f.duration_months} mois`, `${f.duration_months} months`) : '', money(f), f.start_date ? t(`Rentrée le ${f.start_date}`, `Starts ${f.start_date}`) : ''].filter(Boolean).join(' · ')}</p>
+          {f.description && <p className="prose">{f.description}</p>}
+          <p>{f.seats_left === null ? '' : f.seats_left === 0 ? t('Complet', 'Full') : t(`${f.seats_left} place(s) restante(s)`, `${f.seats_left} seat(s) left`)}</p>
+          <p>
+            {f.seats_left !== 0 && <Link className="btn-link primary" href={`/ecole/${school}/admissions?formation=${f.id}`}>{t('Candidater', 'Apply')}</Link>}{' '}
+            <button type="button" onClick={() => setAsk(ask === f.id ? null : f.id)} aria-expanded={ask === f.id}>{t('Demander des informations', 'Request information')}</button>
+          </p>
+          {ask === f.id && <InfoRequest school={school} formation={f.id} />}
+        </li>))}</ul>}
+    </>
+  );
+}
+function InfoRequest({ school, formation }: { school: string; formation: string }) {
+  const { t } = useLang(); const [f, setF] = useState<any>({ name: '', email: '', phone: '', message: '', consent: false, website: '' }); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
+  const set = (k: string, v: unknown) => setF({ ...f, [k]: v });
+  const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/info-request', { method: 'POST', body: { ...f, formation_id: formation } }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
+  if (ok) return <p role="status">{t('Votre demande est envoyée. L’établissement vous répondra.', 'Your request was sent. The school will reply.')}</p>;
+  return (
+    <form onSubmit={send} className="school-form">
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} value={f.website} onChange={(e) => set('website', e.target.value)} />
+      <div className="form-grid">
+        <label>{t('Nom', 'Name')}<input required value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
+        <label>{t('E-mail', 'Email')}<input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} /></label>
+        <label>{t('Téléphone', 'Phone')}<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
+      </div>
+      <label>{t('Votre question', 'Your question')}<textarea maxLength={1000} value={f.message} onChange={(e) => set('message', e.target.value)} /></label>
+      <label className="check"><input type="checkbox" checked={f.consent} onChange={(e) => set('consent', e.target.checked)} /> {t('J’accepte le traitement de ces données personnelles', 'I accept the processing of this personal data')}</label>
+      {msg && <p role="alert">{msg}</p>}
+      <button type="submit">{t('Envoyer', 'Send')}</button>
+    </form>
+  );
 }
 function Levels({ school }: { school: string }) {
   const { t } = useLang(); const [lv, setLv] = useState<string[] | null>(null);
@@ -91,9 +131,10 @@ function Tour({ school, site }: { school: string; site: any }) {
 function Apply({ school, adult }: { school: string; adult: boolean }) {
   const { t } = useLang(); const [lv, setLv] = useState<string[]>([]); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
   const [f, setF] = useState<any>({ first_name: '', last_name: '', birth_date: '', level_code: '', guardian_name: '', guardian_email: '', guardian_phone: '', message: '', consent: false, website: '' });
-  useEffect(() => { void pub<string[]>(school, '/levels').then((r) => setLv(r.data ?? [])); }, [school]);
+  const [fm, setFm] = useState<any[]>([]);
+  useEffect(() => { void pub<string[]>(school, '/levels').then((r) => setLv(r.data ?? [])); void pub<any[]>(school, '/formations').then((r) => { setFm(r.data ?? []); const q = new URLSearchParams(window.location.search).get('formation'); if (q) setF((x: any) => ({ ...x, formation_id: q })); }); }, [school]);
   const set = (k: string, val: unknown) => setF({ ...f, [k]: val });
-  const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/apply', { method: 'POST', body: { ...f, birth_date: f.birth_date || undefined } }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
+  const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/apply', { method: 'POST', body: { ...f, birth_date: f.birth_date || undefined, formation_id: f.formation_id || undefined } }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
   if (ok) return <div className="empty-state"><Icon name="check" /><p>{t('Votre demande est bien envoyée. L’établissement vous contactera.', 'Your request was sent. The school will contact you.')}</p></div>;
   return (
     <form onSubmit={send} className="school-form">
@@ -103,6 +144,7 @@ function Apply({ school, adult }: { school: string; adult: boolean }) {
         <label>{t('Nom', 'Last name')}<input required value={f.last_name} onChange={(e) => set('last_name', e.target.value)} /></label>
         <label>{t('Date de naissance', 'Date of birth')}<input type="date" value={f.birth_date} onChange={(e) => set('birth_date', e.target.value)} /></label>
         <label>{adult ? t('Formation ou niveau demandé', 'Programme or level requested') : t('Niveau demandé', 'Level requested')}<select required value={f.level_code} onChange={(e) => set('level_code', e.target.value)}><option value="">—</option>{lv.map((x) => <option key={x}>{x}</option>)}</select></label>
+        {fm.length > 0 && <label>{t('Formation souhaitée', 'Programme requested')}<select value={f.formation_id ?? ''} onChange={(e) => set('formation_id', e.target.value)}><option value="">—</option>{fm.map((x) => <option key={x.id} value={x.id} disabled={x.seats_left === 0}>{x.title}{x.seats_left === 0 ? ` (${t('complet', 'full')})` : ''}</option>)}</select></label>}
         <label>{adult ? t('Personne à contacter', 'Contact person') : t('Responsable légal', 'Legal guardian')}<input required value={f.guardian_name} onChange={(e) => set('guardian_name', e.target.value)} /></label>
         <label>{t('E-mail', 'Email')}<input type="email" value={f.guardian_email} onChange={(e) => set('guardian_email', e.target.value)} /></label>
         <label>{t('Téléphone', 'Phone')}<input type="tel" value={f.guardian_phone} onChange={(e) => set('guardian_phone', e.target.value)} /></label>

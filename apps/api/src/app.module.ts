@@ -44,7 +44,7 @@ import { NotificationService } from './comms/notification.service';
 import { RealtimeGateway } from './comms/realtime.gateway';
 import { OrientationController } from './orientation/orientation.controller';
 import { OrientationService } from './orientation/orientation.service';
-import { PublicController, VisitorAdminController } from './visitor/visitor.controller';
+import { FormationsController, PublicController, VisitorAdminController } from './visitor/visitor.controller';
 import { VisitorService } from './visitor/visitor.service';
 import { ResourcesController } from './resources/resources.controller';
 import { ResourcesService } from './resources/resources.service';
@@ -68,6 +68,7 @@ import { LmsService } from './lms/lms.service';
 import { AttendanceService } from './attendance/attendance.service';
 import { DiplomasService } from './diplomas/diplomas.service';
 import { BrandingService } from './branding/branding.service';
+import { FormationsService } from './visitor/formations.service';
 import { BrandingController, BrandingPublicController, PlatformBrandingController } from './branding/branding.controller';
 import { DiplomasController, DiplomasPublicController } from './diplomas/diplomas.controller';
 import { AttendanceController } from './attendance/attendance.controller';
@@ -89,8 +90,8 @@ import { AdminController } from './admin/admin.controller';
 import { AccountsAdminService } from './admin/accounts.service';
 
 @Module({
-  controllers: [BrandingPublicController, BrandingController, PlatformBrandingController, DiplomasController, DiplomasPublicController, AttendanceController, LifeController, LmsController, SchoolYearsController, HealthController, DirectoryController, NavigationController, SchoolUsersController, MePasswordController, PlatformAdsController, AuthController, ModulesController, PedagogyController, SchoolConfigController, AcademicController, CommsController, OaaController, GamificationController, PredictiveController, PaymentsController, GpsController, OrientationController, PublicController, VisitorAdminController, ResourcesController, MarketplaceController, MinistryController, PublicApiController, ApiAdminController, GenAiController, XrController, XrPublicController, AccountController, GeoController, AdminController, ProfileController, RolesController, TrashController],
-  providers: [BrandingService, DiplomasService, AttendanceService, SessionCheck, YearRolloverService, LifeService, LmsService, AuthService, AuditService, ModulesService, TenantDb, PedagogyService, SchoolConfigService, AcademicService, TenantsService, SchoolYearsService, SchoolUsersService, Adapters, RealtimeGateway, NotificationService, CommsService, OaaService, GamificationService, PredictiveService, PaymentProviders, PaymentsService, GpsService, OrientationService, VisitorService, ResourcesService, MarketplaceService, MinistryService, PublicApiService, WebhooksService, GenAiService, XrService, AccountService, GeoService, GeoAdminService, ProfileService, PermissionsService, TrashService, AccountsAdminService, SchedulerService, { provide: APP_GUARD, useClass: CoreGuard }, { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
+  controllers: [FormationsController, BrandingPublicController, BrandingController, PlatformBrandingController, DiplomasController, DiplomasPublicController, AttendanceController, LifeController, LmsController, SchoolYearsController, HealthController, DirectoryController, NavigationController, SchoolUsersController, MePasswordController, PlatformAdsController, AuthController, ModulesController, PedagogyController, SchoolConfigController, AcademicController, CommsController, OaaController, GamificationController, PredictiveController, PaymentsController, GpsController, OrientationController, PublicController, VisitorAdminController, ResourcesController, MarketplaceController, MinistryController, PublicApiController, ApiAdminController, GenAiController, XrController, XrPublicController, AccountController, GeoController, AdminController, ProfileController, RolesController, TrashController],
+  providers: [FormationsService, BrandingService, DiplomasService, AttendanceService, SessionCheck, YearRolloverService, LifeService, LmsService, AuthService, AuditService, ModulesService, TenantDb, PedagogyService, SchoolConfigService, AcademicService, TenantsService, SchoolYearsService, SchoolUsersService, Adapters, RealtimeGateway, NotificationService, CommsService, OaaService, GamificationService, PredictiveService, PaymentProviders, PaymentsService, GpsService, OrientationService, VisitorService, ResourcesService, MarketplaceService, MinistryService, PublicApiService, WebhooksService, GenAiService, XrService, AccountService, GeoService, GeoAdminService, ProfileService, PermissionsService, TrashService, AccountsAdminService, SchedulerService, { provide: APP_GUARD, useClass: CoreGuard }, { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) { consumer.apply(TenantMiddleware).forRoutes('*'); }

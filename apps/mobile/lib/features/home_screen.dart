@@ -71,6 +71,7 @@ Widget? screenFor(String href, SchoolNav nav) => switch (href) {
       '/assistant' => AssistantScreen(tutor: nav.has('ai:tutor') && !nav.has('ai:use')),
       '/xr' => const XrViewerScreen(),
       '/visitor' => const VisitorApplicationsScreen(),
+      '/formations' => const FormationsScreen(),
       '/school/classes' => const ClassesScreen(),
       '/attendance' => const AttendanceScanScreen(),
       '/diplomas' => const DiplomasScreen(),
