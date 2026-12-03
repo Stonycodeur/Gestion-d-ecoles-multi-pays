@@ -352,4 +352,4 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 
 ## Phase 34 — Formations et demandes d'information d'admission
 - Fait : catalogue de formations par établissement (migration 128, `formations`, `info_requests`, `visitor_applications.formation_id`), API publique (`GET /public/:school/formations`, `POST /public/:school/info-request`, antispam + consentement), choix de formation et contrôle des places à la candidature, API de gestion (`/formations`, permission `applications:manage`, audit), web : liste publique avec « Demander des informations » et « Candidater », écran admin `/formations`.
-- Limite connue : l'écran de gestion des formations reste web uniquement (administration), listé comme tel dans l'app mobile ; le site public mobile n'affiche pas encore le catalogue.
+- Mobile : le site public de l'établissement affiche le catalogue avec « Informations » (formulaire avec consentement), écran natif `/formations` (création, modification, suppression, demandes à traiter). Aucune limite connue.
