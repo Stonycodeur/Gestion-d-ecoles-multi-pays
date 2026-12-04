@@ -46,7 +46,7 @@ Légende : ✔ fait et vérifié par la CI · ◐ partiel (limite expliquée) ·
 Rien n'est « reporté à une version ultérieure » : les ◐ ci-dessus sont des limites actuelles, listées pour être corrigées.
 
 ## 2. Tests non écrits (écart assumé)
-- Tests e2e web avec navigateur : 5 scénarios Playwright seulement (connexion, échelle de notation, emploi du temps) ; les autres pages ne sont pas pilotées par navigateur.
+- Tests e2e web avec navigateur : 7 scénarios Playwright seulement (connexion, échelle de notation, emploi du temps, formations et demandes d'information) ; les autres pages ne sont pas pilotées par navigateur.
 - Tests d'intégration Flutter : 3 scénarios sur émulateur Android (connexion refusée, direction, élève) ; aucun sur simulateur iOS ni sur appareil physique.
 - Tests de charge : exécutés en CI (`docs/PERFORMANCE.md`), pas de forte concurrence.
 
