@@ -62,7 +62,8 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Intitulé'), 'Master $code');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle(const Duration(seconds: 6));
-    expect(find.text('Formation enregistrée'), findsOneWidget);
+    final shown = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').where((t) => t.isNotEmpty).join(' | ');
+    expect(find.text('Formation enregistrée'), findsOneWidget, reason: 'screen shows: $shown');
     expect(find.textContaining(code), findsWidgets);
     expect(tester.takeException(), isNull);
   });
