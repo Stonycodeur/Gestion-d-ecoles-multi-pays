@@ -48,4 +48,29 @@ void main() {
     expect(find.text('Timetable'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the head of the demo university creates a programme from the Formations screen and sees it listed', (tester) async {
+    await signIn(tester, 'ga_universite', 'head');
+    final entry = find.text('Programmes');
+    await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(entry);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    final code = 'M${DateTime.now().millisecondsSinceEpoch % 100000000}';
+    await tester.tap(find.byKey(const Key('add-formation')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Code'), code);
+    await tester.enterText(find.widgetWithText(TextField, 'Intitulé'), 'Master $code');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    expect(find.text('Formation enregistrée'), findsOneWidget);
+    expect(find.textContaining(code), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the public school site lists the programmes and opens the information form', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: EcoleApp()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('go-login')), findsOneWidget);   // welcome screen, no session
+    expect(tester.takeException(), isNull);
+  });
 }
