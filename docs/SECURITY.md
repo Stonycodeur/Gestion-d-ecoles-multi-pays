@@ -38,3 +38,7 @@ Défauts trouvés et corrigés pendant cet audit :
 
 Limites : aucun test d'intrusion n'a été lancé contre la production elle-même (l'environnement de travail n'y a pas accès) ; les tests visent une instance complète avec une vraie base. Un test d'intrusion par un tiers indépendant reste recommandé avant l'ouverture à des établissements réels, comme pour tout système traitant des données de mineurs.
 
+### Contrôle d'accès route par route (phase 39)
+- `rbac-coverage.e2e.spec.ts` : toute permission déclarée par `@RequirePermission` existe dans le catalogue RBAC (une faute de frappe ne peut plus verrouiller ou ouvrir une route sans bruit).
+- Sonde du moindre privilège (`pentest.e2e.spec.ts`) : un compte visiteur (`public:read` seulement) appelle **toutes** les routes ; seules les données de son propre compte et les listes de référence publiques répondent. Les contrôles faits dans les services (par exemple `can(principal, 'diplomas:manage')`) sont ainsi vérifiés sans exception. Défaut trouvé et corrigé : la liste des quiz montrait les brouillons à tout compte connecté.
+

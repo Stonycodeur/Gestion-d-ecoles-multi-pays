@@ -163,10 +163,12 @@ export class GamificationService {
   async listQuizzes(slug: string, p: Principal, classId?: string) {
     this.requireEnabled(slug);
     const isStudent = p.roles.includes('student') && !p.roles.some((r) => ['teacher', 'head', 'admin', 'tenant_super_admin'].includes(r));
+    // only those who may create games see drafts: a guardian, a visitor or the accounting staff see published quizzes only
+    const canDraft = can(p, 'games:create', { tenantId: slug }).allowed;
     let cls = classId;
     if (isStudent) cls = (await this.studentOf(slug, p.studentId ?? '')).class_id ?? undefined;
     else if (cls) this.authorize(p, slug, 'games:create', { classId: cls });
-    return this.tx(slug, (q) => q(`SELECT id, title, class_id, subject_id, mode, time_limit_sec, max_attempts, published FROM quizzes WHERE ($1::uuid IS NULL OR class_id = $1) ${isStudent ? 'AND published' : ''} ORDER BY created_at DESC`, [cls ?? null]));
+    return this.tx(slug, (q) => q(`SELECT id, title, class_id, subject_id, mode, time_limit_sec, max_attempts, published FROM quizzes WHERE ($1::uuid IS NULL OR class_id = $1) ${isStudent || !canDraft ? 'AND published' : ''} ORDER BY created_at DESC`, [cls ?? null]));
   }
   /** Starts an attempt: questions come back shuffled per attempt, WITHOUT the correct answers. */
   async start(slug: string, p: Principal, quizId: string) {
