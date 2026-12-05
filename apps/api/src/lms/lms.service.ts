@@ -54,7 +54,7 @@ export class LmsService {
       const learner = isLearner(p); const classes = learner ? await this.classesOf(q, p) : []; const sid = learner ? this.kids(p)[0] ?? null : null;
       const rows = await q(`SELECT c.*, (SELECT COUNT(*)::int FROM course_items i WHERE i.course_id = c.id) AS items_count,
         (SELECT COUNT(*)::int FROM course_progress g JOIN course_items i ON i.id = g.item_id WHERE i.course_id = c.id AND g.student_id = $1::uuid) AS done_count
-        FROM courses c ${learner ? 'WHERE c.published AND (c.class_id IS NULL OR c.class_id = ANY($2::uuid[]))' : ''} ORDER BY c.created_at DESC`, learner ? [sid, classes] : [null, []]);
+        FROM courses c ${learner ? 'WHERE c.published AND (c.class_id IS NULL OR c.class_id = ANY($2::uuid[]))' : ''} ORDER BY c.created_at DESC`, [sid, ...(learner ? [classes] : [])]);
       return rows.map((r: any) => ({ ...r, progress: courseProgress(r.done_count, r.items_count) }));
     });
   }
