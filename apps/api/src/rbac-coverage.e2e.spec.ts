@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { allPermissions } from '@ecolemanager/shared';
 import { join } from 'node:path';
 import { PERMISSION, PUBLIC } from './core/auth.guard';
@@ -18,7 +18,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   jest.setTimeout(120000);
   it('has no handler without a public mark or a known permission', async () => {
     const { AppModule } = await import('./app.module');
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const mod = await Test.createTestingModule({ imports: [AppModule, DiscoveryModule] }).compile();
     const disc = mod.get(DiscoveryService); const scan = mod.get(MetadataScanner); const refl = mod.get(Reflector);
     const known = new Set(allPermissions());
     const unprotected: string[] = []; const unknown: string[] = [];
