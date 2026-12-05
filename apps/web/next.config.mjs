@@ -3,6 +3,7 @@ const origin = (u) => { try { return new URL(u).origin; } catch { return ''; } }
 const api = origin(process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:3000');
 const idp = [origin(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''), origin(process.env.NEXT_PUBLIC_OIDC_ISSUER ?? '')].filter(Boolean);
 const dev = process.env.NODE_ENV !== 'production';
+const ws = (o) => o.replace(/^http/, 'ws');   // Socket.IO (timetable, messages, GPS) upgrades to a WebSocket on the API origin
 
 const csp = [
   "default-src 'self'",
@@ -10,7 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://flagcdn.com https://*.tile.openstreetmap.org",
   "font-src 'self' data:",
-  `connect-src 'self' ${[api, ...idp].join(' ')}${dev ? ' ws: http://localhost:*' : ''}`,
+  `connect-src 'self' ${[api, ws(api), ...idp].join(' ')}${dev ? ' ws: http://localhost:*' : ''}`,
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
   "frame-src https://www.openstreetmap.org",
