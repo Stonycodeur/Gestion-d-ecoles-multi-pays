@@ -20,3 +20,9 @@ test('the content security policy does not break the app: login, public site and
   for (const path of ['/login', '/ecole/ga_lycee', '/ecole/ga_universite/programs']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
   expect(violations).toEqual([]);
 });
+
+test('the policy lets the browser reach the hosted identity provider and the API WebSocket', async ({ request }) => {
+  const csp = (await request.get('/login')).headers()['content-security-policy'];
+  expect(csp).toContain('https://*.supabase.co');
+  expect(csp).toMatch(/connect-src[^;]*ws:\/\/localhost:3000/);
+});

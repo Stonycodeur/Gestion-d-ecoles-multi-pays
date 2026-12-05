@@ -1,7 +1,9 @@
 /** Security headers for every page of the web app. The API origin and the identity provider are read from the build environment. */
 const origin = (u) => { try { return new URL(u).origin; } catch { return ''; } };
 const api = origin(process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:3000');
-const idp = [origin(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''), origin(process.env.NEXT_PUBLIC_OIDC_ISSUER ?? '')].filter(Boolean);
+// The browser talks to the identity provider directly (token endpoint announced by the API at /auth/config). Hosted Supabase is always allowed;
+// any other provider (Keycloak, ...) is named at build time in NEXT_PUBLIC_IDP_ORIGINS (comma-separated origins).
+const idp = ['https://*.supabase.co', ...(process.env.NEXT_PUBLIC_IDP_ORIGINS ?? '').split(',').map((x) => origin(x.trim())), origin(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''), origin(process.env.NEXT_PUBLIC_OIDC_ISSUER ?? '')].filter(Boolean);
 const dev = process.env.NODE_ENV !== 'production';
 const ws = (o) => o.replace(/^http/, 'ws');   // Socket.IO (timetable, messages, GPS) upgrades to a WebSocket on the API origin
 
