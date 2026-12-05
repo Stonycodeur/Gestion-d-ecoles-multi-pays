@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Req, StreamableFile } from '@nestjs/common';
+import { safeFile } from '../core/safe-download';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
 import { CommsService } from './comms.service';
 import { NotificationService } from './notification.service';
 import { RequirePermission } from '../core/auth.guard';
@@ -8,8 +9,7 @@ const need = (req: CoreRequest) => {
   if (!req.tenantSlug || !req.principal) throw new BadRequestException('tenant required');
   return { slug: req.tenantSlug, p: req.principal };
 };
-const file = (d: { data: Buffer; contentType: string; filename: string }) =>
-  new StreamableFile(d.data, { type: d.contentType, disposition: `attachment; filename="${encodeURIComponent(d.filename)}"` });
+const file = safeFile;
 
 @Controller()
 export class CommsController {

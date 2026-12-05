@@ -1,3 +1,4 @@
+import { safeFile } from '../core/safe-download';
 import { BadRequestException, ForbiddenException, Body, Controller, Get, Header, Param, Patch, Post, Put, Query, Req, StreamableFile } from '@nestjs/common';
 import { AcademicService } from './academic.service';
 import { TenantsService } from './tenants.service';
@@ -9,7 +10,7 @@ const need = (req: CoreRequest) => {
   if (!req.tenantSlug || !req.principal) throw new BadRequestException('tenant required');
   return { slug: req.tenantSlug, p: req.principal };
 };
-const file = (f: { filename: string; contentType: string; data: Buffer }) => new StreamableFile(f.data, { type: f.contentType, disposition: `attachment; filename="${f.filename.replace(/"/g, '')}"` });
+const file = safeFile;
 
 @Controller()
 export class AcademicController {
