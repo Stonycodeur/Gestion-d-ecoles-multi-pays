@@ -70,6 +70,11 @@ def patch_android_xr(root: Path) -> bool:
         xml = re.sub(r"<application", '<application android:networkSecurityConfig="@xml/network_security_config"', xml, count=1)
     if "<queries>" not in xml:
         xml = re.sub(r"(<manifest[^>]*>\s*\n)", lambda m: m.group(1) + AR_QUERIES, xml, count=1)
+    # school data of minors (grades, absences, location) must not leave the device through Android auto-backup or device-to-device transfer
+    if "android:allowBackup" not in xml:
+        xml = re.sub(r"<application", '<application android:allowBackup="false" android:fullBackupContent="false"', xml, count=1)
+    else:
+        xml = re.sub(r'android:allowBackup="true"', 'android:allowBackup="false"', xml)
     f.write_text(xml, encoding="utf-8")
     return True
 
