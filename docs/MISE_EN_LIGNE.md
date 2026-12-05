@@ -37,3 +37,7 @@ Service `ecolemanager-web` (Render) avec `NEXT_PUBLIC_API_BASE` = URL de l'API ;
 - Création de comptes : via Supabase Authentication + `link_account` (pas encore d'écran d'invitation dans l'application).
 - Fichiers (pièces jointes, casier) : stockage simulé tant que `STORAGE_MODE=live` n'est pas configuré (S3/Supabase Storage).
 - Pas de Redis/RabbitMQ/Elasticsearch/service IA sur l'offre gratuite : limitation de débit en mémoire, files en ligne, recherche SQL, module IA prédictive à désactiver.
+
+### Fournisseur d'identité et politique de contenu du site web
+Le navigateur appelle directement le point d'accès `token` du fournisseur d'identité. La politique de contenu (`apps/web/next.config.mjs`) autorise Supabase hébergé (`https://*.supabase.co`) ; pour un autre fournisseur (Keycloak, etc.), renseigner `NEXT_PUBLIC_IDP_ORIGINS` (origines séparées par des virgules) **avant la construction** du site web, sinon la connexion sera bloquée par le navigateur.
+
