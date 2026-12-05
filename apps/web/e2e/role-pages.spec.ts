@@ -13,8 +13,8 @@ const SCHOOLS: Array<[string, string[]]> = [
   ['ga_universite', ['admin', 'student', 'teacher']],
 ];
 const ERROR_TEXT = /Application error|Something went wrong|Une erreur est survenue|Unhandled Runtime Error|This page could not be found|Internal Server Error/i;
-/** Browser noise that is not an application fault (no push service, blocked media autoplay, offline favicon...). */
-const IGNORED = /favicon|ServiceWorker|service worker|Failed to load resource: the server responded with a status of (401|403|404)|net::ERR_|DevTools|Download the React DevTools/i;
+/** 501 = account administration without the Supabase functions (local CI database). Browser noise that is not an application fault (no push service, blocked media autoplay, offline favicon...). */
+const IGNORED = /favicon|ServiceWorker|service worker|Failed to load resource: the server responded with a status of (401|403|404|501)|net::ERR_|DevTools|Download the React DevTools/i;
 
 async function login(page: Page, school: string, role: string) {
   await page.goto('/login');
