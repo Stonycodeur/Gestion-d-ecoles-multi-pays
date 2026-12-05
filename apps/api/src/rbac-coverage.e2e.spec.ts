@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import { allPermissions } from '@ecolemanager/shared';
+import { allPermissions, NON_GRANTABLE } from '@ecolemanager/shared';
 import { join } from 'node:path';
 import { PERMISSION, PUBLIC } from './core/auth.guard';
 
@@ -20,7 +20,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const { AppModule } = await import('./app.module');
     const mod = await Test.createTestingModule({ imports: [AppModule, DiscoveryModule] }).compile();
     const disc = mod.get(DiscoveryService); const scan = mod.get(MetadataScanner); const refl = mod.get(Reflector);
-    const known = new Set(allPermissions());
+    const known = new Set([...allPermissions(), ...NON_GRANTABLE]);   // root-only permissions are not grantable, hence not in the role catalogue
     const unprotected: string[] = []; const unknown: string[] = [];
     for (const w of disc.getControllers()) {
       const inst = w.instance as any; if (!inst) continue; const proto = Object.getPrototypeOf(inst);
