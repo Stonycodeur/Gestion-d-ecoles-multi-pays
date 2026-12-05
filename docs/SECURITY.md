@@ -16,3 +16,25 @@ Audit des dépendances de production propre (aucun avis connu) depuis la migrati
 
 ## Dépendances : ws (GHSA-37g9-w4hg-h9qr)
 `ws` < 8.23.0 est exposé à un déni de service par mémoire (pongs automatiques non bornés). La version est forcée à `^8.23.0` pour toutes les dépendances transitives (socket.io, engine.io) via `overrides` dans le `package.json` racine ; la porte d'audit (`infra/security/audit-gate.mjs`) ne contient aucune exception.
+
+## Audit et tests d'intrusion (phase 38)
+
+Tests automatisés rejoués à chaque push (`apps/api/src/pentest.e2e.spec.ts`, `apps/web/e2e/security-headers.spec.ts`) :
+
+- **Jetons** : jeton sans signature (`alg: none`), signé avec une mauvaise clé, expiré, altéré (rôle root injecté), autre algorithme, schéma `Basic` : tous refusés (401). Le mode sandbox ne produit jamais de jeton root.
+- **Cloisonnement des établissements** : l'en-tête `X-Tenant`, l'identifiant d'un objet d'un autre établissement et les slugs hostiles (injection SQL, `../`, octet nul, 300 caractères) n'atteignent jamais les données d'un autre établissement ni la base.
+- **Élévation de privilèges** : `X-View-As`, `X-View-Role`, champs `roles`/`is_root` glissés dans le corps, création d'établissement et administration de la plateforme par un compte d'établissement : refusés.
+- **Surface anonyme figée** : toute route qui répond sans jeton doit figurer dans la liste attendue (site public, santé, webhooks signés, annuaire, configuration d'authentification, documentation de l'API publique). Une nouvelle route publique non déclarée fait échouer la CI.
+- **Fuzzing de toutes les routes** (administrateur d'établissement, élève, root, anonyme) avec chaînes d'injection SQL, types invalides, valeurs géantes, pollution de prototype : aucune réponse 5xx (hors 501 « module non installé »), aucun détail interne (trace, nom de table, chemin) dans les erreurs.
+- **CORS** : seule l'origine configurée est répondue.
+- **Web** : en-têtes `Content-Security-Policy` (pas de `*`, pas d'objets, cadrage interdit), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS sur toutes les pages ; test qu'aucune violation de la politique ne casse la connexion, le site public ou les pages de l'établissement.
+
+Défauts trouvés et corrigés pendant cet audit :
+
+1. Le site web n'envoyait aucun en-tête de sécurité (ni anti-cadrage ni politique de contenu) : ajoutés (`apps/web/next.config.mjs`).
+2. Les pièces jointes étaient servies avec le type déclaré par l'utilisateur : un fichier `text/html` ou SVG pouvait devenir un contenu actif. Désormais liste blanche de types, sinon `application/octet-stream`, téléchargement forcé, nom de fichier assaini (`core/safe-download.ts`) ; le client web force le type PDF avant d'ouvrir un blob (un blob partage l'origine de l'application).
+3. La liste des cours en ligne échouait (500) pour le personnel et la direction : paramètre SQL non référencé (`lms.service.ts`), trouvé par le fuzzing.
+4. Android : sauvegarde automatique des données de l'application désactivée (données de mineurs : notes, absences, position).
+
+Limites : aucun test d'intrusion n'a été lancé contre la production elle-même (l'environnement de travail n'y a pas accès) ; les tests visent une instance complète avec une vraie base. Un test d'intrusion par un tiers indépendant reste recommandé avant l'ouverture à des établissements réels, comme pour tout système traitant des données de mineurs.
+

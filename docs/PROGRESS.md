@@ -357,3 +357,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 35 — Logo sur les PDF, actions « vie scolaire » sur mobile
 - Fait : logo et couleur de l'établissement (white label) sur les bulletins et les reçus PDF (`BrandingService.letterhead`, test `letterhead.spec.ts`) ; mobile : PV de conseil de classe en PDF, facturation des abonnements cantine/transport, relance des prêts en retard (comme sur le web).
 - Limite connue : téléchargement PDF et boîtes de dialogue non testés sur appareil réel (analyse et tests Flutter en CI).
+
+## Phase 38 — Audit de sécurité et tests d'intrusion
+- Fait : batterie de tests d'intrusion en CI (jetons forgés, inter-établissements, élévation de privilèges, surface anonyme figée, fuzzing de toutes les routes), en-têtes de sécurité du site web (CSP, anti-cadrage), téléchargements sûrs, erreur 500 des cours en ligne corrigée, sauvegarde Android désactivée. Détail dans `docs/SECURITY.md`.
+- Limite connue : pas de test contre la production elle-même ; test d'intrusion par un tiers indépendant recommandé avant ouverture aux établissements réels.

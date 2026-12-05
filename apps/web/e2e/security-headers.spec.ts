@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+
+test('every page of the web app carries the security headers, and the app is not frameable', async ({ request }) => {
+  for (const path of ['/', '/login', '/ecole/ga_lycee']) {
+    const r = await request.get(path); const h = r.headers();
+    expect(h['x-frame-options'], path).toBe('DENY');
+    expect(h['x-content-type-options'], path).toBe('nosniff');
+    expect(h['referrer-policy'], path).toBeTruthy();
+    expect(h['x-powered-by'], path).toBeUndefined();
+    expect(h['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    expect(h['content-security-policy'], path).toContain("object-src 'none'");
+    expect(h['content-security-policy'], path).not.toMatch(/script-src[^;]*\*/);
+    expect(h['strict-transport-security'], path).toMatch(/max-age/);
+  }
+});
+
+test('the content security policy does not break the app: login, public site and the school pages render without CSP violations', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text()); });
+  for (const path of ['/login', '/ecole/ga_lycee', '/ecole/ga_universite/programs']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
+  expect(violations).toEqual([]);
+});

@@ -106,7 +106,7 @@ export async function openPdf(path: string): Promise<boolean> {
   try {
     const r = await fetch(`${API_BASE}${path}`, { headers: headers(getSession()) });
     if (!r.ok) return false;
-    window.open(URL.createObjectURL(await r.blob()), '_blank');
+    window.open(URL.createObjectURL(new Blob([await r.blob()], { type: 'application/pdf' })), '_blank', 'noopener');   // the type is forced: a blob URL shares the origin of the app
     return true;
   } catch { return false; }
 }
