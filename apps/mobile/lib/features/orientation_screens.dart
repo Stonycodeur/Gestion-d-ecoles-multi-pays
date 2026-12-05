@@ -55,10 +55,10 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
   Future<void> _do(Future<dynamic> Function() f, String ok) async {
     try {
       await f();
-      setState(() => message = ok);
       await _load();
+      if (mounted) setState(() => message = ok);
     } catch (e) {
-      setState(() => message = '$e');
+      if (mounted) setState(() => message = '$e');
     }
   }
 
