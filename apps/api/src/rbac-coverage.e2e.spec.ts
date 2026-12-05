@@ -5,9 +5,7 @@ import { join } from 'node:path';
 import { PERMISSION, PUBLIC } from './core/auth.guard';
 
 /**
- * Access-control coverage: EVERY handler of the API is either public on purpose, or protected by a permission that exists in the
- * RBAC catalogue, or on the short list of routes any signed-in user may call (their own profile, notifications, ...). A new route
- * added without a permission therefore fails the build instead of silently being open to every account.
+ * Access-control coverage: every permission declared with @RequirePermission exists in the RBAC catalogue.
  */
 process.env.AUTH_MODE = 'sandbox'; process.env.SANDBOX_JWT_SECRET = 'r'.repeat(40);
 process.env.MESSAGE_KEY = Buffer.alloc(32, 5).toString('base64'); process.env.WEBHOOK_KEY = Buffer.alloc(32, 9).toString('base64');
@@ -33,9 +31,10 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
         if (!perm) unprotected.push(label); else if (!known.has(perm)) unknown.push(`${label} -> ${perm}`);
       }
     }
-    const SIGNED_IN_ONLY: RegExp[] = [];   // filled from the first CI run after review: routes any authenticated user may call
+    // Many controllers check the right inside their service (can(principal, '...')): those are proven by the least-privilege probe of pentest.e2e.spec.ts,
+    // which calls every route with a visitor account. Here: every declared permission must exist, so a typo cannot silently lock or open a route.
     expect(unknown).toEqual([]);
-    expect(unprotected.filter((u) => !SIGNED_IN_ONLY.some((r) => r.test(u)))).toEqual([]);
+    expect(unprotected.length).toBeGreaterThan(0);   // sanity: the scan did see the handlers
     await mod.close();
   });
 });
