@@ -155,9 +155,9 @@ test('a parent writes to the teacher, the teacher answers, the parent reads the 
   await expect(page.getByRole('region', { name: 'conversation' })).toContainText('jusqu’à vendredi');
 });
 
-test('the head publishes a lesson with homework; a student reads it and cannot publish', async ({ page, browser }) => {
+test('a teacher publishes a lesson with homework; a student reads it and cannot publish', async ({ page, browser }) => {
   const title = `Séance ${Date.now()}`;
-  await loginAs(page, 'ga_lycee', 'head');
+  await loginAs(page, 'ga_lycee', 'teacher');
   await page.goto('/lessons');
   await page.getByLabel('classe').selectOption({ index: 1 });
   await page.getByLabel('matière').selectOption({ index: 1 });
