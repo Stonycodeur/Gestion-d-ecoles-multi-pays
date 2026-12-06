@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Shell from './Shell';
 import Icon from './Icon';
 import { api, getSession, isRootSession } from '../lib/api';
-import { useNavigation } from '../lib/navigation';
+import { useNavigation, type NavGroupView, type NavItemView } from '../lib/navigation';
 import { useLang } from '../lib/useLang';
 import { useProfile } from '../lib/profile';
 import { arrange, isFavorite, layoutOf, layoutPayload, moveBlock, toggleFavorite, toggleHidden, SPECIAL_BLOCKS, type HomeLayout } from '../lib/home-layout';
@@ -31,7 +31,7 @@ export default function Dashboard() {
   const name = profile?.full_name?.split(' ')[0];
   const role = roles.map((r) => ROLE[r]?.[fr ? 0 : 1] ?? r)[0] ?? '';
   const quick = nav.groups.flatMap((g) => g.items).filter((i) => !['/notifications'].includes(i.href));
-  const arranged = arrange(nav.groups, lay);
+  const arranged = arrange<NavItemView, NavGroupView>(nav.groups, lay);
   const blockKeys = [...SPECIAL_BLOCKS, ...nav.groups.map((g) => g.key)];
   const blockTitle = (k: string) => k === 'tiles' ? t('Chiffres clés et notifications', 'Key figures and notifications') : k === 'news' ? t('Dernières actualités', 'Latest news') : (() => { const g = nav.groups.find((x) => x.key === k); return g ? (fr ? g.title.fr : g.title.en) : k; })();
   const order = arrange(blockKeys.map((k) => ({ key: k, items: [] as { href: string }[] })), { ...lay, hidden: [] }).groups.map((g) => g.key);
