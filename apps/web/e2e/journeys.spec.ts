@@ -174,3 +174,24 @@ test('a teacher publishes a lesson with homework; a student reads it and cannot 
   await expect(student.getByRole('heading', { level: 1 })).toBeVisible();
   await ctx.close();
 });
+
+const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
+
+test('a student plays a quiz published by a teacher of their class and sees the score', async ({ page }) => {
+  const studentJwt = await tokenFor(page, 'student', 'ga_lycee', true);
+  const classId = claims(studentJwt).class_ids?.[0] as string;
+  expect(classId, 'the demo student is in a class').toBeTruthy();
+  const teacher = (await (await page.request.post(`${API}/auth/sandbox/token`, { headers: { 'x-tenant': 'ga_lycee' }, data: { sub: '00000000-0000-4000-8000-0000000000c2', role: 'teacher', tenant: 'ga_lycee', class_ids: [classId] } })).json()).access_token as string;
+  const h = { authorization: `Bearer ${teacher}`, 'x-tenant': 'ga_lycee' };
+  const title = `Quiz ${Date.now()}`;
+  const quiz = await (await page.request.post(`${API}/quizzes`, { headers: h, data: { title, class_id: classId, mode: 'qcm', questions: [{ prompt: 'Combien font 2+2 ?', choices: ['3', '4', '5'], correct: 1, points: 5 }] } })).json();
+  expect((await page.request.post(`${API}/quizzes/${quiz.id}/publish`, { headers: h })).status()).toBe(201);
+
+  await loginAs(page, 'ga_lycee', 'student');
+  await page.goto('/play');
+  await page.getByRole('listitem').filter({ hasText: title }).getByRole('button', { name: 'Jouer' }).click();
+  await page.getByLabel('4', { exact: true }).check();
+  await page.getByRole('button', { name: 'Valider' }).click();
+  await expect(page.getByRole('status').first()).toContainText('Score 100/100');
+  await expect(page.getByRole('status').first()).toContainText('XP');
+});
