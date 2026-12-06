@@ -372,3 +372,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Chaque personne choisit sur son accueil (web et mobile) ses pages favorites (12 max), les blocs affichés ou masqués et leur ordre ; enregistré dans le profil (`favorites`, `home_hidden`, `home_order`, validés par l'API, fusionnés avec les réglages d'affichage) et donc retrouvé sur un autre appareil.
 - Tests : logique pure (web, partagée via test de parité, et Dart), e2e API (validation, fusion), e2e web (persistance après rechargement).
 - Limite : sur mobile hors connexion, le choix n'est gardé que pour la session.
+
+## Phase 42 — Mise en service d'une nouvelle école
+- `GET /settings/onboarding` (droit `school:configure`) : liste de 10 étapes calculée sur les données réelles (identité, barème, année, matières, classes, salles, personnel, élèves, emploi du temps publié, site public ; barème et site facultatifs). Affichée sur l'accueil web et mobile des administrateurs tant que les étapes obligatoires ne sont pas faites.
+- Guide : `docs/GUIDE_MISE_EN_SERVICE_ECOLE.md` (FR/EN). Test e2e API (droits, isolation entre écoles, calcul).
+- Limite : pas de test navigateur de la carte (le lycée de démonstration est déjà complet, la carte n'y apparaît donc pas).

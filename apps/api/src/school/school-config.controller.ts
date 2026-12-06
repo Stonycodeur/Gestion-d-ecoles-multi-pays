@@ -27,6 +27,10 @@ export class SchoolConfigController {
   @Get('me/abilities')
   abilities(@Req() r: CoreRequest) { const { slug, p } = member(r); return this.svc.abilities(p, slug); }
 
+  /** Set-up checklist of the school (identity, scale, year, classes, staff, students, timetable, public site) from real data. */
+  @Get('settings/onboarding')
+  onboarding(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.onboarding(slug, p); }
+
   @Get('settings/country')
   country(@Req() r: CoreRequest) { return this.svc.country(member(r).slug); }
 

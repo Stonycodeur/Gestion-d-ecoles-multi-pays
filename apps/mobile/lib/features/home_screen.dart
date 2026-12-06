@@ -27,6 +27,14 @@ final navigationProvider = FutureProvider.autoDispose<SchoolNav>((ref) async {
   return SchoolNav.fromJson((r.data as Map).cast<String, dynamic>());
 });
 
+/// Set-up progress of the school (administrators only): computed by the API from the school's real data.
+final onboardingProvider = FutureProvider.autoDispose<Map<String, dynamic>?>((ref) async {
+  final s = ref.watch(sessionProvider);
+  final n = await ref.watch(navigationProvider.future);
+  if (!n.has('school:configure') || s.school == null || s.token == null) return null;
+  try { return await ref.read(apiProvider).getRaw(s.school!, s.token!, '/settings/onboarding'); } catch (_) { return null; }
+});
+
 IconData iconFor(String name) => switch (name) {
       'calendar' => Icons.calendar_month,
       'grades' => Icons.grade,
@@ -132,6 +140,16 @@ class HomeScreen extends ConsumerWidget {
             onRefresh: () async => ref.refresh(navigationProvider.future),
             child: ListView(children: [
               ListTile(title: Text(n.typeLabel(lang), style: Theme.of(context).textTheme.labelLarge), dense: true),
+              if (ref.watch(onboardingProvider).valueOrNull case final o? when o['complete'] != true)
+                Card(margin: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(fr ? 'Mettre en service votre école' : 'Set up your school', style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: (o['total'] as num) == 0 ? 0 : (o['done'] as num) / (o['total'] as num)),
+                  const SizedBox(height: 8),
+                  Text(fr ? '${o['done']} étape(s) sur ${o['total']}. Les étapes de configuration se terminent sur le site web.' : '${o['done']} of ${o['total']} steps. Configuration steps are completed on the website.'),
+                  for (final x in (o['steps'] as List).cast<Map<String, dynamic>>().where((x) => x['done'] != true && x['optional'] != true))
+                    Padding(padding: const EdgeInsets.only(top: 4), child: Text('○ ${((x['label'] as Map)[lang])}')),
+                ]))),
               if (layout.favoriteItems(n.groups).any((i) => screenFor(i.href, n) != null)) ...[
                 Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(fr ? 'Mes favoris' : 'My favourites', style: Theme.of(context).textTheme.titleSmall)),
                 for (final i in layout.favoriteItems(n.groups))

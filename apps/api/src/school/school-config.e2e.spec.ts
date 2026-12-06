@@ -48,6 +48,19 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     expect(g.color_bands[0].minPct).toBe(81);
   });
 
+  it('tells a new school what is left to set up, from its real data, to administrators only', async () => {
+    await call('get', '/settings/onboarding', guardianT).expect(403);
+    await admin.query("DELETE FROM school_years WHERE tenant_slug = 'e2e_r'");
+    const before = (await call('get', '/settings/onboarding', adminOther).expect(200)).body;
+    expect(before.steps.map((x: any) => x.id)).toEqual(['identity', 'grading', 'year', 'subjects', 'classes', 'rooms', 'staff', 'students', 'timetable', 'site']);
+    expect(before.complete).toBe(false); expect(before.done).toBe(0); expect(before.total).toBe(8);
+    expect(before.steps.find((x: any) => x.id === 'grading').optional).toBe(true);
+    await admin.query("INSERT INTO school_years(tenant_slug, label, starts_on, ends_on, status, is_current) VALUES ('e2e_r', '2026-2027', '2026-09-01', '2027-06-30', 'current', true) ON CONFLICT DO NOTHING");
+    const after = (await call('get', '/settings/onboarding', adminOther).expect(200)).body;
+    expect(after.steps.find((x: any) => x.id === 'year').done).toBe(true); expect(after.done).toBe(1);
+    expect((await call('get', '/settings/onboarding', adminT).expect(200)).body.steps.find((x: any) => x.id === 'year').done).toBe(false);   // another school is unaffected
+  });
+
   it('only a school administrator can change the scale, and only within the scales of the country', async () => {
     await call('put', '/settings/grading', guardianT).send({ grading_scale_code: 'num10' }).expect(403);
     await call('put', '/settings/grading', adminT).send({ grading_scale_code: 'letters' }).expect(400);          // letters belong to another country

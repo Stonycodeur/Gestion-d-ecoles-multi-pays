@@ -36,6 +36,33 @@ export class SchoolConfigService {
     return this.db.run(slug, fn).catch((e) => mapDbError(e));
   }
 
+  // ---- set-up checklist of a new school -------------------------------------------------------------------------
+  /** What is already in place and what remains, computed from the school's real data (nothing is stored: the list can never disagree with the school). */
+  async onboarding(slug: string, p: Principal) {
+    this.authorize(p, slug, 'school:configure');
+    return this.tx(slug, async (q, t) => {
+      const n = async (sql: string, params: unknown[] = []) => Number((await q(sql, params))[0]?.n ?? 0);
+      const cfg = (await q('SELECT config FROM public.tenants WHERE slug = $1', [slug]))[0]?.config ?? {};
+      const step = (id: string, href: string, fr: string, en: string, hfr: string, hen: string, count: number, optional = false) =>
+        ({ id, href, label: { fr, en }, hint: { fr: hfr, en: hen }, count, optional, done: count > 0 });
+      const steps = [
+        step('identity', '/branding', 'Identité de l’école', 'School identity', 'Logo, couleurs et en-tête des documents.', 'Logo, colours and document letterhead.', Object.keys(cfg.branding ?? {}).length),
+        step('grading', '/school/settings', 'Système de notation', 'Grading system', 'Le barème du pays s’applique par défaut ; confirmez ou adaptez-le.', 'The country scale applies by default; confirm or adapt it.',
+          await n('SELECT count(*)::int AS n FROM public.tenant_settings WHERE tenant_id = $1', [t.id]), true),
+        step('year', '/school/years', 'Année scolaire', 'School year', 'Créez l’année en cours avec ses dates.', 'Create the current year with its dates.', await n('SELECT count(*)::int AS n FROM public.school_years WHERE tenant_slug = $1 AND is_current', [slug])),
+        step('subjects', '/school/subjects', 'Matières', 'Subjects', 'Les matières enseignées et leurs coefficients.', 'Subjects taught and their coefficients.', await n('SELECT count(*)::int AS n FROM subjects')),
+        step('classes', '/school/classes', 'Classes', 'Classes', 'Les classes de l’année, par niveau.', 'The classes of the year, by level.', await n('SELECT count(*)::int AS n FROM classes')),
+        step('rooms', '/school/rooms', 'Salles', 'Rooms', 'Salles utilisées par l’emploi du temps.', 'Rooms used by the timetable.', await n('SELECT count(*)::int AS n FROM rooms')),
+        step('staff', '/school/staff', 'Personnel enseignant', 'Teaching staff', 'Enseignants et leurs contrats.', 'Teachers and their contracts.', await n('SELECT count(*)::int AS n FROM teachers')),
+        step('students', '/school/students', 'Élèves', 'Students', 'Inscrivez les élèves et rattachez-les à une classe.', 'Enrol students and assign them to a class.', await n('SELECT count(*)::int AS n FROM students')),
+        step('timetable', '/timetable', 'Emploi du temps publié', 'Published timetable', 'Générez, validez puis publiez l’emploi du temps.', 'Generate, validate then publish the timetable.', await n("SELECT count(*)::int AS n FROM schedules WHERE status = 'published'")),
+        step('site', '/school/settings', 'Site public', 'Public site', 'Présentation, actualités et inscription en ligne pour les visiteurs.', 'Presentation, news and online enrolment for visitors.', await n('SELECT count(*)::int AS n FROM site_content'), true),
+      ];
+      const required = steps.filter((x) => !x.optional);
+      return { steps, done: required.filter((x) => x.done).length, total: required.length, complete: required.every((x) => x.done) };
+    });
+  }
+
   // ---- reference data of the school's country ---------------------------------------------------------------------
   country(slug: string) {
     return this.tx(slug, async (q, t) => {
