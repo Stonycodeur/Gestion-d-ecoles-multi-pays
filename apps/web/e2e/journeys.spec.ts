@@ -120,6 +120,7 @@ test('a parent pays a child’s invoice with mobile money and gets the receipt',
   await page.getByLabel('Téléphone').fill('077000000');
   await invoice.getByRole('button', { name: 'Payer le solde' }).click();
   await expect(page.getByRole('status')).not.toHaveText('');
+  expect(await page.getByRole('status').innerText(), 'payment request').not.toMatch(/Refusé|error|invalid/i);
   await page.getByRole('button', { name: /Simuler la confirmation/ }).click();
   await expect(page.getByRole('status')).toContainText('Confirmé');
   await expect(page.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Reçu' })).toBeVisible();
