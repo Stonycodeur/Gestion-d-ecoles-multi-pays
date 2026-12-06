@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/session.dart';
@@ -445,7 +444,7 @@ class _AbsencesState extends ConsumerState<AbsencesScreen> {
                   onChanged: (v) => setState(() => _student = v),
                 ),
               ),
-            if (sid == null) Center(child: Text(en ? 'No student' : 'Aucun élève')) else _AttendanceView(key: ValueKey(sid), studentId: sid),
+            if (sid == null) Center(child: Text(en ? 'No student' : 'Aucun élève')) else _AttendanceView(key: ValueKey(sid), studentId: sid, canJustify: w.abilities['absences_justify'] == true),
           ]);
         },
       ),
@@ -453,26 +452,74 @@ class _AbsencesState extends ConsumerState<AbsencesScreen> {
   }
 }
 
-class _AttendanceView extends ConsumerWidget {
+class _AttendanceView extends ConsumerStatefulWidget {
   final String studentId;
-  const _AttendanceView({super.key, required this.studentId});
+  final bool canJustify;
+  const _AttendanceView({super.key, required this.studentId, this.canJustify = false});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(sessionProvider);
-    return FutureBuilder(
-      future: ref.read(apiProvider).getJson(s.school!, s.token!, '/students/$studentId/attendance', ref.read(cacheProvider)),
+  ConsumerState<_AttendanceView> createState() => _AttendanceViewState();
+}
+
+/// Own attendance record: summary, every absence with its status, and (for parents) a justification sent online.
+class _AttendanceViewState extends ConsumerState<_AttendanceView> {
+  int _reload = 0;
+  String _msg = '';
+
+  Future<List<dynamic>> _load() async {
+    final s = ref.read(sessionProvider); final api = ref.read(apiProvider); final cache = ref.read(cacheProvider);
+    final a = await api.getJson(s.school!, s.token!, '/students/${widget.studentId}/attendance', cache);
+    final l = await api.getJson(s.school!, s.token!, '/students/${widget.studentId}/absences', cache);
+    return [a.data, l.data, a.fromCache || l.fromCache];
+  }
+
+  Future<void> _justify(String absenceId, bool en) async {
+    final ctl = TextEditingController();
+    final reason = await showDialog<String>(context: context, builder: (c) => AlertDialog(
+      title: Text(en ? 'Justify this absence' : 'Justifier cette absence'),
+      content: TextField(key: const ValueKey('reason'), controller: ctl, maxLength: 1000, decoration: InputDecoration(labelText: en ? 'Reason' : 'Motif')),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(en ? 'Cancel' : 'Annuler')), FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: Text(en ? 'Send' : 'Envoyer'))]));
+    if (reason == null || reason.isEmpty) return;
+    final s = ref.read(sessionProvider);
+    try {
+      await ref.read(apiProvider).postOnline(s.school!, s.token!, '/absences/$absenceId/justify', {'reason': reason});
+      setState(() { _msg = en ? 'Justification sent' : 'Justificatif envoyé'; _reload++; });
+    } catch (e) {
+      setState(() => _msg = en ? 'Not sent (an internet connection is required): $e' : 'Non envoyé (connexion requise) : $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    final status = {
+      'unjustified': en ? 'Unjustified' : 'Non justifiée', 'pending': en ? 'Awaiting decision' : 'Justificatif en attente',
+      'justified': en ? 'Justified' : 'Justifiée', 'rejected': en ? 'Justification refused' : 'Justificatif refusé',
+    };
+    return FutureBuilder<List<dynamic>>(
+      key: ValueKey(_reload),
+      future: _load(),
       builder: (c, snap) {
         if (snap.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
         if (snap.hasError) return Padding(padding: const EdgeInsets.all(16), child: Text('${snap.error}'));
-        final d = (snap.data!.data as Map).cast<String, dynamic>();
+        final d = (snap.data![0] as Map).cast<String, dynamic>();
+        final st = (d['stats'] as Map).cast<String, dynamic>();
+        final rows = (snap.data![1] as List).cast<Map<String, dynamic>>();
         return Column(children: [
-          _offlineBanner(snap.data!.fromCache),
-          for (final e in d.entries)
+          _offlineBanner(snap.data![2] as bool),
+          ListTile(
+            title: Text(en ? 'Absences ${st['absences']} (unjustified ${st['unjustified']}, justified ${st['justified']}), late ${st['lates']}'
+                : 'Absences ${st['absences']} (non justifiées ${st['unjustified']}, justifiées ${st['justified']}), retards ${st['lates']}'),
+            subtitle: Text('${en ? 'Alert' : 'Alerte'} : ${d['alert']}')),
+          if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_msg)),
+          if (rows.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(en ? 'No absence or lateness recorded.' : 'Aucune absence ni retard enregistré.')),
+          for (final a in rows)
             ListTile(
-              dense: true,
-              title: Text(e.key),
-              trailing: Text(e.value is Map || e.value is List ? jsonEncode(e.value) : '${e.value}', overflow: TextOverflow.ellipsis),
-            ),
+              key: ValueKey('absence-${a['id']}'),
+              title: Text('${a['kind'] == 'late' ? (en ? 'Late' : 'Retard') : 'Absence'} — ${'${a['on_date']}'.substring(0, 10)}'),
+              subtitle: Text('${status[a['status']] ?? a['status']}${a['reason'] != null ? ' (« ${a['reason']} »)' : ''}'),
+              trailing: widget.canJustify && (a['status'] == 'unjustified' || a['status'] == 'rejected')
+                  ? TextButton(onPressed: () => _justify(a['id'] as String, en), child: Text(en ? 'Justify' : 'Justifier'))
+                  : null),
         ]);
       },
     );
