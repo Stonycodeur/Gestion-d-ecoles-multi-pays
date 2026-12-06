@@ -144,15 +144,15 @@ test('a parent writes to the teacher, the teacher answers, the parent reads the 
   await loginAs(teacher, 'ga_lycee', 'teacher');
   await teacher.goto('/messages');
   await teacher.getByRole('button', { name: new RegExp(`^${subject}`) }).click();
-  await expect(teacher.getByRole('region', { name: 'conversation' })).toContainText('rattraper le devoir');
+  await expect(teacher.getByRole('region', { name: 'conversation', exact: true })).toContainText('rattraper le devoir');
   await teacher.getByLabel('réponse').fill('Oui, jusqu’à vendredi.');
   await teacher.getByRole('button', { name: 'Répondre' }).click();
-  await expect(teacher.getByRole('region', { name: 'conversation' })).toContainText('jusqu’à vendredi');
+  await expect(teacher.getByRole('region', { name: 'conversation', exact: true })).toContainText('jusqu’à vendredi');
   await ctx.close();
 
   await page.reload();
   await page.getByRole('button', { name: new RegExp(`^${subject}`) }).click();
-  await expect(page.getByRole('region', { name: 'conversation' })).toContainText('jusqu’à vendredi');
+  await expect(page.getByRole('region', { name: 'conversation', exact: true })).toContainText('jusqu’à vendredi');
 });
 
 test('a teacher publishes a lesson with homework; a student reads it and cannot publish', async ({ page, browser }) => {
