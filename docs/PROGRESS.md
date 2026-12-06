@@ -377,3 +377,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - `GET /settings/onboarding` (droit `school:configure`) : liste de 10 étapes calculée sur les données réelles (identité, barème, année, matières, classes, salles, personnel, élèves, emploi du temps publié, site public ; barème et site facultatifs). Affichée sur l'accueil web et mobile des administrateurs tant que les étapes obligatoires ne sont pas faites.
 - Guide : `docs/GUIDE_MISE_EN_SERVICE_ECOLE.md` (FR/EN). Test e2e API (droits, isolation entre écoles, calcul).
 - Test navigateur (phase 43) : une école neuve est créée, l'administrateur voit la carte, l'étape « Identité » passe à « fait » après l'enregistrement de l'identité visuelle.
+
+## Phase 44 — Parcours réels dans le navigateur
+- `e2e/journeys.spec.ts` : la direction pointe une absence dans l'interface et le résumé d'assiduité l'incrémente ; l'élève ne peut pas pointer (bouton inactif). Les autres parcours inter-rôles (notes, justification, messagerie, notifications) restent couverts au niveau API (`pedagogy`, `comms`).
+- Reste : parcours navigateur pour notes, justification parent, messagerie et paiement ; appareils réels et comptes de paiement réels.
