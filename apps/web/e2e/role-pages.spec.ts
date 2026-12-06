@@ -40,6 +40,10 @@ for (const [school, roles] of SCHOOLS) {
       page.on('pageerror', (e) => problems.push(`${where}: uncaught ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error' && !IGNORED.test(m.text())) problems.push(`${where}: console ${m.text().slice(0, 200)}`); });
 
+      page.on('response', async (r) => {
+        if (r.status() === 400) problems.push(`${where}: 400 ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')} ${(await r.text().catch(() => '')).slice(0, 160)}`);
+      });
+
       await login(page, school, role);
       const links = await menuLinks(page);
       expect(links.length, `${school}/${role} sees no menu entry`).toBeGreaterThan(0);
