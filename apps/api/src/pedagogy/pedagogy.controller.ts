@@ -106,6 +106,10 @@ export class PedagogyController {
     await this.authStudent(r, await this.svc.studentOfAbsence(slug, id), 'absences:justify');
     return this.svc.justify(slug, id, need(r).p.id, b);
   }
+  @Get('students/:id/absences')
+  async absences(@Req() r: CoreRequest, @Param('id') id: string) { return this.svc.listAbsences(await this.authStudent(r, id, 'absences:read'), id); }
+  @Get('justifications') @RequirePermission('absences:validate')
+  pending(@Req() r: CoreRequest) { return this.svc.pendingJustifications(need(r).slug); }
   @Post('justifications/:id/decide') @RequirePermission('absences:validate')
   decide(@Req() r: CoreRequest, @Param('id') id: string, @Body() b: { decision: string }) { const { slug, p } = need(r); return this.svc.decideJustification(slug, id, p.id, b?.decision); }
   @Get('students/:id/attendance')

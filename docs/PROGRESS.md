@@ -381,3 +381,11 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 44 — Parcours réels dans le navigateur
 - `e2e/journeys.spec.ts` : la direction pointe une absence dans l'interface et le résumé d'assiduité l'incrémente ; l'élève ne peut pas pointer (bouton inactif). Les autres parcours inter-rôles (notes, justification, messagerie, notifications) restent couverts au niveau API (`pedagogy`, `comms`).
 - Reste : parcours navigateur pour notes, justification parent, messagerie et paiement ; appareils réels et comptes de paiement réels.
+
+## Phase 45 — Parcours famille : absences et justificatifs
+- Lacune comblée : l'API savait justifier et valider une absence mais aucun écran ne le permettait, et la page web Absences ne servait qu'au personnel. Nouveaux : `GET /students/:id/absences`, `GET /justifications` (direction), refus d'une seconde justification tant qu'une décision est en attente.
+- Web : page Absences adaptée au rôle (pointage + justificatifs à traiter pour le personnel ; assiduité, liste, justification pour élève/parent). Mobile : l'assiduité affiche le résumé, chaque absence et son statut, et permet au parent de justifier (connexion requise). Validation par la direction : web seulement.
+- Bug corrigé : `/me/students` renvoyait les camarades de classe d'un élève ; seule la liste des classes d'un enseignant reste élargie.
+- Connexion de démonstration : l'élève, le parent et l'enseignant démo se connectent avec le compte réellement rattaché dans les données de départ (jusque-là, aucun enfant ni élève n'était rattaché, donc les tests de pages familles ne voyaient rien).
+- Tests : API (liste, droits, double justification, `/me/students`), navigateur (parent justifie, direction accepte, parent voit le résultat ; élève voit son dossier).
+- Reste : mêmes vues famille pour Notes/Bulletins sur le web (la page Notes ne sert encore qu'au personnel), validation mobile, paiement.

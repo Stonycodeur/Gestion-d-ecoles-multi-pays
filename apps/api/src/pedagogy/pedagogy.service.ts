@@ -328,8 +328,22 @@ export class PedagogyService {
     if (!r.length) throw new NotFoundException('absence not found');
     return r[0].student_id;
   }
+  /** Absences and lateness of one student, newest first, each with its latest justification (what a family needs to see and answer). */
+  listAbsences(slug: string, studentId: string) {
+    return this.tx(slug, (q) => q(`SELECT a.id, a.on_date, a.period_index, a.kind, a.minutes_late, a.status, j.reason, j.decision
+      FROM absences a LEFT JOIN LATERAL (SELECT reason, decision FROM justifications WHERE absence_id = a.id ORDER BY id DESC LIMIT 1) j ON TRUE
+      WHERE a.student_id = $1 ORDER BY a.on_date DESC, a.period_index NULLS LAST LIMIT 200`, [uuid(studentId, 'student_id')]));
+  }
+  /** Justifications waiting for the direction's decision. */
+  pendingJustifications(slug: string) {
+    return this.tx(slug, (q) => q(`SELECT j.id, j.reason, a.on_date, a.kind, s.first_name, s.last_name, s.id AS student_id
+      FROM justifications j JOIN absences a ON a.id = j.absence_id JOIN students s ON s.id = a.student_id
+      WHERE j.decision = 'pending' ORDER BY a.on_date DESC LIMIT 200`));
+  }
   justify(slug: string, absenceId: string, actor: string, b: any) {
     return this.tx(slug, async (q) => {
+      const st = (await q('SELECT status FROM absences WHERE id = $1', [uuid(absenceId, 'id')]))[0]?.status;
+      if (st === 'pending' || st === 'justified') throw new ConflictException('this absence is already justified or awaiting a decision');
       const j = (await q('INSERT INTO justifications(absence_id, reason, document_key, submitted_by) VALUES ($1,$2,$3,$4) RETURNING *', [uuid(absenceId, 'id'), str(b.reason, 'reason', 1000), optStr(b.document_key, 'document_key', 200), actor]))[0];
       await q("UPDATE absences SET status = 'pending' WHERE id = $1", [absenceId]);
       return j;

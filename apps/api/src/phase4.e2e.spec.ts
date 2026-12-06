@@ -60,6 +60,8 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   it('me/students: own record, children, taught classes', async () => {
     expect((await call('get', '/me/students', studentT).expect(200)).body.map((x: any) => x.id)).toEqual([ids.s1]);
     expect((await call('get', '/me/students', guardianT).expect(200)).body.map((x: any) => x.id)).toEqual([ids.s1]);
+    const withClass = await tok('student', 'e2e_g', 9, { student_id: ids.s1, class_ids: [ids.cls] });      // a real student token also carries the class
+    expect((await call('get', '/me/students', withClass).expect(200)).body.map((x: any) => x.id)).toEqual([ids.s1]);   // never the classmates
     expect((await call('get', '/me/students', teacherT).expect(200)).body.length).toBe(2);
   });
 

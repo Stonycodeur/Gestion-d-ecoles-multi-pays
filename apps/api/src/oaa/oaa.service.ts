@@ -112,7 +112,7 @@ export class OaaService {
     const ids = new Set<string>();
     if (p.studentId) ids.add(p.studentId);
     for (const c of p.childIds ?? []) ids.add(c);
-    const classes = p.classIds ?? [];
+    const classes = p.roles.includes('teacher') ? (p.classIds ?? []) : [];   // only teachers see whole classes: a student's classmates are not 'their' students
     const wide = p.isRoot || p.roles.some((r) => ['tenant_super_admin', 'admin', 'head', 'education_assistant'].includes(r));   // school-wide staff pick any student
     if (wide) return this.tx(slug, async (q) => q('SELECT id, first_name, last_name, class_id FROM students ORDER BY last_name, first_name LIMIT 500'));
     return this.tx(slug, async (q) => q(

@@ -107,7 +107,7 @@ const stableUuid = (name: string): string => {
 
 export const login = async (school: string, role: string): Promise<Session> => {
   const r = await fetch(`${API_BASE}/auth/sandbox/token`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-tenant': school },
-    body: JSON.stringify({ sub: stableUuid(`web-${school}-${role}`), role, tenant: school }) });
+    body: JSON.stringify({ sub: stableUuid(`web-${school}-${role}`), role, tenant: school, demo: true }) });
   if (!r.ok) throw new Error(`login failed (${r.status})`);
   return { school, token: (await r.json()).access_token as string };
 };
