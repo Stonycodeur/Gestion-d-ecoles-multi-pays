@@ -235,7 +235,7 @@ export class SchoolConfigService {
   /** What the signed-in person may do, so web and mobile show only the relevant entry screens. */
   abilities(p: Principal, tenant: string) {
     const ctx = { tenantId: tenant, classId: p.classIds?.[0], studentId: p.studentId ?? p.childIds?.[0] };
-    const ok = (perm: string) => can(p, perm, perm === 'schedule:write' || perm === 'grades:write' || perm === 'absences:write' ? { tenantId: tenant, classId: p.classIds?.[0] } : ctx).allowed;
-    return { roles: p.roles, grades_write: ok('grades:write'), absences_write: ok('absences:write'), absences_justify: ok('absences:justify'), schedule_write: ok('schedule:write'), grading_configure: ok('grading:configure'), contracts_write: ok('contracts:write') };
+    const ok = (perm: string) => can(p, perm, perm === 'schedule:write' || perm === 'grades:write' || perm === 'absences:write' || perm === 'lessons:write' ? { tenantId: tenant, classId: p.classIds?.[0] } : ctx).allowed;
+    return { roles: p.roles, grades_write: ok('grades:write'), absences_write: ok('absences:write'), lessons_write: ok('lessons:write'), absences_justify: ok('absences:justify'), schedule_write: ok('schedule:write'), grading_configure: ok('grading:configure'), contracts_write: ok('contracts:write') };
   }
 }

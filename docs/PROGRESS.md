@@ -400,3 +400,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Bug réel corrigé : la page web Paiements envoyait deux en-têtes `Idempotency-Key` (le sien et celui du client API), l'API rejetait donc chaque paiement (« invalid Idempotency-Key ») : **le paiement par le web ne fonctionnait pas du tout** avant ce correctif. Le mobile n'était pas concerné.
 - CI : l'API du test navigateur reçoit `PAYMENT_WEBHOOK_SECRET` (déjà présent en production sur Render).
 - Reste : paiement réel auprès d'un opérateur (identifiants requis), validation des justificatifs sur mobile, appareils réels.
+
+## Phase 48 — Parcours navigateur : messagerie et cahier de textes
+- Fait : parcours e2e « un parent écrit à l'enseignant, l'enseignant répond, le parent lit la réponse » ; parcours « l'enseignant publie une séance avec devoir, l'élève la lit et ne peut pas publier ».
+- Corrigé : le formulaire « Nouvelle séance » n'apparaît plus que pour les rôles ayant `lessons:write` (nouvelle capacité `lessons_write` dans `/me/abilities`) ; le directeur garde le visa mais ne saisit pas.
+- CI : `MESSAGE_KEY` ajouté au démarrage de l'API pour web-e2e et mobile-e2e.
+- Reste : validation des justificatifs sur mobile, écrans élève (jeux, OAA) en parcours, essais sur appareils réels et avec identifiants fournisseurs.

@@ -125,3 +125,52 @@ test('a parent pays a child’s invoice with mobile money and gets the receipt',
   await expect(page.getByRole('status')).toContainText('Confirmé');
   await expect(page.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Reçu' })).toBeVisible();
 });
+
+const subOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub as string;
+
+test('a parent writes to the teacher, the teacher answers, the parent reads the answer', async ({ page, browser }) => {
+  const teacherId = subOf(await tokenFor(page, 'teacher', 'ga_lycee', true));
+  const subject = `Question ${Date.now()}`;
+
+  await loginAs(page, 'ga_lycee', 'guardian');
+  await page.goto('/messages');
+  await page.getByLabel('destinataire').selectOption(teacherId);
+  await page.getByLabel('objet').fill(subject);
+  await page.getByLabel('message').fill('Bonjour, mon enfant peut-il rattraper le devoir ?');
+  await page.getByRole('button', { name: 'Créer' }).click();
+  await expect(page.getByRole('status')).toHaveText('Envoyé');
+
+  const ctx = await browser.newContext(); const teacher = await ctx.newPage();
+  await loginAs(teacher, 'ga_lycee', 'teacher');
+  await teacher.goto('/messages');
+  await teacher.getByRole('button', { name: new RegExp(`^${subject}`) }).click();
+  await expect(teacher.getByRole('region', { name: 'conversation', exact: true })).toContainText('rattraper le devoir');
+  await teacher.getByLabel('réponse').fill('Oui, jusqu’à vendredi.');
+  await teacher.getByRole('button', { name: 'Répondre' }).click();
+  await expect(teacher.getByRole('region', { name: 'conversation', exact: true })).toContainText('jusqu’à vendredi');
+  await ctx.close();
+
+  await page.reload();
+  await page.getByRole('button', { name: new RegExp(`^${subject}`) }).click();
+  await expect(page.getByRole('region', { name: 'conversation', exact: true })).toContainText('jusqu’à vendredi');
+});
+
+test('a teacher publishes a lesson with homework; a student reads it and cannot publish', async ({ page, browser }) => {
+  const title = `Séance ${Date.now()}`;
+  await loginAs(page, 'ga_lycee', 'teacher');
+  await page.goto('/lessons');
+  await page.getByLabel('classe').selectOption({ index: 1 });
+  await page.getByLabel('matière').selectOption({ index: 1 });
+  await page.getByLabel('titre').fill(title);
+  await page.getByLabel('devoir').fill('Exercices 1 à 5');
+  await page.getByRole('button', { name: 'Publier' }).click();
+  await expect(page.getByRole('status')).toHaveText('Enregistré');
+  await expect(page.getByRole('listitem').filter({ hasText: title })).toContainText('Exercices 1 à 5');
+
+  const ctx = await browser.newContext(); const student = await ctx.newPage();
+  await loginAs(student, 'ga_lycee', 'student');
+  await student.goto('/lessons');
+  await expect(student.getByRole('button', { name: 'Publier' })).toHaveCount(0);
+  await expect(student.getByRole('heading', { level: 1 })).toBeVisible();
+  await ctx.close();
+});
