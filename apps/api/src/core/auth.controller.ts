@@ -16,7 +16,7 @@ export class AuthController {
 
   /** Sandbox only (AUTH_MODE=sandbox, non-production). Real deployments use Keycloak OIDC + PKCE. */
   @Public() @Post('auth/sandbox/token')
-  async token(@Body() b: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string; session_id?: string }) {
+  async token(@Body() b: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string; session_id?: string; demo?: boolean }) {
     return { access_token: await this.auth.issueSandbox(b), token_type: 'Bearer', expires_in: 900 };
   }
 

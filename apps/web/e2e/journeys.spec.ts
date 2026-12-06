@@ -28,9 +28,50 @@ test('the head records an absence and the attendance summary counts it', async (
   await expect.poll(count).toBe(before + 1);
 });
 
-test('a student cannot record absences: the action is refused with a clear message', async ({ page }) => {
+test('a student sees their own record and has no roll-call form', async ({ page }) => {
   await loginAs(page, 'ga_lycee', 'student');
   await page.goto('/absences');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pointer' })).toBeDisabled();   // nothing to pick for a student: no class list to choose from
+  await expect(page.getByRole('heading', { level: 2, name: 'Assiduité' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pointer' })).toHaveCount(0);
+  await expect(page.getByText(/Absences \d+ \(non justifiées/)).toBeVisible();
+});
+
+const API = 'http://localhost:3000';
+const tokenFor = async (page: Page, role: string, school = 'ga_lycee', demo = false) =>
+  (await (await page.request.post(`${API}/auth/sandbox/token`, { headers: { 'x-tenant': school }, data: { sub: '00000000-0000-4000-8000-0000000000c1', role, tenant: school, demo } })).json()).access_token as string;
+
+test('a parent justifies a child’s absence and the head accepts it', async ({ page, browser }) => {
+  // the head records an absence for the child of the demo parent (a distinct past date for every run)
+  const guardianToken = await tokenFor(page, 'guardian', 'ga_lycee', true);
+  const kids = await (await page.request.get(`${API}/me/students`, { headers: { authorization: `Bearer ${guardianToken}`, 'x-tenant': 'ga_lycee' } })).json();
+  expect(kids.length).toBeGreaterThan(0);
+  const child = kids[0];
+  const day = new Date(Date.UTC(2015, 0, 1) + (Date.now() % 4000) * 86400000).toISOString().slice(0, 10);
+  const headToken = await tokenFor(page, 'head');
+  const made = await page.request.post(`${API}/absences`, { headers: { authorization: `Bearer ${headToken}`, 'x-tenant': 'ga_lycee' }, data: { student_id: child.id, on_date: day, kind: 'absence', period_index: 0 } });
+  expect(made.status()).toBe(201);
+
+  // the parent sees it as unjustified and sends a reason
+  await loginAs(page, 'ga_lycee', 'guardian');
+  await page.goto('/absences');
+  const line = page.getByRole('listitem').filter({ hasText: day });
+  await expect(line).toContainText('Non justifiée');
+  await line.getByRole('button', { name: 'Justifier' }).click();
+  await line.getByLabel('motif').fill('Rendez-vous médical');
+  await line.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByRole('status')).toHaveText('Justificatif envoyé');
+  await expect(page.getByRole('listitem').filter({ hasText: day })).toContainText('Justificatif en attente');
+
+  // the head decides in the interface
+  const ctx = await browser.newContext(); const head = await ctx.newPage();
+  await loginAs(head, 'ga_lycee', 'head');
+  await head.goto('/absences');
+  const pending = head.getByRole('region', { name: 'Justificatifs à traiter' }).getByRole('listitem').filter({ hasText: 'Rendez-vous médical' });
+  await pending.getByRole('button', { name: /^Accepter/ }).click();
+  await expect(head.getByRole('status').filter({ hasText: 'Justificatif accepté' })).toBeVisible();
+  await ctx.close();
+
+  // and the parent sees the outcome
+  await page.reload();
+  await expect(page.getByRole('listitem').filter({ hasText: day })).toContainText('Justifiée');
 });

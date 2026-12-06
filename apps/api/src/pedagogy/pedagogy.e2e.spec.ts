@@ -117,8 +117,16 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/absences', studentT).send({ student_id: ids.s1, on_date: '2026-11-04', kind: 'absence' }).expect(403);
     await call('post', `/absences/${ab.id}/justify`, otherGuardianT).send({ reason: 'x' }).expect(403);
     const j = (await call('post', `/absences/${ab.id}/justify`, guardianT).send({ reason: 'Maladie' }).expect(201)).body;
+    await call('post', `/absences/${ab.id}/justify`, guardianT).send({ reason: 'encore' }).expect(409);       // already awaiting a decision
+    const mine = (await call('get', `/students/${ids.s1}/absences`, guardianT).expect(200)).body;
+    expect(mine).toHaveLength(1); expect(mine[0]).toMatchObject({ id: ab.id, status: 'pending', reason: 'Maladie', decision: 'pending' });
+    await call('get', `/students/${ids.s1}/absences`, otherGuardianT).expect(403);
+    await call('get', '/justifications', guardianT).expect(403);
+    expect((await call('get', '/justifications', headT).expect(200)).body.map((x: any) => x.id)).toContain(j.id);
     await call('post', `/justifications/${j.id}/decide`, guardianT).send({ decision: 'accepted' }).expect(403);
     await call('post', `/justifications/${j.id}/decide`, headT).send({ decision: 'accepted' }).expect(201);
+    expect((await call('get', `/students/${ids.s1}/absences`, guardianT).expect(200)).body[0]).toMatchObject({ status: 'justified', decision: 'accepted' });
+    expect((await call('get', '/justifications', headT).expect(200)).body).toEqual([]);
     const att = (await call('get', `/students/${ids.s1}/attendance`, guardianT).expect(200)).body;
     expect(att.stats).toMatchObject({ absences: 1, justified: 1, unjustified: 0 }); expect(att.alert).toBe('ok');
     await call('get', `/students/${ids.s1}/attendance`, otherGuardianT).expect(403);

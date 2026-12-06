@@ -1,3 +1,4 @@
+import { sharedPool } from './shared-pool';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { SignJWT, jwtVerify, createRemoteJWKSet, type JWTPayload } from 'jose';
 import type { Principal, RoleCode } from '@ecolemanager/shared';
@@ -17,10 +18,24 @@ export class AuthService {
   }
 
   /** Dev/test only. Never mints a root token. Disabled in production. */
-  async issueSandbox(input: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string; session_id?: string }): Promise<string> {
+  /** Demo sign-in: the first directory entry of that role in the school (same id and links as the seeded account), so a demo teacher, student or parent has real data to see. */
+  private async demoIdentity(tenant: string, role: string): Promise<{ sub: string; class_ids?: string[]; child_ids?: string[]; student_id?: string } | null> {
+    if (!/^[a-z0-9_]{2,40}$/.test(tenant) || !['teacher', 'student', 'guardian'].includes(role)) return null;
+    const pool = sharedPool(); if (!pool) return null;
+    const c = await pool.connect();
+    try {
+      await c.query('BEGIN'); await c.query("SELECT set_config('app.root_bypass', 'on', true)");
+      const r = (await c.query(`SELECT user_id, class_ids, child_ids, student_id FROM "tenant_${tenant}".directory WHERE role = $1 ORDER BY display_name, user_id LIMIT 1`, [role])).rows[0];
+      await c.query('COMMIT');
+      return r ? { sub: r.user_id, class_ids: r.class_ids ?? undefined, child_ids: r.child_ids ?? undefined, student_id: r.student_id ?? undefined } : null;
+    } catch { await c.query('ROLLBACK').catch(() => undefined); return null; } finally { c.release(); }
+  }
+
+  async issueSandbox(input: { sub: string; role: RoleCode; tenant: string; class_ids?: string[]; child_ids?: string[]; student_id?: string; session_id?: string; demo?: boolean }): Promise<string> {
     if (this.mode !== 'sandbox' || process.env.NODE_ENV === 'production') throw new UnauthorizedException('sandbox auth disabled');
     if (input.role === 'root_super_admin') throw new UnauthorizedException('root cannot be issued by sandbox');
     if (!ROLES.includes(input.role)) throw new UnauthorizedException('unknown role');
+    if (input.demo === true && !input.class_ids && !input.child_ids && !input.student_id) input = { ...input, ...((await this.demoIdentity(input.tenant, input.role)) ?? {}) };
     return new SignJWT({ roles: [input.role], tenant: input.tenant, class_ids: input.class_ids, child_ids: input.child_ids, student_id: input.student_id, session_id: input.session_id })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(input.sub).setIssuedAt().setExpirationTime('15m').sign(this.sandboxKey());
   }
