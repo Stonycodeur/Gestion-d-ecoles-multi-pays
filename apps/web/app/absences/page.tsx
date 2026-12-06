@@ -72,6 +72,7 @@ function Family({ canJustify }: { canJustify: boolean }) {
   const load = useCallback(async (id: string) => {
     const [a, l] = await Promise.all([api(`/students/${id}/attendance`), api(`/students/${id}/absences`)]);
     setStats(a.ok ? a.data : null); setRows(l.ok ? l.data : []);
+    setMsg(a.ok && l.ok ? '' : `Impossible de charger l’assiduité : ${a.ok ? l.error : a.error}`);
   }, []);
   useEffect(() => { if (sid) void load(sid); }, [sid, load]);
   const send = async (id: string) => {
