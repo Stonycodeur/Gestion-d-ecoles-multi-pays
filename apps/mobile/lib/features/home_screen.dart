@@ -6,6 +6,7 @@ import 'school_users_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api_client.dart';
+import '../core/home_layout.dart';
 import '../core/navigation.dart';
 import '../core/session.dart';
 import '../l10n/app_localizations.dart';
@@ -100,9 +101,11 @@ class HomeScreen extends ConsumerWidget {
     ref.watch(pushRegistrationProvider);
     final nav = ref.watch(navigationProvider);
     final viewAs = ref.watch(viewAsProvider);
+    final layout = ref.watch(homeLayoutProvider);
     void open(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
     return Scaffold(
       appBar: AppBar(title: Text(nav.valueOrNull?.schoolName.isNotEmpty == true ? nav.value!.schoolName : t.appTitle), actions: [
+        IconButton(icon: const Icon(Icons.tune), tooltip: fr ? 'Personnaliser l’accueil' : 'Customize home', onPressed: nav.valueOrNull == null ? null : () => _customize(context, ref, nav.value!, lang)),
         IconButton(icon: const Icon(Icons.notifications_outlined), tooltip: 'Notifications', onPressed: () => open(const NotificationsScreen())),
         IconButton(icon: const Icon(Icons.settings), tooltip: fr ? 'Paramètres' : 'Settings', onPressed: () => open(const AccountScreen())),
         IconButton(icon: const Icon(Icons.logout), tooltip: t.signOut, onPressed: () => ref.read(sessionProvider.notifier).signOut()),
@@ -129,11 +132,16 @@ class HomeScreen extends ConsumerWidget {
             onRefresh: () async => ref.refresh(navigationProvider.future),
             child: ListView(children: [
               ListTile(title: Text(n.typeLabel(lang), style: Theme.of(context).textTheme.labelLarge), dense: true),
-              for (final g in n.groups) ...[
+              if (layout.favoriteItems(n.groups).any((i) => screenFor(i.href, n) != null)) ...[
+                Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(fr ? 'Mes favoris' : 'My favourites', style: Theme.of(context).textTheme.titleSmall)),
+                for (final i in layout.favoriteItems(n.groups))
+                  if (screenFor(i.href, n) case final w?) _tile(context, ref, layout, i, w, lang, open),
+              ],
+              for (final g in layout.visibleGroups(n.groups)) ...[
                 if (g.items.any((i) => screenFor(i.href, n) != null))
                   Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(g.title(lang), style: Theme.of(context).textTheme.titleSmall)),
                 for (final i in g.items)
-                  if (screenFor(i.href, n) case final w?) ListTile(leading: Icon(iconFor(i.icon)), title: Text(i.label(lang)), onTap: () => open(w)),
+                  if (screenFor(i.href, n) case final w?) _tile(context, ref, layout, i, w, lang, open),
               ],
               if (webOnly > 0) Padding(padding: const EdgeInsets.all(16), child: Text(fr ? '$webOnly page(s) de gestion sont disponibles sur le site web.' : '$webOnly management page(s) are available on the website.', style: Theme.of(context).textTheme.bodySmall)),
             ]),
@@ -142,4 +150,36 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Widget _tile(BuildContext context, WidgetRef ref, HomeLayout layout, NavItem i, Widget w, String lang, void Function(Widget) open) {
+  final fr = lang == 'fr'; final fav = layout.isFavorite(i.href);
+  return ListTile(
+    leading: Icon(iconFor(i.icon)), title: Text(i.label(lang)), onTap: () => open(w),
+    trailing: IconButton(
+      key: ValueKey('fav-${i.href}'), icon: Icon(fav ? Icons.star : Icons.star_border),
+      tooltip: fav ? (fr ? 'Retirer des favoris' : 'Remove from favourites') : (fr ? 'Ajouter aux favoris' : 'Add to favourites'),
+      onPressed: () => ref.read(homeLayoutProvider.notifier).update(layout.toggleFavorite(i.href))),
+  );
+}
+
+/// Choose which groups of the home menu are shown and in which order (saved on the account).
+void _customize(BuildContext context, WidgetRef ref, SchoolNav n, String lang) {
+  final fr = lang == 'fr';
+  showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => Consumer(builder: (ctx, ref, _) {
+    final layout = ref.watch(homeLayoutProvider); final notifier = ref.read(homeLayoutProvider.notifier);
+    final keys = layout.ordered(n.groups); final byKey = {for (final g in n.groups) g.key: g};
+    return SafeArea(child: ListView(shrinkWrap: true, children: [
+      Padding(padding: const EdgeInsets.all(16), child: Text(fr ? 'Personnaliser l’accueil' : 'Customize home', style: Theme.of(ctx).textTheme.titleMedium)),
+      for (var idx = 0; idx < keys.length; idx++)
+        SwitchListTile(
+          key: ValueKey('group-${keys[idx]}'), value: !layout.hidden.contains(keys[idx]), title: Text(byKey[keys[idx]]!.title(lang)),
+          secondary: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(icon: const Icon(Icons.arrow_upward), tooltip: fr ? 'Monter' : 'Move up', onPressed: idx == 0 ? null : () => notifier.update(layout.move(n.groups, keys[idx], -1))),
+            IconButton(icon: const Icon(Icons.arrow_downward), tooltip: fr ? 'Descendre' : 'Move down', onPressed: idx == keys.length - 1 ? null : () => notifier.update(layout.move(n.groups, keys[idx], 1))),
+          ]),
+          onChanged: (_) => notifier.update(layout.toggleHidden(keys[idx]))),
+      Padding(padding: const EdgeInsets.all(16), child: OutlinedButton(onPressed: () => notifier.update(const HomeLayout()), child: Text(fr ? 'Rétablir l’accueil par défaut' : 'Reset home to default'))),
+    ]));
+  }));
 }

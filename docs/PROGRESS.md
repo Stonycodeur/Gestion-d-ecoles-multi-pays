@@ -367,3 +367,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Défauts trouvés et corrigés : identifiant sandbox non-UUID côté web (400 sur les notifications), emploi du temps / quiz / classements en 400 pour un compte sans élève ou classe rattachés (résultat vide désormais), clé GPS absente de la CI.
 - Test mobile `test/menu_coverage_test.dart` : chaque page du menu partagé est un écran natif routé ou une page de gestion web déclarée.
 - Reste : personnalisation du tableau de bord par utilisateur (ordre, masquage, favoris), guide de mise en service d'une nouvelle école.
+
+## Phase 41 — Accueil personnalisable
+- Chaque personne choisit sur son accueil (web et mobile) ses pages favorites (12 max), les blocs affichés ou masqués et leur ordre ; enregistré dans le profil (`favorites`, `home_hidden`, `home_order`, validés par l'API, fusionnés avec les réglages d'affichage) et donc retrouvé sur un autre appareil.
+- Tests : logique pure (web, partagée via test de parité, et Dart), e2e API (validation, fusion), e2e web (persistance après rechargement).
+- Limite : sur mobile hors connexion, le choix n'est gardé que pour la session.
