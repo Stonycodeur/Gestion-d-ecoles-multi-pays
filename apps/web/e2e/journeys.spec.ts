@@ -116,7 +116,7 @@ test('a parent pays a child’s invoice with mobile money and gets the receipt',
   await loginAs(page, 'ga_lycee', 'guardian');
   await page.goto('/payments');
   const invoice = page.getByRole('listitem').filter({ hasText: label });
-  await expect(invoice).toContainText('XAF');
+  await expect(invoice).toContainText(/50.000.FCFA/);
   await page.getByLabel('Téléphone').fill('077000000');
   await invoice.getByRole('button', { name: 'Payer le solde' }).click();
   await expect(page.getByRole('status')).not.toHaveText('');
