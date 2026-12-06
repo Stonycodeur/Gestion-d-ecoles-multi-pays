@@ -187,7 +187,7 @@ export class SchoolConfigService {
       } else if (q0.mine) {
         teacherId = (await q('SELECT id FROM teachers WHERE user_id = $1', [p.id]))[0]?.id;
         if (!teacherId) return { schedule: null, slots: [], substitutions: [] };
-      } else if (!staff) throw new BadRequestException('student_id required');
+      } else if (!staff) return { schedule: null, slots: [], substitutions: [] };   // an account not linked to a student yet: nothing to show
       const sch = (await q(`SELECT id, status, school_year FROM schedules WHERE ${staff ? "status IN ('published','validated','draft')" : "status = 'published'"}
         ORDER BY (status = 'published') DESC, created_at DESC LIMIT 1`))[0];
       if (!sch) return { schedule: null, slots: [], substitutions: [] };
