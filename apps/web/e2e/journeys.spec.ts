@@ -33,7 +33,8 @@ test('a student sees their own record and has no roll-call form', async ({ page 
   await page.goto('/absences');
   await expect(page.getByRole('heading', { level: 2, name: 'Assiduité' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pointer' })).toHaveCount(0);
-  await expect(page.getByRole('status')).toHaveCount(0);                       // no load error
+  await expect(page.getByText(/Absences \d+ \(non justifiées|Impossible de charger/).first()).toBeVisible();
+  expect(await page.getByRole('status').allInnerTexts(), 'no load error').toEqual([]);
   await expect(page.getByText(/Absences \d+ \(non justifiées/)).toBeVisible();
 });
 
