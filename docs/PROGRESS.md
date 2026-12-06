@@ -376,4 +376,4 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 42 — Mise en service d'une nouvelle école
 - `GET /settings/onboarding` (droit `school:configure`) : liste de 10 étapes calculée sur les données réelles (identité, barème, année, matières, classes, salles, personnel, élèves, emploi du temps publié, site public ; barème et site facultatifs). Affichée sur l'accueil web et mobile des administrateurs tant que les étapes obligatoires ne sont pas faites.
 - Guide : `docs/GUIDE_MISE_EN_SERVICE_ECOLE.md` (FR/EN). Test e2e API (droits, isolation entre écoles, calcul).
-- Limite : pas de test navigateur de la carte (le lycée de démonstration est déjà complet, la carte n'y apparaît donc pas).
+- Test navigateur (phase 43) : une école neuve est créée, l'administrateur voit la carte, l'étape « Identité » passe à « fait » après l'enregistrement de l'identité visuelle.
