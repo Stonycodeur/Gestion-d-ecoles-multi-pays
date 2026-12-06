@@ -389,3 +389,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Connexion de démonstration : l'élève, le parent et l'enseignant démo se connectent avec le compte réellement rattaché dans les données de départ (jusque-là, aucun enfant ni élève n'était rattaché, donc les tests de pages familles ne voyaient rien).
 - Tests : API (liste, droits, double justification, `/me/students`), navigateur (parent justifie, direction accepte, parent voit le résultat ; élève voit son dossier).
 - Reste : mêmes vues famille pour Notes/Bulletins sur le web (la page Notes ne sert encore qu'au personnel), validation mobile, paiement.
+
+## Phase 46 — Notes : vue famille sur le web
+- La page Notes s'adapte au rôle : personnel (créer une évaluation, saisir) ; élève/parent (bulletin de chaque enfant par période, dans l'échelle de l'école, PDF).
+- Tests navigateur : parent et élève lisent le bulletin (moyenne générale en /20 pour le lycée gabonais) sans voir la saisie ; la direction crée une évaluation et enregistre une note.
+- Reste : parcours paiement dans l'interface, validation des justificatifs sur mobile, appareils réels.

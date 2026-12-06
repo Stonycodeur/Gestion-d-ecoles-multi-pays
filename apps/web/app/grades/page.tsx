@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
-import { api } from '../../lib/api';
+import { api, openPdf } from '../../lib/api';
 
-export default function GradesPage() {
+function StaffGrades() {
   const [classes, setClasses] = useState<any[]>([]); const [subjects, setSubjects] = useState<any[]>([]); const [students, setStudents] = useState<any[]>([]);
   const [cls, setCls] = useState(''); const [subject, setSubject] = useState(''); const [period, setPeriod] = useState('T1'); const [title, setTitle] = useState('DS 1');
   const [evalId, setEvalId] = useState(''); const [scale, setScale] = useState<any>(null); const [values, setValues] = useState<Record<string, string>>({});
@@ -47,4 +47,40 @@ export default function GradesPage() {
         <p>Moyenne générale : <strong>{report.general?.text ?? '—'}</strong>{report.rank ? ` — rang ${report.rank}/${report.classSize}` : ''}</p></section>}
     </Shell>
   );
+}
+
+/** Students and parents: the report card of each child (or of the student), in the active grading scale, with the PDF. */
+function FamilyGrades() {
+  const [kids, setKids] = useState<any[] | null>(null); const [sid, setSid] = useState(''); const [period, setPeriod] = useState('T1');
+  const [report, setReport] = useState<any>(null); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  useEffect(() => { void api<any>('/me/students').then((r) => { const k = r.ok ? r.data : []; setKids(k); if (k[0]) setSid(k[0].id); }); }, []);
+  useEffect(() => {
+    if (!sid || !period.trim()) return; setBusy(true); setMsg('');
+    void api(`/students/${sid}/report?period=${encodeURIComponent(period.trim())}`).then((r) => { setReport(r.ok ? r.data : null); if (!r.ok) setMsg(`Bulletin indisponible : ${r.error}`); setBusy(false); });
+  }, [sid, period]);
+  return (
+    <Shell>
+      <h1>Notes</h1>
+      {kids === null ? <p>Chargement…</p> : kids.length === 0 ? <p>Aucun élève n’est rattaché à ce compte.</p> : (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {kids.length > 1 && <select aria-label="élève" value={sid} onChange={(e) => setSid(e.target.value)}>{kids.map((s) => <option key={s.id} value={s.id}>{s.last_name} {s.first_name}</option>)}</select>}
+            <label>Période <input aria-label="période" value={period} onChange={(e) => setPeriod(e.target.value)} size={4} /></label>
+            <button type="button" className="btn-sec" disabled={!sid || busy} onClick={async () => { if (!(await openPdf(`/students/${sid}/report.pdf?period=${encodeURIComponent(period.trim())}`))) setMsg('Le PDF n’a pas pu être ouvert'); }}>Bulletin PDF</button>
+          </div>
+          {msg && <p role="status">{msg}</p>}
+          {report && (
+            <section aria-label="bulletin"><h2>{report.student.first_name} {report.student.last_name} — {report.period}</h2>
+              {report.lines.length === 0 ? <p>Aucune note pour cette période.</p> : <ul>{report.lines.map((l: any) => <li key={l.subjectId}>{l.subject} (coef {l.coefficient}) : {l.average.text}</li>)}</ul>}
+              <p>Moyenne générale : <strong>{report.general?.text ?? '—'}</strong>{report.rank ? ` — rang ${report.rank}/${report.classSize}` : ''}</p></section>)}
+        </>)}
+    </Shell>
+  );
+}
+
+export default function GradesPage() {
+  const [write, setWrite] = useState<boolean | null>(null);
+  useEffect(() => { void api<any>('/me/abilities').then((r) => setWrite(r.ok ? !!r.data.grades_write : false)); }, []);
+  if (write === null) return <Shell><h1>Notes</h1><p>Chargement…</p></Shell>;
+  return write ? <StaffGrades /> : <FamilyGrades />;
 }
