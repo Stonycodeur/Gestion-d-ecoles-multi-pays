@@ -77,3 +77,30 @@ test('a parent justifies a child’s absence and the head accepts it', async ({ 
   await page.reload();
   await expect(page.getByRole('listitem').filter({ hasText: day })).toContainText('Justifiée');
 });
+
+test('a parent and a student read the report card in the school scale; neither sees grade entry', async ({ page }) => {
+  for (const role of ['guardian', 'student']) {
+    await loginAs(page, 'ga_lycee', role);
+    await page.goto('/grades');
+    await expect(page.getByRole('button', { name: /Créer l.évaluation/ })).toHaveCount(0);
+    const card = page.getByRole('region', { name: 'bulletin' });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Moyenne générale');
+    await expect(card).toContainText(/\/20/);                    // the Gabonese lycée scale comes from configuration
+    await expect(page.getByRole('button', { name: 'Bulletin PDF' })).toBeEnabled();
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test('the head enters a grade and it is saved in the school scale', async ({ page }) => {
+  await loginAs(page, 'ga_lycee', 'head');
+  await page.goto('/grades');
+  await page.getByLabel('classe').selectOption({ index: 1 });
+  await page.getByLabel('matière').selectOption({ index: 1 });
+  await page.getByLabel('titre').fill(`Test ${Date.now()}`);
+  await page.getByRole('button', { name: /Créer l.évaluation/ }).click();
+  await expect(page.getByText(/Échelle active/)).toBeVisible();
+  await page.getByLabel(/^note /).first().fill('14.5');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('status')).toContainText('note(s) enregistrée(s)');
+});
