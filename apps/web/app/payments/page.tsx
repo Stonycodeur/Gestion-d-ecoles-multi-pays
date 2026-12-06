@@ -28,7 +28,7 @@ export default function PaymentsPage() {
     return ` Montant débité / charged: ${new Intl.NumberFormat('fr', { style: 'currency', currency: pay.charge_currency }).format(pay.charge_amount_minor / 10 ** d)}.`;
   };
   const pay = async (inv: any, amount?: number) => {
-    const r = await api(`/invoices/${inv.id}/pay`, { method: 'POST', body: { method, payer, ...(amount ? { amount_minor: amount } : {}) }, headers: { 'Idempotency-Key': `${inv.id}-${Date.now()}` }, online: true });
+    const r = await api(`/invoices/${inv.id}/pay`, { method: 'POST', body: { method, payer, ...(amount ? { amount_minor: amount } : {}) }, online: true });
     if (r.ok) { setLast(r.data); setMsg((r.data.instructions ?? (r.data.redirect_url ? 'Redirection vers le paiement…' : 'Paiement initié')) + charged(r.data.payment)); if (r.data.redirect_url) window.location.href = r.data.redirect_url; } else setMsg(`Refusé : ${r.error}`);
   };
   const simulate = async () => { const r = await api(`/payments/${last.payment.id}/sandbox-confirm`, { method: 'POST', body: {}, online: true }); setMsg(r.ok ? `Confirmé : reçu ${r.data.receipt ?? ''}` : `Refusé : ${r.error}`); setLast(null); await load(); };

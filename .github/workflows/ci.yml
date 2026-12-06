@@ -95,7 +95,7 @@ jobs:
         run: npm --prefix apps/api run seed:demo
       - name: Start the API (sandbox auth, strict CORS for the web origin)
         run: |
-          AUTH_MODE=sandbox GPS_KEY=$(printf 'g%.0s' $(seq 1 32) | base64) SANDBOX_JWT_SECRET=$(printf 'e%.0s' $(seq 1 40)) MODULES_DIR=$PWD/packages/modules CORS_ORIGINS=http://localhost:3001 PORT=3000 \
+          AUTH_MODE=sandbox GPS_KEY=$(printf 'g%.0s' $(seq 1 32) | base64) PAYMENT_WEBHOOK_SECRET=$(printf 'w%.0s' $(seq 1 32)) SANDBOX_JWT_SECRET=$(printf 'e%.0s' $(seq 1 40)) MODULES_DIR=$PWD/packages/modules CORS_ORIGINS=http://localhost:3001 PORT=3000 \
             RATE_LIMIT_PER_MIN=10000000 RATE_LIMIT_AUTH_PER_MIN=100000 nohup node apps/api/dist/main.js > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 2; done
           curl -sf http://localhost:3000/health
@@ -215,7 +215,7 @@ jobs:
           for f in 010_core.sql 020_seed_roles.sql 030_seed_countries.sql 040_tenant_template.sql 050_marketplace.sql 060_idempotency.sql 070_settings.sql 080_tenants_admin.sql 100_geo.sql 110_account_space.sql 113_user_rights.sql 115_platform_ads.sql 116_country_admins.sql 118_school_years.sql 119_country_roles.sql 120_school_life.sql 121_lms.sql 122_session_alive.sql 123_attendance_scan.sql 125_diplomas.sql 126_payments_fx.sql 127_white_label.sql 128_formations.sql; do psql -v ON_ERROR_STOP=1 -q -d em_e2e -f infra/sql/$f; done
           psql -v ON_ERROR_STOP=1 -d em_e2e -c "GRANT USAGE ON SCHEMA public TO app_runtime; GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_runtime; GRANT INSERT ON audit_logs TO app_runtime; GRANT USAGE ON SEQUENCE audit_logs_id_seq TO app_runtime"
           npm install && npm --prefix apps/api run build && npm --prefix apps/api run seed:demo
-          AUTH_MODE=sandbox GPS_KEY=$(printf 'g%.0s' $(seq 1 32) | base64) SANDBOX_JWT_SECRET=$(printf 'e%.0s' $(seq 1 40)) MODULES_DIR=$PWD/packages/modules PORT=3000 \
+          AUTH_MODE=sandbox GPS_KEY=$(printf 'g%.0s' $(seq 1 32) | base64) PAYMENT_WEBHOOK_SECRET=$(printf 'w%.0s' $(seq 1 32)) SANDBOX_JWT_SECRET=$(printf 'e%.0s' $(seq 1 40)) MODULES_DIR=$PWD/packages/modules PORT=3000 \
             RATE_LIMIT_PER_MIN=10000000 RATE_LIMIT_AUTH_PER_MIN=100000 nohup node apps/api/dist/main.js > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 2; done
           curl -sf http://localhost:3000/health
