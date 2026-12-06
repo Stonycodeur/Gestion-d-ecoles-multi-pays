@@ -394,3 +394,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - La page Notes s'adapte au rôle : personnel (créer une évaluation, saisir) ; élève/parent (bulletin de chaque enfant par période, dans l'échelle de l'école, PDF).
 - Tests navigateur : parent et élève lisent le bulletin (moyenne générale en /20 pour le lycée gabonais) sans voir la saisie ; la direction crée une évaluation et enregistre une note.
 - Reste : parcours paiement dans l'interface, validation des justificatifs sur mobile, appareils réels.
+
+## Phase 47 — Parcours paiement dans le navigateur
+- Test : un parent voit la facture de son enfant dans la devise de l'école (FCFA), paie par Mobile Money (bac à sable), confirme l'opérateur simulé et obtient le bouton Reçu.
+- Bug réel corrigé : la page web Paiements envoyait deux en-têtes `Idempotency-Key` (le sien et celui du client API), l'API rejetait donc chaque paiement (« invalid Idempotency-Key ») : **le paiement par le web ne fonctionnait pas du tout** avant ce correctif. Le mobile n'était pas concerné.
+- CI : l'API du test navigateur reçoit `PAYMENT_WEBHOOK_SECRET` (déjà présent en production sur Render).
+- Reste : paiement réel auprès d'un opérateur (identifiants requis), validation des justificatifs sur mobile, appareils réels.
