@@ -25,6 +25,8 @@ export default function Dashboard() {
       const n = await api<any[]>('/notifications'); setUnread(Array.isArray(n.data) ? n.data.filter((x) => !x.read_at).length : 0);
     })();
   }, [nav.school, nav.rights.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [setup, setSetup] = useState<{ steps: { id: string; href: string; label: { fr: string; en: string }; hint: { fr: string; en: string }; optional: boolean; done: boolean }[]; done: number; total: number; complete: boolean } | null>(null);
+  useEffect(() => { if (nav.school && has('school:configure')) void api<any>('/settings/onboarding').then((r) => setSetup(r.ok ? r.data : null)); }, [nav.school, nav.rights.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [layout, setLayout] = useState<HomeLayout | null>(null); const [editing, setEditing] = useState(false);
   const lay = layout ?? layoutOf(profile?.preferences);
   const change = (n: HomeLayout) => { setLayout(n); void api('/me/profile', { method: 'PUT', body: { preferences: layoutPayload(n) } }); };
@@ -71,6 +73,16 @@ export default function Dashboard() {
         <h1>{name ? t(`Bonjour ${name}`, `Hello ${name}`) : t('Bonjour', 'Hello')}</h1>
         <p>{role && <strong>{role}</strong>}{role ? ' — ' : ''}{root && !nav.school ? t('Choisissez une école en haut pour y agir, ou ouvrez la console racine.', 'Pick a school above to act in it, or open the root console.') : t('Voici votre espace personnel.', 'This is your personal space.')}</p>
       </div>
+
+      {setup && !setup.complete && (
+        <section aria-labelledby="setup-h">
+          <h2 id="setup-h">{t('Mettre en service votre école', 'Set up your school')}</h2>
+          <p><progress max={setup.total} value={setup.done} aria-label={t('Avancement de la mise en service', 'Set-up progress')} /> {t(`${setup.done} étape(s) sur ${setup.total}`, `${setup.done} of ${setup.total} steps`)}</p>
+          <ol>{setup.steps.map((x) => (
+            <li key={x.id}><span aria-hidden="true">{x.done ? '✓' : '○'}</span> <Link href={x.href}>{fr ? x.label.fr : x.label.en}</Link>
+              <span className="sr-only">{x.done ? t(' — fait', ' — done') : x.optional ? t(' — facultatif', ' — optional') : t(' — à faire', ' — to do')}</span>
+              {!x.done && <small> — {fr ? x.hint.fr : x.hint.en}{x.optional ? t(' (facultatif)', ' (optional)') : ''}</small>}</li>))}</ol>
+        </section>)}
 
       {nav.school && loaded && (
         <div style={{ margin: '.6rem 0' }}>
