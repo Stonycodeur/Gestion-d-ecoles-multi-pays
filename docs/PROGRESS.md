@@ -406,3 +406,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Corrigé : le formulaire « Nouvelle séance » n'apparaît plus que pour les rôles ayant `lessons:write` (nouvelle capacité `lessons_write` dans `/me/abilities`) ; le directeur garde le visa mais ne saisit pas.
 - CI : `MESSAGE_KEY` ajouté au démarrage de l'API pour web-e2e et mobile-e2e.
 - Reste : validation des justificatifs sur mobile, écrans élève (jeux, OAA) en parcours, essais sur appareils réels et avec identifiants fournisseurs.
+
+## Phase 49 — Parcours élève dans le navigateur
+- Fait : parcours e2e « l'élève joue un quiz publié par un enseignant de sa classe et voit son score et son XP ».
+- Reste : parcours OAA côté élève, validation des justificatifs sur mobile, essais sur appareils réels et avec identifiants fournisseurs.
