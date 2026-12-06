@@ -43,9 +43,9 @@ void main() {
     expect(find.byType(Scaffold), findsWidgets);
   });
 
-  testWidgets('the head opens Attendance and gets the justifications to review; a student does not', (tester) async {
+  testWidgets('the head opens Absences and gets the justifications to review; a student does not', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
-    await tester.tap(find.text('Attendance'));
+    await tester.tap(find.text('Absences'));
     await tester.pumpAndSettle(const Duration(seconds: 8));
     expect(find.textContaining('Justifications to review'), findsOneWidget);
     expect(tester.takeException(), isNull);
