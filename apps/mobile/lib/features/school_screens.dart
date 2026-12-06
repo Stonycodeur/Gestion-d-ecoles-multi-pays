@@ -411,6 +411,7 @@ class _AbsencesState extends ConsumerState<AbsencesScreen> {
             final classIds = {for (final s in w.students) if (s['class_id'] != null) s['class_id'] as String}.toList();
             final list = w.students.where((s) => s['class_id'] == _cls).toList();
             return ListView(children: [
+              if (w.abilities['absences_validate'] == true) const _PendingJustifications(),
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: DropdownButton<String>(
@@ -520,6 +521,62 @@ class _AttendanceViewState extends ConsumerState<_AttendanceView> {
               trailing: widget.canJustify && (a['status'] == 'unjustified' || a['status'] == 'rejected')
                   ? TextButton(onPressed: () => _justify(a['id'] as String, en), child: Text(en ? 'Justify' : 'Justifier'))
                   : null),
+        ]);
+      },
+    );
+  }
+}
+
+/// Justifications waiting for a decision (staff with `absences:validate`). Deciding requires a connection.
+class _PendingJustifications extends ConsumerStatefulWidget {
+  const _PendingJustifications();
+  @override
+  ConsumerState<_PendingJustifications> createState() => _PendingJustificationsState();
+}
+
+class _PendingJustificationsState extends ConsumerState<_PendingJustifications> {
+  int _reload = 0;
+  String _msg = '';
+
+  Future<List<dynamic>> _load() async {
+    final s = ref.read(sessionProvider);
+    final r = await ref.read(apiProvider).getJson(s.school!, s.token!, '/justifications', ref.read(cacheProvider));
+    return (r.data as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> _decide(String id, String decision, bool en) async {
+    final s = ref.read(sessionProvider);
+    try {
+      await ref.read(apiProvider).postOnline(s.school!, s.token!, '/justifications/$id/decide', {'decision': decision});
+      setState(() { _msg = decision == 'accepted' ? (en ? 'Accepted' : 'Justificatif accepté') : (en ? 'Refused' : 'Justificatif refusé'); _reload++; });
+    } catch (e) {
+      setState(() => _msg = en ? 'Not saved (an internet connection is required): $e' : 'Non enregistré (connexion requise) : $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    return FutureBuilder<List<dynamic>>(
+      key: ValueKey(_reload),
+      future: _load(),
+      builder: (c, snap) {
+        if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+        if (snap.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('${snap.error}'));
+        final rows = snap.data!.cast<Map<String, dynamic>>();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(en ? 'Justifications to review (${rows.length})' : 'Justificatifs à valider (${rows.length})', style: Theme.of(context).textTheme.titleMedium)),
+          if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_msg)),
+          for (final j in rows)
+            ListTile(
+              key: ValueKey('justification-${j['id']}'),
+              title: Text('${j['first_name']} ${j['last_name']} — ${'${j['on_date']}'.substring(0, 10)}'),
+              subtitle: Text('« ${j['reason']} »'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                TextButton(onPressed: () => _decide(j['id'] as String, 'accepted', en), child: Text(en ? 'Accept' : 'Accepter')),
+                TextButton(onPressed: () => _decide(j['id'] as String, 'rejected', en), child: Text(en ? 'Refuse' : 'Refuser')),
+              ])),
+          const Divider(),
         ]);
       },
     );

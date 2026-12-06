@@ -410,3 +410,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 49 — Parcours élève dans le navigateur
 - Fait : parcours e2e « l'élève joue un quiz publié par un enseignant de sa classe et voit son score et son XP ».
 - Reste : parcours OAA côté élève, validation des justificatifs sur mobile, essais sur appareils réels et avec identifiants fournisseurs.
+
+## Phase 50 — Validation des justificatifs sur mobile
+- Fait : l'écran Absences de l'application mobile affiche, pour les rôles ayant `absences:validate` (nouvelle capacité dans `/me/abilities`), la liste « Justificatifs à valider » avec Accepter / Refuser (connexion requise, comme sur le web). Test d'intégration Android : la direction voit la section.
+- Limite : la décision n'est pas mise en file hors ligne (elle exige une connexion) ; non testé sur appareil réel.
+- Reste : parcours OAA côté élève, essais sur appareils réels et avec identifiants fournisseurs.
