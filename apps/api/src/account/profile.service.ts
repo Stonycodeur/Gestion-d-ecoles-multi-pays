@@ -18,6 +18,14 @@ export function cleanPreferences(p: unknown): Record<string, unknown> {
   if (o.accent !== undefined) { if (typeof o.accent !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(o.accent)) throw new BadRequestException('preferences.accent must be #rrggbb'); out.accent = o.accent.toLowerCase(); }
   if (o.fontScale !== undefined) { const n = Number(o.fontScale); if (!Number.isFinite(n) || n < 80 || n > 140) throw new BadRequestException('preferences.fontScale must be between 80 and 140'); out.fontScale = Math.round(n); }
   if (o.ringVolume !== undefined) { const n = Number(o.ringVolume); if (!Number.isFinite(n) || n < 0 || n > 1) throw new BadRequestException('preferences.ringVolume must be between 0 and 1'); out.ringVolume = n; }
+  // personal home page: favourite pages, hidden blocks and block order (identifiers only, never free text)
+  const list = (k: string, max: number) => {
+    if (o[k] === undefined) return;
+    const v = o[k];
+    if (!Array.isArray(v) || v.length > max || v.some((x) => typeof x !== 'string' || !/^[a-z0-9:/_-]{1,60}$/.test(x))) throw new BadRequestException(`preferences.${k} must be a list of at most ${max} identifiers`);
+    out[k] = [...new Set(v as string[])];
+  };
+  list('favorites', 12); list('home_hidden', 40); list('home_order', 40);
   return out;
 }
 
@@ -65,7 +73,7 @@ export class ProfileService {
         patch.phone_country = c.c; patch.phone_number = digits;
       }
     }
-    if (b?.preferences !== undefined) patch.preferences = cleanPreferences(b.preferences);
+    if (b?.preferences !== undefined) patch.preferences = { ...(await this.get(id)).preferences, ...cleanPreferences(b.preferences) };   // merged: saving the display settings keeps the home layout, and the reverse
     return this.write(id, patch);
   }
 

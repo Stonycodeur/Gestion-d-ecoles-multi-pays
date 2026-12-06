@@ -42,6 +42,12 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('put', '/me/profile', t).send({ phone_country: 'GA', phone_number: '12' }).expect(400);          // too short for the country
     await call('put', '/me/profile', t).send({ phone_country: 'ZZ', phone_number: '0712345678' }).expect(400);  // unknown country
     await call('put', '/me/profile', t).send({ preferences: { accent: 'red' } }).expect(400);
+    // personal home layout: validated identifiers only, and merged with the display settings instead of replacing them
+    await call('put', '/me/profile', t).send({ preferences: { favorites: ['/grades', '/timetable'], home_hidden: ['news'], home_order: ['finance', 'teach'] } }).expect(200);
+    expect((await call('get', '/me/profile', t).expect(200)).body.preferences).toMatchObject({ mode: 'dark', accent: '#0f766e', favorites: ['/grades', '/timetable'], home_hidden: ['news'], home_order: ['finance', 'teach'] });
+    await call('put', '/me/profile', t).send({ preferences: { favorites: ['<script>'] } }).expect(400);
+    await call('put', '/me/profile', t).send({ preferences: { favorites: 'x' } }).expect(400);
+    await call('put', '/me/profile', t).send({ preferences: { home_order: Array.from({ length: 41 }, (_, i) => `k${i}`) } }).expect(400);
     await call('put', '/me/avatar', t).send({ data_url: PNG }).expect(200);
     await call('put', '/me/avatar', t).send({ data_url: 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAA' }).expect(400);   // content is not a PNG
     await call('put', '/me/avatar', t).send({ data_url: 'data:text/html;base64,PGI+' }).expect(400);
