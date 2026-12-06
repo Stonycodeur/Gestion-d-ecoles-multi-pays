@@ -166,7 +166,7 @@ export class GamificationService {
     // only those who may create games see drafts: a guardian, a visitor or the accounting staff see published quizzes only
     const canDraft = can(p, 'games:create', { tenantId: slug }).allowed;
     let cls = classId;
-    if (isStudent) cls = (await this.studentOf(slug, p.studentId ?? '')).class_id ?? undefined;
+    if (isStudent) { if (!p.studentId) return []; cls = (await this.studentOf(slug, p.studentId)).class_id ?? undefined; }
     else if (cls) this.authorize(p, slug, 'games:create', { classId: cls });
     return this.tx(slug, (q) => q(`SELECT id, title, class_id, subject_id, mode, time_limit_sec, max_attempts, published FROM quizzes WHERE ($1::uuid IS NULL OR class_id = $1) ${isStudent || !canDraft ? 'AND published' : ''} ORDER BY created_at DESC`, [cls ?? null]));
   }
@@ -259,7 +259,7 @@ export class GamificationService {
       const sid = p.studentId ?? p.childIds?.[0];
       if (!sid) throw new ForbiddenException('no student linked');
       if (scope === 'class') classId = (await this.studentOf(slug, sid)).class_id ?? undefined;
-    } else if (scope === 'class') this.authorize(p, slug, 'games:read', { classId: uuid(classId, 'class_id') });
+    } else if (scope === 'class') { if (!classId) return []; this.authorize(p, slug, 'games:read', { classId: uuid(classId, 'class_id') }); }
     return this.tx(slug, async (q) => {
       let rows: any[];
       if (scope === 'subject') rows = await q(`SELECT s.id, s.first_name, s.last_name, COALESCE(SUM(best.m),0)::int AS points FROM students s LEFT JOIN

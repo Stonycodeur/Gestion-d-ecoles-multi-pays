@@ -361,3 +361,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 38 — Audit de sécurité et tests d'intrusion
 - Fait : batterie de tests d'intrusion en CI (jetons forgés, inter-établissements, élévation de privilèges, surface anonyme figée, fuzzing de toutes les routes), en-têtes de sécurité du site web (CSP, anti-cadrage), téléchargements sûrs, erreur 500 des cours en ligne corrigée, sauvegarde Android désactivée. Détail dans `docs/SECURITY.md`.
 - Limite connue : pas de test contre la production elle-même ; test d'intrusion par un tiers indépendant recommandé avant ouverture aux établissements réels.
+
+## Phase 40 — Toutes les pages de chaque rôle (vérifié en CI)
+- Test web `e2e/role-pages.spec.ts` : 7 rôles dans `ga_lycee`, plus primaire, collège et université (18 combinaisons) ; chaque entrée du menu affiché est ouverte, échec sur erreur de page, erreur console, requête 400, écran d'erreur, page vide, retour à la connexion.
+- Défauts trouvés et corrigés : identifiant sandbox non-UUID côté web (400 sur les notifications), emploi du temps / quiz / classements en 400 pour un compte sans élève ou classe rattachés (résultat vide désormais), clé GPS absente de la CI.
+- Test mobile `test/menu_coverage_test.dart` : chaque page du menu partagé est un écran natif routé ou une page de gestion web déclarée.
+- Reste : personnalisation du tableau de bord par utilisateur (ordre, masquage, favoris), guide de mise en service d'une nouvelle école.

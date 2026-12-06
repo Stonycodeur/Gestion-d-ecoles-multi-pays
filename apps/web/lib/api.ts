@@ -94,9 +94,20 @@ export const replayQueue = () => flush(async (op) => {
   return { status: r.status, message: r.statusText };
 });
 
+/** Sandbox accounts need a UUID subject (user ids are uuid columns); derived from the name so it stays stable. */
+const stableUuid = (name: string): string => {
+  let hex = '';
+  for (let seed = 0; hex.length < 32; seed++) {
+    let h = 0x811c9dc5 ^ seed;
+    for (const c of name) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+    hex += (h >>> 0).toString(16).padStart(8, '0');
+  }
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
+
 export const login = async (school: string, role: string): Promise<Session> => {
   const r = await fetch(`${API_BASE}/auth/sandbox/token`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-tenant': school },
-    body: JSON.stringify({ sub: `web-${role}`, role, tenant: school }) });
+    body: JSON.stringify({ sub: stableUuid(`web-${school}-${role}`), role, tenant: school }) });
   if (!r.ok) throw new Error(`login failed (${r.status})`);
   return { school, token: (await r.json()).access_token as string };
 };
