@@ -104,3 +104,23 @@ test('the head enters a grade and it is saved in the school scale', async ({ pag
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('status')).toContainText('note(s) enregistrée(s)');
 });
+
+test('a parent pays a child’s invoice with mobile money and gets the receipt', async ({ page }) => {
+  const guardianToken = await tokenFor(page, 'guardian', 'ga_lycee', true);
+  const kid = (await (await page.request.get(`${API}/me/students`, { headers: { authorization: `Bearer ${guardianToken}`, 'x-tenant': 'ga_lycee' } })).json())[0];
+  const headToken = await tokenFor(page, 'admin');
+  const label = `Scolarité test ${Date.now()}`;
+  const issued = await page.request.post(`${API}/invoices`, { headers: { authorization: `Bearer ${headToken}`, 'x-tenant': 'ga_lycee' }, data: { student_id: kid.id, amount: 50000, label, installments: 1, first_due_on: '2034-10-31' } });
+  expect(issued.status()).toBe(201);
+
+  await loginAs(page, 'ga_lycee', 'guardian');
+  await page.goto('/payments');
+  const invoice = page.getByRole('listitem').filter({ hasText: label });
+  await expect(invoice).toContainText('XAF');
+  await page.getByLabel('Téléphone').fill('077000000');
+  await invoice.getByRole('button', { name: 'Payer le solde' }).click();
+  await expect(page.getByRole('status')).not.toHaveText('');
+  await page.getByRole('button', { name: /Simuler la confirmation/ }).click();
+  await expect(page.getByRole('status')).toContainText('Confirmé');
+  await expect(page.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Reçu' })).toBeVisible();
+});
