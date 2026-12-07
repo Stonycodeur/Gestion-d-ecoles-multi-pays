@@ -442,3 +442,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Garde-fous : chaque consultation du root est journalisée (`root_view_live`, `root_view_history`, `root_view_events`) et visible par les parents dans le journal d'accès ; la politique de confidentialité (FR/EN) l'indique.
 - À valider : la base légale (loi gabonaise n°001/2011 modifiée par la loi n°025/2023) avec un conseil local ; les déclarations « Data safety » / « App Privacy » des stores doivent mentionner cet accès administrateur (docs/PUBLICATION_STORES.md, à relire avant soumission).
 - Reste : test d'interface mobile avec un jeton root signé (le sandbox n'en délivre pas).
+
+## Phase 56 — Déclarations des stores et accès administrateur au GPS
+- `store/DATA_SAFETY.md` : l'accès du Super-Admin racine à la localisation (D-074) est déclaré pour Google Play et Apple, avec la réserve juridique à valider.
+- Vérifié : `main` (4fb19f7) vert en CI après relance d'un job d'émulateur Android (échec d'infrastructure, pas du code) ; Render « live » pour l'API et le web.
