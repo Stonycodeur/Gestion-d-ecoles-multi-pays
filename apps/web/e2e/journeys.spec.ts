@@ -215,8 +215,8 @@ test('a student requests an internship, the head approves it, the student sees i
   await expect(page.locator('select').first().locator('option')).not.toHaveCount(1);
   await page.getByLabel('organisme').fill(organisation);
   await page.getByLabel('tuteur').fill('M. Moussavou');
-  await page.getByLabel('début').fill('2035-03-02');
-  await page.getByLabel('fin').fill('2035-03-13');
+  await page.getByLabel('début', { exact: true }).fill('2035-03-02');
+  await page.getByLabel('fin', { exact: true }).fill('2035-03-13');
   await page.getByRole('button', { name: 'Envoyer' }).click();
   await expect(page.getByRole('status')).toHaveText('Demande de stage envoyée');
   await expect(page.getByRole('listitem').filter({ hasText: organisation })).toContainText('requested');
