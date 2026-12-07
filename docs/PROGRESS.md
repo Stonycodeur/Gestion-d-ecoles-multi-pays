@@ -425,3 +425,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Fait : parcours e2e « l'élève demande un stage, la direction le valide, l'élève le voit approuvé et peut le démarrer ». Aucun défaut applicatif trouvé : seuls des sélecteurs de test étaient ambigus.
 - Vérifié : `main` (8665dd9) vert en CI et déployé sur Render (API et web).
 - Reste : essais sur appareils réels et avec identifiants fournisseurs ; confirmation de la connexion en production depuis un navigateur.
+
+## Phase 53 — Accès complet du Super-Admin racine
+- Test e2e : le root ouvre chaque route de l'application (64, menu et pages hors menu) dans deux écoles, voit les formulaires de gestion (absences, séances, notes, OAA, messages, orientation) et peut activer puis utiliser les modules ministère, API publique et marketplace.
+- Corrigé : temps réel de la messagerie refusé au root (il nomme désormais l'école dans la connexion) ; classement `/play` en 403 pour le root et les Super-Admin de pays ; pages ministère, API publique et marketplace : message clair « Module non activé pour cette école » au lieu d'une erreur brute.
+- Exception documentée (D-074) : position GPS en direct soumise au consentement d'un parent, même pour le root.
+- Limite : le test porte sur le web ; la navigation du root sur mobile n'est pas couverte par un test dédié.
