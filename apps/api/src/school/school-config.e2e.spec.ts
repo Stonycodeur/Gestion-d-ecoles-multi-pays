@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { join } from 'node:path';
 import { Pool } from 'pg';
+import { SignJWT } from 'jose';
 
 process.env.AUTH_MODE = 'sandbox';
 process.env.SANDBOX_JWT_SECRET = 'y'.repeat(40);
@@ -46,6 +47,16 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     expect(g.active.code).toBe('num20'); expect(g.active.max).toBe(20);
     expect(g.available.map((s: any) => s.code)).toEqual(expect.arrayContaining(['num10', 'num20']));
     expect(g.color_bands[0].minPct).toBe(81);
+  });
+
+  it('gives the root super-admin every ability in any school it names, so no screen (web or mobile) hides from it', async () => {
+    const root = await new SignJWT({ roles: ['root_super_admin'] }).setSubject(U(9000)).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SANDBOX_JWT_SECRET!));
+    const inSchool = (path: string) => request(server).get(path).set('Authorization', `Bearer ${root}`).set('X-Tenant', 'e2e_q');
+    const a = (await inSchool('/me/abilities').expect(200)).body;
+    const flags = Object.entries(a).filter(([, v]) => typeof v === 'boolean') as Array<[string, boolean]>;
+    expect(flags.length).toBeGreaterThan(8);
+    expect(flags.filter(([, v]) => !v).map(([k]) => k)).toEqual([]);
+    for (const path of ['/settings/onboarding', '/settings/country', '/settings/grading', '/classes', '/me/students']) await inSchool(path).expect(200);
   });
 
   it('tells a new school what is left to set up, from its real data, to administrators only', async () => {
