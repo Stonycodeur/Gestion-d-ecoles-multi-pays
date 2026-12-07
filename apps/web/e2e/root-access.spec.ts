@@ -45,7 +45,6 @@ function watch(page: Page, problems: string[], where: () => string) {
       if (r.status() === 501) return;
       const text = await r.text().catch(() => '');
       if (r.status() === 403 && /not enabled for this school/.test(text)) return;                              // a module the school has not switched on: the page must say so (checked below)
-      if (r.status() === 403 && /\/gps\/students\/[^/]+\/(live|events)/.test(r.url()) && /no active consent/.test(text)) return;   // children's location: parent consent, even for the root (see docs/DECISIONS.md)
       problems.push(`${where()}: ${r.status()} ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')} ${text.slice(0, 160)}`);
     }
   });

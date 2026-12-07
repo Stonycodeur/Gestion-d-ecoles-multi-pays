@@ -114,6 +114,7 @@ export class GpsService {
 
   // ---- parent views (consent required, every access logged) -----------------------------------------------------------------
   private async parentAccess(q: Q, slug: string, p: Principal, studentId: string, liveView = false) {
+    if (p.isRoot) return;   // decision D-074: the root super-admin sees positions without a guardian's consent; every look is logged as `root_*` and shown to the guardians
     const mine = (await this.consents(q, studentId)).find((c) => c.guardian_user_id === p.id);
     const active = !!mine && trackingAllowed(mine, Date.now()).reason !== 'consent revoked' && mine.granted && !mine.revoked_at;
     this.authorize(p, slug, 'gps:read', { studentId, consentGranted: active });
@@ -127,7 +128,7 @@ export class GpsService {
       await this.parentAccess(q, slug, p, studentId, true);
       const last = (await q('SELECT enc, accuracy_m, recorded_at FROM gps_positions WHERE student_id = $1 ORDER BY recorded_at DESC LIMIT 1', [studentId]))[0];
       const state = (await q('SELECT state FROM gps_state WHERE student_id = $1', [studentId]))[0]?.state ?? null;
-      await this.log(q, studentId, p.id, 'view_live');
+      await this.log(q, studentId, p.id, p.isRoot ? 'root_view_live' : 'view_live');
       if (!last) return { position: null, state };
       return { position: { ...JSON.parse(decryptText(last.enc, key)), accuracy_m: last.accuracy_m, recorded_at: last.recorded_at }, state };
     });
@@ -139,7 +140,7 @@ export class GpsService {
     return this.tx(slug, async (q) => {
       await this.parentAccess(q, slug, p, studentId);
       const rows = await q('SELECT enc, accuracy_m, recorded_at FROM gps_positions WHERE student_id = $1 AND recorded_at BETWEEN $2 AND $3 ORDER BY recorded_at LIMIT $4', [studentId, f, t2, MAX_HISTORY]);
-      await this.log(q, studentId, p.id, 'view_history');
+      await this.log(q, studentId, p.id, p.isRoot ? 'root_view_history' : 'view_history');
       return rows.map((r: any) => ({ ...JSON.parse(decryptText(r.enc, key)), accuracy_m: r.accuracy_m, recorded_at: r.recorded_at }));
     });
   }
@@ -147,7 +148,7 @@ export class GpsService {
     this.requireEnabled(slug); uuid(studentId, 'student_id');
     return this.tx(slug, async (q) => {
       await this.parentAccess(q, slug, p, studentId);
-      await this.log(q, studentId, p.id, 'view_events');
+      await this.log(q, studentId, p.id, p.isRoot ? 'root_view_events' : 'view_events');
       return q('SELECT e.type, e.occurred_at, g.name AS geofence FROM gps_events e LEFT JOIN gps_geofences g ON g.id = e.geofence_id WHERE e.student_id = $1 ORDER BY e.occurred_at DESC LIMIT 200', [studentId]);
     });
   }
