@@ -1,16 +1,17 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
+import ModuleOff, { isModuleOff } from '../../components/ModuleOff';
 import { api } from '../../lib/api';
 
 const SCOPES = ['students:read', 'classes:read', 'news:read', 'grades:read'];
 const EVENTS = ['student.created', 'news.published', 'payment.confirmed'];
 
 export default function IntegrationsPage() {
-  const [clients, setClients] = useState<any[]>([]); const [hooks, setHooks] = useState<any[]>([]); const [dl, setDl] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [secret, setSecret] = useState('');
+  const [clients, setClients] = useState<any[]>([]); const [hooks, setHooks] = useState<any[]>([]); const [dl, setDl] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [off, setOff] = useState(false); const [secret, setSecret] = useState('');
   const [c, setC] = useState({ name: '', scopes: [] as string[], quota_per_hour: 1000 }); const [h, setH] = useState({ url: '', events: [] as string[] });
   const load = async () => {
-    const a = await api('/api-admin/clients'); if (a.ok) setClients(a.data); else setMsg(`Accès refusé : ${a.error}`);
+    const a = await api('/api-admin/clients'); if (a.ok) setClients(a.data); else if (isModuleOff(a.error)) setOff(true); else setMsg(`Accès refusé : ${a.error}`);
     const b = await api('/api-admin/webhooks'); if (b.ok) setHooks(b.data);
     const d = await api('/api-admin/deliveries'); if (d.ok) setDl(d.data);
   };
@@ -19,6 +20,7 @@ export default function IntegrationsPage() {
   const post = async (path: string, body?: unknown, show?: string) => { const r = await api(path, { method: 'POST', body, online: true }); if (r.ok) { setMsg('Fait'); if (show && r.data?.[show]) setSecret(r.data[show]); } else setMsg(`Refusé : ${r.error}`); await load(); };
   return (
     <Shell>
+      {off && <ModuleOff what="L’API publique" />}
       <h1>API et webhooks</h1><p role="status">{msg}</p>
       {secret && <p role="alert">Secret affiché une seule fois : <code>{secret}</code> <button onClick={() => setSecret('')}>J’ai noté le secret</button></p>}
       <h2>Clients OAuth2</h2>

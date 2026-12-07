@@ -2,15 +2,16 @@
 import { useSchoolYear } from '../../lib/schoolYear';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
+import ModuleOff, { isModuleOff } from '../../components/ModuleOff';
 import { api } from '../../lib/api';
 
 /** Ministry transmissions: prepare → preview → direction validates (checksum) → send → exchange log. Every step is a human decision. */
 export default function MinistryPage() {
-  const [conn, setConn] = useState<any[]>([]); const [mode, setMode] = useState(''); const [list, setList] = useState<any[]>([]); const [msg, setMsg] = useState('');
+  const [conn, setConn] = useState<any[]>([]); const [mode, setMode] = useState(''); const [list, setList] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [off, setOff] = useState(false);
   const curYear = useSchoolYear(); const [f, setF0] = useState({ connector: '', dataset: '', format: '', school_year: '' }); const setF = (v: typeof f) => setF0(v); useEffect(() => { if (curYear) setF0((x) => (x.school_year ? x : { ...x, school_year: curYear })); }, [curYear]); const [sel, setSel] = useState<any>(null); const [insp, setInsp] = useState<any[]>([]);
   const [i, setI] = useState({ user_id: '', display_name: '', expires_at: '' });
   const load = async () => {
-    const c = await api('/ministry/connectors'); if (c.ok) { setConn(c.data.connectors); setMode(c.data.mode); } else setMsg(`Accès refusé ou module inactif : ${c.error}`);
+    const c = await api('/ministry/connectors'); if (c.ok) { setConn(c.data.connectors); setMode(c.data.mode); } else if (isModuleOff(c.error)) setOff(true); else setMsg(`Accès refusé : ${c.error}`);
     const l = await api('/ministry/transmissions'); if (l.ok) setList(l.data);
     const n = await api('/ministry/inspectors'); if (n.ok) setInsp(n.data);
   };
@@ -20,6 +21,7 @@ export default function MinistryPage() {
   const open = async (id: string) => { const r = await api(`/ministry/transmissions/${id}`); const p = await api(`/ministry/transmissions/${id}/preview`); if (r.ok) setSel({ ...r.data, preview: p.ok ? p.data : null }); };
   return (
     <Shell>
+      {off && <ModuleOff what="Les transmissions aux ministères" />}
       <h1>Transmissions aux ministères</h1><p role="status">{msg}</p>
       <p>Mode : <strong>{mode === 'live' ? 'production' : 'simulé (sandbox)'}</strong>. Aucune transmission n’est envoyée sans validation de la direction.</p>
       <fieldset><legend>Préparer une transmission</legend>

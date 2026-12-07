@@ -253,7 +253,7 @@ export class GamificationService {
   async leaderboard(slug: string, p: Principal, scope: string, opts: { classId?: string; subjectId?: string }) {
     this.requireEnabled(slug);
     if (this.modules.registry.config(slug, GAME_MODULE).leaderboard_enabled === false) throw new ForbiddenException('leaderboards are disabled for this school');
-    const staff = p.roles.some((r) => ['teacher', 'head', 'admin', 'tenant_super_admin'].includes(r));
+    const staff = p.isRoot || p.roles.some((r) => ['teacher', 'head', 'admin', 'tenant_super_admin', 'country_super_admin'].includes(r));
     let classId = opts.classId;
     if (!staff) {                                            // students and parents only see their own class (or the school scope)
       const sid = p.studentId ?? p.childIds?.[0];
