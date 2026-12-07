@@ -236,6 +236,6 @@ jobs:
           target: google_apis
           disable-animations: true
           working-directory: apps/mobile
-          script: flutter test integration_test
+          script: flutter test integration_test --dart-define=ROOT_TEST_TOKEN=$(node ../../infra/ci/root-token.js $(printf 'e%.0s' $(seq 1 40)))
       - if: failure()
         run: tail -n 60 api.log || true

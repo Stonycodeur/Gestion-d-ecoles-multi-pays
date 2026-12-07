@@ -23,6 +23,7 @@ class _EcoleAppState extends ConsumerState<EcoleApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) ref.read(sessionProvider.notifier).restore().catchError((_) {}); }); // reopening the app (even offline) resumes the saved session
     final auth = ValueNotifier<bool>(false);
     ref.listenManual(sessionProvider, (_, s) => auth.value = s.signedIn);
     _router = GoRouter(

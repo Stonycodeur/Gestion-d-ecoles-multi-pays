@@ -446,3 +446,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 56 — Déclarations des stores et accès administrateur au GPS
 - `store/DATA_SAFETY.md` : l'accès du Super-Admin racine à la localisation (D-074) est déclaré pour Google Play et Apple, avec la réserve juridique à valider.
 - Vérifié : `main` (4fb19f7) vert en CI après relance d'un job d'émulateur Android (échec d'infrastructure, pas du code) ; Render « live » pour l'API et le web.
+
+## Phase 57 — Mobile : reprise de session et connexion du root
+- Corrigé : `restore()` n'était appelé nulle part, donc fermer puis rouvrir l'application (même hors ligne) obligeait à se reconnecter ; la session enregistrée est maintenant reprise au démarrage (modules rechargés quand la connexion revient).
+- Corrigé : en mode mot de passe, un compte sans école dans son jeton (le Super-Admin racine) était refusé ; un champ optionnel « code établissement » permet au root de choisir l'école (`resolveSchool`, testé en unitaire).
+- Tests : unitaires (`root_school_test.dart`), intégration Android (reprise après réouverture ; le root, avec un jeton signé par `infra/ci/root-token.js`, voit les écrans de la direction et la validation des justificatifs).
