@@ -431,3 +431,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Corrigé : temps réel de la messagerie refusé au root (il nomme désormais l'école dans la connexion) ; classement `/play` en 403 pour le root et les Super-Admin de pays ; pages ministère, API publique et marketplace : message clair « Module non activé pour cette école » au lieu d'une erreur brute.
 - Exception documentée (D-074) : position GPS en direct soumise au consentement d'un parent, même pour le root.
 - Limite : le test porte sur le web ; la navigation du root sur mobile n'est pas couverte par un test dédié.
+
+## Phase 54 — Capacités du root vérifiées côté API (donc web et mobile)
+- Test API : le Super-Admin racine obtient toutes les capacités de `/me/abilities` (les 8 booléens) dans une école qu'il nomme, et ouvre les routes de réglage, de classes et d'élèves. Les écrans web et mobile sont pilotés par ces capacités, donc aucun écran ne lui est masqué.
+- Vérifié avant : `main` (2234727) vert en CI et déployé sur Render (API et web).
+- Limite : pas de test d'interface mobile avec un compte root (le sandbox ne délivre jamais de jeton root, par conception ; le root se connecte au mobile par OIDC avec un code d'école).
