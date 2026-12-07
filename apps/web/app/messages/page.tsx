@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import Shell from '../../components/Shell';
-import { API_BASE, api, getSession } from '../../lib/api';
+import { API_BASE, api, getContext, getSession } from '../../lib/api';
 
 export default function MessagesPage() {
   const [threads, setThreads] = useState<any[]>([]); const [open, setOpen] = useState<string>(''); const [msgs, setMsgs] = useState<any[]>([]);
@@ -12,11 +12,11 @@ export default function MessagesPage() {
   useEffect(() => {
     void loadThreads(); api('/directory').then((r) => setDir(r.data ?? []));
     const s = getSession(); if (!s) return;
-    const sock = io(API_BASE, { auth: { token: s.token } });   // realtime: new messages appear without refresh
+    const sock = io(API_BASE, { auth: { token: s.token, tenant: getContext() } });   // realtime: new messages appear without refresh
     sock.on('message', () => { void loadThreads(); });
     return () => { sock.close(); };
   }, []);
-  useEffect(() => { if (open) { const s = getSession(); if (!s) return; const sock = io(API_BASE, { auth: { token: s.token } }); sock.on('message', (m: any) => { if (m.thread_id === open) void loadThread(open); }); return () => { sock.close(); }; } }, [open]);
+  useEffect(() => { if (open) { const s = getSession(); if (!s) return; const sock = io(API_BASE, { auth: { token: s.token, tenant: getContext() } }); sock.on('message', (m: any) => { if (m.thread_id === open) void loadThread(open); }); return () => { sock.close(); }; } }, [open]);
   const create = async () => {
     const r = await api('/threads', { method: 'POST', body: { subject, member_ids: [to], body } });
     setNote(r.ok ? (r.queued ? 'Hors ligne : mis en file' : 'Envoyé') : `Refusé : ${r.error}`); if (r.ok && !r.queued) { setBody(''); await loadThreads(); }

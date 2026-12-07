@@ -14,7 +14,7 @@ const rootToken = () => {
   return `${head}.${createHmac('sha256', process.env.SANDBOX_JWT_SECRET ?? 'e'.repeat(40)).update(head).digest('base64url')}`;
 };
 const ERROR_TEXT = /Application error|Something went wrong|Une erreur est survenue|Unhandled Runtime Error|This page could not be found|Internal Server Error|Accès refusé|Forbidden|Access denied/i;
-const IGNORED = /favicon|ServiceWorker|service worker|Failed to load resource: the server responded with a status of (401|404|501)|net::ERR_|DevTools|Download the React DevTools/i;
+const IGNORED = /favicon|ServiceWorker|service worker|Failed to load resource: the server responded with a status of (401|403|404|501)|net::ERR_|DevTools|Download the React DevTools/i;
 
 /** Static routes of the Next app (no dynamic segment), read from the source tree. */
 function routes(dir = join(process.cwd(), 'app'), base = ''): string[] {
@@ -43,7 +43,10 @@ function watch(page: Page, problems: string[], where: () => string) {
   page.on('response', async (r) => {
     if (r.status() === 400 || r.status() === 403 || r.status() >= 500) {
       if (r.status() === 501) return;
-      problems.push(`${where()}: ${r.status()} ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')} ${(await r.text().catch(() => '')).slice(0, 160)}`);
+      const text = await r.text().catch(() => '');
+      if (r.status() === 403 && /not enabled for this school/.test(text)) return;                              // a module the school has not switched on: the page must say so (checked below)
+      if (r.status() === 403 && /\/gps\/students\/[^/]+\/(live|events)/.test(r.url()) && /no active consent/.test(text)) return;   // children's location: parent consent, even for the root (see docs/DECISIONS.md)
+      problems.push(`${where()}: ${r.status()} ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')} ${text.slice(0, 160)}`);
     }
   });
 }
@@ -90,4 +93,25 @@ test('root sees the management forms of every area (it may act, not only look)',
     try { await check(); } catch (e) { problems.push(`${href}: ${String((e as Error).message).split('\n')[0]}`); }
   }
   expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('root switches a disabled module on and then uses it; before that the page explains what to do', async ({ page }) => {
+  test.setTimeout(240_000);
+  const token = rootToken(); const H = { authorization: `Bearer ${token}`, 'x-tenant': 'ga_college' };
+  const API = 'http://localhost:3000';
+  const names: string[] = ((await (await page.request.get(`${API}/modules`, { headers: H })).json()).modules ?? []).map((m: any) => m.name);
+  const wanted = names.filter((n) => /ministry|public-api|marketplace/.test(n));
+  expect(wanted.length, 'ministry, public API and marketplace modules exist').toBeGreaterThanOrEqual(3);
+  for (const n of wanted) await page.request.post(`${API}/modules/${n}/disable`, { headers: H, data: {} });
+
+  await asRoot(page, 'ga_college');
+  await page.goto('/ministry'); await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('region', { name: 'module non activé' })).toContainText('Paramètres');
+
+  for (const n of wanted) expect((await page.request.post(`${API}/modules/${n}/enable`, { headers: H, data: {} })).status()).toBeLessThan(300);
+  for (const [href, ok] of [['/ministry', 'Préparer'], ['/integrations', ''], ['/marketplace', '']] as const) {
+    await page.goto(href); await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('region', { name: 'module non activé' })).toHaveCount(0);
+    if (ok) await expect(page.getByRole('button', { name: ok })).toBeVisible();
+  }
 });

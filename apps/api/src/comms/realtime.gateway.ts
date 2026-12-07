@@ -12,8 +12,11 @@ export class RealtimeGateway implements OnGatewayConnection {
     try {
       const token = (client.handshake.auth as { token?: string } | undefined)?.token ?? '';
       const ctx = await this.auth.verify(token);
-      if (!ctx.tenantSlug) throw new Error('no tenant');
-      await client.join(`${ctx.tenantSlug}:${ctx.principal.id}`);
+      // the root super-admin belongs to no school: it names the one it works in (same rule as the X-Tenant header)
+      const named = (client.handshake.auth as { tenant?: string } | undefined)?.tenant ?? '';
+      const tenant = ctx.tenantSlug ?? (ctx.principal.isRoot && /^[a-z0-9_]{2,40}$/.test(named) ? named : undefined);
+      if (!tenant) throw new Error('no tenant');
+      await client.join(`${tenant}:${ctx.principal.id}`);
     } catch { client.disconnect(true); }
   }
 

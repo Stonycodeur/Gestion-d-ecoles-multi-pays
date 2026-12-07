@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Shell from '../../components/Shell';
+import ModuleOff, { isModuleOff } from '../../components/ModuleOff';
 import { api } from '../../lib/api';
 
 /** Module marketplace: permissions are displayed and must be accepted before installation; updates only ask for added permissions. */
 export default function MarketplacePage() {
-  const [mods, setMods] = useState<any[]>([]); const [sel, setSel] = useState<any>(null); const [accept, setAccept] = useState<string[]>([]); const [msg, setMsg] = useState('');
+  const [mods, setMods] = useState<any[]>([]); const [sel, setSel] = useState<any>(null); const [accept, setAccept] = useState<string[]>([]); const [msg, setMsg] = useState(''); const [off, setOff] = useState(false);
   const [rate, setRate] = useState({ rating: 5, comment: '' }); const [subs, setSubs] = useState<any[]>([]); const [sub, setSub] = useState({ manifest: '', handlers: '' });
-  const load = async () => { const r = await api('/marketplace/modules'); if (r.ok) setMods(r.data); else setMsg(`Accès refusé : ${r.error}`); const s = await api('/marketplace/submissions'); if (s.ok) setSubs(s.data); };
+  const load = async () => { const r = await api('/marketplace/modules'); if (r.ok) setMods(r.data); else if (isModuleOff(r.error)) setOff(true); else setMsg(`Accès refusé : ${r.error}`); const s = await api('/marketplace/submissions'); if (s.ok) setSubs(s.data); };
   useEffect(() => { void load(); }, []);
   const open = async (n: string) => { const r = await api(`/marketplace/modules/${n}`); if (r.ok) { setSel(r.data); setAccept([]); } };
   const act = async (path: string, body?: unknown) => { const r = await api(path, { method: 'POST', body, online: true }); setMsg(r.ok ? 'Fait' : `Refusé : ${r.error}`); await load(); if (sel) await open(sel.name); };
@@ -15,6 +16,7 @@ export default function MarketplacePage() {
   const submit = async () => { try { await act('/marketplace/submissions', { manifest: JSON.parse(sub.manifest), handlers_source: JSON.parse(sub.handlers || '{}') }); } catch { setMsg('JSON invalide'); } };
   return (
     <Shell>
+      {off && <ModuleOff what="La marketplace de modules" />}
       <h1>Marketplace de modules</h1><p role="status">{msg}</p>
       <ul>{mods.map((m) => <li key={m.name}><button onClick={() => open(m.name)}>{m.name}</button> v{m.version} — {m.description} {m.installed ? '(installé)' : ''} {m.rating ? `★ ${m.rating} (${m.reviews})` : ''} {m.update_available ? '— mise à jour disponible' : ''} <em>risque : {m.risk}</em></li>)}</ul>
       {sel && <section aria-label="détail du module"><h2>{sel.name} v{sel.version}</h2><p>{sel.manifest?.description}</p>{sel.findings?.length > 0 && <ul aria-label="constats de la revue">{sel.findings.map((f: any, k: number) => <li key={k}>{typeof f === 'string' ? f : JSON.stringify(f)}</li>)}</ul>}<p>Note moyenne : {sel.summary?.average ?? '—'} ({sel.summary?.count ?? 0} avis)</p>
