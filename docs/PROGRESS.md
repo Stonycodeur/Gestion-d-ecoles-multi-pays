@@ -436,3 +436,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test API : le Super-Admin racine obtient toutes les capacités de `/me/abilities` (les 8 booléens) dans une école qu'il nomme, et ouvre les routes de réglage, de classes et d'élèves. Les écrans web et mobile sont pilotés par ces capacités, donc aucun écran ne lui est masqué.
 - Vérifié avant : `main` (2234727) vert en CI et déployé sur Render (API et web).
 - Limite : pas de test d'interface mobile avec un compte root (le sandbox ne délivre jamais de jeton root, par conception ; le root se connecte au mobile par OIDC avec un code d'école).
+
+## Phase 55 — Le root voit le GPS sans consentement (D-074 révisée)
+- Décision du propriétaire : le Super-Admin racine voit la position en direct, l'historique et les événements d'un élève sans consentement parent. Parents, direction et autres rôles restent soumis au consentement (test : tous les autres rôles gardent le 403).
+- Garde-fous : chaque consultation du root est journalisée (`root_view_live`, `root_view_history`, `root_view_events`) et visible par les parents dans le journal d'accès ; la politique de confidentialité (FR/EN) l'indique.
+- À valider : la base légale (loi gabonaise n°001/2011 modifiée par la loi n°025/2023) avec un conseil local ; les déclarations « Data safety » / « App Privacy » des stores doivent mentionner cet accès administrateur (docs/PUBLICATION_STORES.md, à relire avant soumission).
+- Reste : test d'interface mobile avec un jeton root signé (le sandbox n'en délivre pas).

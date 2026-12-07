@@ -4,6 +4,7 @@ import request from 'supertest';
 import { join } from 'node:path';
 import { Pool } from 'pg';
 import { signWebhook } from '@ecolemanager/shared';
+import { SignJWT } from 'jose';
 
 process.env.AUTH_MODE = 'sandbox';
 process.env.SANDBOX_JWT_SECRET = 'r'.repeat(40);
@@ -197,13 +198,19 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     expect(live.position.lat).toBeCloseTo(0.51, 3); expect(live.state.out_of_zone).toBe(true);
     await call('get', `/gps/students/${ids.s1}/live`, guardian2T).expect(403);        // linked guardian but has not consented with this account
     for (const t of [otherGuardianT, studentT, teacherT, headT]) await call('get', `/gps/students/${ids.s1}/live`, t).expect(403);
+    // D-074: the root super-admin sees without a guardian's consent (nobody else does), and the guardians can see in the log that it looked
+    const rootT = await new SignJWT({ roles: ['root_super_admin'] }).setSubject(U(9000)).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SANDBOX_JWT_SECRET!));
+    const asRoot = (path: string) => request(server).get(path).set('Authorization', `Bearer ${rootT}`).set('X-Tenant', 'e2e_h');
+    expect((await asRoot(`/gps/students/${ids.s1}/live`).expect(200)).body.position.lat).toBeCloseTo(0.51, 3);
+    expect((await asRoot(`/gps/students/${ids.s1}/history`).expect(200)).body.length).toBeGreaterThanOrEqual(5);
+    await asRoot(`/gps/students/${ids.s1}/events`).expect(200);
     const hist = (await call('get', `/gps/students/${ids.s1}/history`, guardianT).expect(200)).body;
     expect(hist.length).toBeGreaterThanOrEqual(5);
     const raw = (await admin.query('SELECT enc FROM tenant_e2e_h.gps_positions LIMIT 3')).rows.map((r) => r.enc).join('');
     expect(raw).not.toMatch(/"lat"|"lng"/);   // plaintext JSON never reaches the table
     expect((await call('get', `/gps/students/${ids.s1}/events`, guardianT).expect(200)).body.map((e: any) => e.type)).toEqual(expect.arrayContaining(['arrival', 'exit', 'out_of_zone']));
     const log = (await call('get', `/gps/students/${ids.s1}/access-log`, guardianT).expect(200)).body;
-    expect(log.map((l: any) => l.action)).toEqual(expect.arrayContaining(['view_live', 'view_history']));
+    expect(log.map((l: any) => l.action)).toEqual(expect.arrayContaining(['view_live', 'view_history', 'root_view_live', 'root_view_history', 'root_view_events']));
     await call('get', `/gps/students/${ids.s1}/access-log`, headT).expect(200);
     await call('get', `/gps/students/${ids.s1}/access-log`, otherGuardianT).expect(403);
   });

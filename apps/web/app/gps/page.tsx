@@ -16,7 +16,7 @@ export default function GpsPage() {
   const refresh = async () => {
     if (!kid) return;
     const c = await api(`/gps/students/${kid}/consent`); setConsent(c.ok ? c.data : null);
-    const l = await api(`/gps/students/${kid}/live`); setLive(l.ok ? l.data : null); if (!l.ok) setMsg(/consent/i.test(l.error ?? '') ? 'Aucun consentement actif d’un parent : la position n’est pas visible (protection des mineurs, y compris pour le Super-Admin racine). Zones et journal d’accès restent consultables.' : l.error ?? '');
+    const l = await api(`/gps/students/${kid}/live`); setLive(l.ok ? l.data : null); if (!l.ok) setMsg(/consent/i.test(l.error ?? '') ? 'Aucun consentement actif d’un parent : la position n’est pas visible (sauf pour le Super-Admin racine, dont chaque consultation est inscrite au journal d’accès).' : l.error ?? '');
     const e = await api(`/gps/students/${kid}/events`); setEvents(e.ok ? e.data : []);
     const a = await api(`/gps/students/${kid}/access-log`); setLog(a.ok ? a.data : []);
   };
