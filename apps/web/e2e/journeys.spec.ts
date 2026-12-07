@@ -207,3 +207,29 @@ for (const role of ['student', 'guardian']) {
     await expect(page.getByText('Académique', { exact: false }).first()).toBeVisible();
   });
 }
+
+test('a student requests an internship, the head approves it, the student sees it approved', async ({ page, browser }) => {
+  const organisation = `Entreprise ${Date.now()}`;
+  await loginAs(page, 'ga_lycee', 'student');
+  await page.goto('/orientation');
+  await expect(page.locator('select').first().locator('option')).not.toHaveCount(1);
+  await page.getByLabel('organisme').fill(organisation);
+  await page.getByLabel('tuteur').fill('M. Moussavou');
+  await page.getByLabel('début').fill('2035-03-02');
+  await page.getByLabel('fin').fill('2035-03-13');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByRole('status')).toHaveText('Demande de stage envoyée');
+  await expect(page.getByRole('listitem').filter({ hasText: organisation })).toContainText('requested');
+
+  const ctx = await browser.newContext(); const head = await ctx.newPage();
+  await loginAs(head, 'ga_lycee', 'head');
+  await head.goto('/orientation');
+  await head.getByRole('listitem').filter({ hasText: organisation }).getByRole('button', { name: 'Valider' }).click();
+  await expect(head.getByRole('status')).toHaveText('Stage : approved');
+  await ctx.close();
+
+  await page.reload();
+  const mine = page.getByRole('listitem').filter({ hasText: organisation });
+  await expect(mine).toContainText('approved');
+  await expect(mine.getByRole('button', { name: 'Démarrer' })).toBeVisible();
+});
