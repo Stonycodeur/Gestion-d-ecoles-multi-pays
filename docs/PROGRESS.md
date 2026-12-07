@@ -415,3 +415,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Fait : l'écran Absences de l'application mobile affiche, pour les rôles ayant `absences:validate` (nouvelle capacité dans `/me/abilities`), la liste « Justificatifs à valider » avec Accepter / Refuser (connexion requise, comme sur le web). Test d'intégration Android : la direction voit la section.
 - Limite : la décision n'est pas mise en file hors ligne (elle exige une connexion) ; non testé sur appareil réel.
 - Reste : parcours OAA côté élève, essais sur appareils réels et avec identifiants fournisseurs.
+
+## Phase 51 — OAA visible par l'élève et le parent sur le web
+- Constat : sur le web, `/oaa` n'offrait que la liste par classe et les pénalités (réservées au personnel) ; un élève ou un parent ne voyait pas son propre score, contrairement au mobile.
+- Corrigé : pour les rôles élève et parent, la page affiche le score de leur(s) enfant(s) dans l'échelle active, les seuils et l'historique, sans liste de classe ni pénalités. Parcours e2e pour les deux rôles.
+- Reste : essais sur appareils réels et avec identifiants fournisseurs ; confirmation de la connexion en production depuis un navigateur.
