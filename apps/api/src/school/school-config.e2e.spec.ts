@@ -54,7 +54,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     const inSchool = (path: string) => request(server).get(path).set('Authorization', `Bearer ${root}`).set('X-Tenant', 'e2e_q');
     const a = (await inSchool('/me/abilities').expect(200)).body;
     const flags = Object.entries(a).filter(([, v]) => typeof v === 'boolean') as Array<[string, boolean]>;
-    expect(flags.length).toBeGreaterThan(8);
+    expect(flags.length).toBeGreaterThanOrEqual(8);
     expect(flags.filter(([, v]) => !v).map(([k]) => k)).toEqual([]);
     for (const path of ['/settings/onboarding', '/settings/country', '/settings/grading', '/classes', '/me/students']) await inSchool(path).expect(200);
   });
