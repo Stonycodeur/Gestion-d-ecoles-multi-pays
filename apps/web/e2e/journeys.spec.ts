@@ -195,3 +195,15 @@ test('a student plays a quiz published by a teacher of their class and sees the 
   await expect(page.getByRole('status').first()).toContainText('Score 100/100');
   await expect(page.getByRole('status').first()).toContainText('XP');
 });
+
+for (const role of ['student', 'guardian']) {
+  test(`a ${role} sees their own OAA score and thresholds, without the class list or penalties`, async ({ page }) => {
+    await loginAs(page, 'ga_lycee', role);
+    await page.goto('/oaa');
+    await expect(page.getByText(/^Seuils : avertissement/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: /\d/ }).first()).toBeVisible();
+    await expect(page.getByLabel('classe')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Pénalités proposées' })).toHaveCount(0);
+    await expect(page.getByText('Académique', { exact: false }).first()).toBeVisible();
+  });
+}
