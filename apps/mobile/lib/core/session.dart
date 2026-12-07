@@ -70,16 +70,20 @@ class SessionNotifier extends StateNotifier<Session> {
     }
     state = Session(school: school, token: token);
     _schedule(exp);
+    try { // offline at start: the session still opens, the modules come back with the connection
+      final mods = await _ref.read(apiProvider).activeModules(school, token);
+      if (state.token == token) state = Session(school: school, token: token, modules: mods);
+    } catch (_) {}
   }
 
   /// Hosted password flow: the school and the role come from the token (access-token hook), never from the form.
-  Future<void> signInWithPassword(String email, String password) async {
+  Future<void> signInWithPassword(String email, String password, {String? school}) async {
     final api = _ref.read(apiProvider);
     final store = _ref.read(tokenStoreProvider);
     final cfg = await _config();
     final t = await _ref.read(oidcProvider).passwordSignIn(cfg, email, password);
     if (t == null) throw Exception('Email ou mot de passe incorrect / wrong email or password');
-    final s = tenantFromToken(t.accessToken);
+    final s = resolveSchool(t.accessToken, school);
     if (s == null) throw Exception('Compte non rattaché à un établissement / account not linked to a school');
     await OfflineData.onSignIn(store, '$s|${jwtClaims(t.accessToken)['sub']}');
     await _persist(s, t);

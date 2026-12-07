@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ecolemanager_mobile/core/session.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ecolemanager_mobile/main.dart';
 
 /// Runs on an Android emulator against a real API (sandbox auth, demo seed Gabon) reachable at API_BASE (default http://10.0.2.2:3000).
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  const rootToken = String.fromEnvironment('ROOT_TEST_TOKEN');
+
+  // every test starts like a fresh install: no saved session from the previous one
+  setUp(() async { await ProviderContainer().read(tokenStoreProvider).clear(); });
 
   Future<void> signIn(WidgetTester tester, String school, String role) async {
     await tester.pumpWidget(const ProviderScope(child: EcoleApp()));
@@ -50,6 +55,30 @@ void main() {
     expect(find.textContaining('Justifications to review'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('closing and reopening the app resumes the saved session without signing in again', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
+    expect(find.text('Timetable'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());                                     // the app is closed
+    await tester.pumpWidget(const ProviderScope(child: EcoleApp()));               // and opened again
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text('Timetable'), findsOneWidget);
+    expect(find.byKey(const Key('go-login')), findsNothing);
+  });
+
+  testWidgets('the root super-admin works in the school it names and sees every screen of the head', (tester) async {
+    final container = ProviderContainer();
+    final store = container.read(tokenStoreProvider);
+    await store.write('school', 'ga_lycee');
+    await store.write('token', rootToken);
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const EcoleApp()));
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+    for (final label in ['Timetable', 'Grades', 'Absences']) { expect(find.text(label), findsOneWidget, reason: label); }
+    await tester.tap(find.text('Absences'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.textContaining('Justifications to review'), findsOneWidget);   // the root may validate
+    expect(tester.takeException(), isNull);
+  }, skip: rootToken.isEmpty);
 
   testWidgets('a student sees the same school with only the screens its role allows', (tester) async {
     await signIn(tester, 'ga_lycee', 'student');

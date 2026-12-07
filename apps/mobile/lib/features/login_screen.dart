@@ -36,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_pwd) {
       setState(() { _busy = true; _error = null; });
       try {
-        await ref.read(sessionProvider.notifier).signInWithPassword(_email.text, _password.text);
+        await ref.read(sessionProvider.notifier).signInWithPassword(_email.text, _password.text, school: _code.text);
       } catch (e) {
         setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
       } finally {
@@ -70,6 +70,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'Email')),
                 const SizedBox(height: 16),
                 TextField(controller: _password, obscureText: true, autofillHints: const [AutofillHints.password], decoration: InputDecoration(labelText: 'Mot de passe / Password', errorText: _error)),
+                const SizedBox(height: 16),
+                TextField(key: const Key('root-school'), controller: _code, decoration: const InputDecoration(labelText: 'Code établissement (Super-Admin seulement) / School code (root only)')),
                 const SizedBox(height: 24),
                 FilledButton(onPressed: _busy ? null : _submit, child: Text(t.login)),
               ])

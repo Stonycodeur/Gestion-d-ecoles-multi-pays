@@ -48,6 +48,17 @@ Map<String, dynamic> jwtClaims(String jwt) {
 /// The school (tenant) comes from the token, never from what the user typed.
 String? tenantFromToken(String jwt) => jwtClaims(jwt)['tenant'] as String?;
 
+/// The platform's root super-admin belongs to no school.
+bool isRootToken(String jwt) => (jwtClaims(jwt)['roles'] as List?)?.contains('root_super_admin') == true;
+
+/// The school a session works in: the token's own school, or — for the root only — the code it typed.
+String? resolveSchool(String jwt, String? typed) {
+  final own = tenantFromToken(jwt);
+  if (own != null) return own;
+  final code = (typed ?? '').trim().toLowerCase();
+  return isRootToken(jwt) && RegExp(r'^[a-z0-9_]{2,40}$').hasMatch(code) ? code : null;
+}
+
 /// Seconds to wait before renewing: 60 s before expiry, never negative.
 Duration refreshDelay(DateTime? expiresAt, DateTime now) {
   if (expiresAt == null) return const Duration(minutes: 4);
