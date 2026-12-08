@@ -468,3 +468,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Constat : **accepter une demande d'inscription en ligne comportant une date de naissance échouait** (« birth_date must be YYYY-MM-DD ») : la date était lue comme objet puis mal formatée. Corrigé (lecture en texte côté SQL) ; aucune inscription en ligne avec date de naissance n'aurait pu aboutir en production avant ce correctif.
 - Tests e2e : le visiteur candidate sans compte, l'administrateur accepte, l'élève est créé (OAA et facture initialisés) ; le formulaire public refuse l'envoi sans consentement.
 - Vérifié : `main` (7db99b4) vert en CI et déployé sur Render.
+
+## Phase 62 — L'élève accepté existe vraiment
+- Le parcours d'inscription en ligne vérifie maintenant, après l'acceptation, que l'élève est dans la classe choisie et qu'une facture d'inscription a été émise ; le test attend que la page publique soit prête avant de remplir (un aléa de chargement faisait échouer la première tentative).
+- Vérifié : `main` (67d6a9d) vert en CI et déployé sur Render, donc le correctif de la date de naissance (phase 61) est en production.
+- Reste : parcours de candidature à une formation universitaire jusqu'à l'acceptation ; essais sur appareils réels et avec identifiants externes.
