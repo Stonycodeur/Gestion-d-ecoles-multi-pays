@@ -459,3 +459,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 59 — Parcours comptable et inspecteur
 - Fait : parcours e2e « le comptable enregistre un paiement en espèces et obtient un numéro de reçu » ; « l'inspecteur lit les séances sans pouvoir rien modifier (pas de formulaire, pas d'élèves, pas de paiements ni de notes dans le menu) et perd l'accès dès que l'administrateur révoque son compte ».
 - Précisé : les comptes inspecteurs sont créés par l'administration (la direction valide les transmissions ministérielles) ; aucun défaut applicatif trouvé dans ces deux parcours.
+
+## Phase 60 — Parcours assistant d'éducation
+- Fait : parcours e2e « l'assistant d'éducation pointe une absence, refuse un justificatif insuffisant ; le parent voit le refus et peut envoyer un nouveau motif » (l'assistant n'a pas de formulaire de saisie de séances). Aucun défaut applicatif trouvé.
+- Vérifié : `main` (1991a92) vert en CI et déployé sur Render (API et web).
