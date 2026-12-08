@@ -254,13 +254,13 @@ const signedRoot = () => {
   return `${head}.${require('node:crypto').createHmac('sha256', process.env.SANDBOX_JWT_SECRET ?? 'e'.repeat(40)).update(head).digest('base64url')}`;
 };
 
-test('an inspector reads the lessons only, and loses access the moment the head revokes the account', async ({ page }) => {
+test('an inspector reads the lessons only, and loses access the moment the administrator revokes the account', async ({ page }) => {
   const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
   const mods = (await (await page.request.get(`${API}/modules`, { headers: H(signedRoot()) })).json()).modules ?? [];
   for (const m of mods.filter((x: any) => /ministry/.test(x.name))) await page.request.post(`${API}/modules/${m.name}/enable`, { headers: H(signedRoot()), data: {} });
 
   const inspectorId = '00000000-0000-4000-8000-0000000000b7';
-  const head = await tokenFor(page, 'head', 'ga_lycee', true);
+  const head = await tokenFor(page, 'admin', 'ga_lycee', true);   // inspector accounts are an administration task
   const created = await page.request.post(`${API}/ministry/inspectors`, { headers: H(head), data: { user_id: inspectorId, display_name: 'Inspecteur test', expires_at: new Date(Date.now() + 5 * 86400000).toISOString() } });
   expect(created.status()).toBe(201);
   const account = await created.json();
