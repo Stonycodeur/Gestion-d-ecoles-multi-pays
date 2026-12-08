@@ -313,6 +313,7 @@ test('the education assistant records an absence, refuses a weak justification, 
 test('a visitor applies online without an account; the administrator accepts and the student is created', async ({ page, browser }) => {
   const last = `Candidat${Date.now()}`;
   await page.goto('/ecole/ga_lycee/enrol');                                            // public page: no sign-in
+  await expect(page.getByLabel('Niveau demandé').locator('option')).not.toHaveCount(1);   // the page is hydrated and the levels are loaded
   await page.getByLabel('Prénom').fill('Aimé');
   await page.getByLabel('Nom', { exact: true }).fill(last);
   await page.getByLabel('Date de naissance').fill('2010-05-04');
@@ -332,11 +333,21 @@ test('a visitor applies online without an account; the administrator accepts and
   await row.getByRole('button', { name: 'Accepter' }).click();
   await expect(admin.getByRole('status')).toHaveText('Élève créé (OAA et facture initialisés)');
   await expect(admin.getByRole('listitem').filter({ hasText: last })).toContainText('accepted');
+
+  // the new student really exists, in the chosen class, with an enrolment invoice
+  const H = { authorization: `Bearer ${await tokenFor(page, 'admin', 'ga_lycee', true)}`, 'x-tenant': 'ga_lycee' };
+  const classes = await (await page.request.get(`${API}/classes`, { headers: H })).json();
+  const roster = await (await page.request.get(`${API}/students?class_id=${classes[0].id}&limit=500`, { headers: H })).json();
+  const created = (Array.isArray(roster) ? roster : roster.items ?? roster.data ?? []).find((x: any) => x.last_name === last);
+  expect(created, 'the accepted applicant is a student of the chosen class').toBeTruthy();
+  const invoices = await (await page.request.get(`${API}/invoices?student_id=${created.id}`, { headers: H })).json();
+  expect((Array.isArray(invoices) ? invoices : invoices.items ?? invoices.data ?? []).length, 'an enrolment invoice was issued').toBeGreaterThan(0);
   await ctx.close();
 });
 
 test('the public form refuses a request without consent and the honeypot catches bots', async ({ page }) => {
   await page.goto('/ecole/ga_lycee/enrol');
+  await expect(page.getByLabel('Niveau demandé').locator('option')).not.toHaveCount(1);
   await page.getByLabel('Prénom').fill('Test');
   await page.getByLabel('Nom', { exact: true }).fill('SansConsentement');
   await page.getByLabel('Niveau demandé').selectOption({ index: 1 });
