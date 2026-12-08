@@ -343,5 +343,5 @@ test('the public form refuses a request without consent and the honeypot catches
   await page.getByLabel('Responsable légal').fill('Parent');
   await page.getByRole('button', { name: 'Envoyer la demande' }).click();
   await expect(page.getByText('Votre demande est bien envoyée')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('form [role=alert]')).toBeVisible();
 });
