@@ -455,3 +455,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 58 — Synchronisation du rapport final
 - `docs/RAPPORT_FINAL.md` : lignes GPS (accès du root, journal, réserve juridique) et hors ligne (reprise de session) mises à jour.
 - Vérifié : `main` (4362bd3) vert en CI et déployé sur Render (API et web).
+
+## Phase 59 — Parcours comptable et inspecteur
+- Fait : parcours e2e « le comptable enregistre un paiement en espèces et obtient un numéro de reçu » ; « l'inspecteur lit les séances sans pouvoir rien modifier (pas de formulaire, pas d'élèves, pas de paiements ni de notes dans le menu) et perd l'accès dès que l'administrateur révoque son compte ».
+- Précisé : les comptes inspecteurs sont créés par l'administration (la direction valide les transmissions ministérielles) ; aucun défaut applicatif trouvé dans ces deux parcours.
