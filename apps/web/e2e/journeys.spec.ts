@@ -313,6 +313,7 @@ test('the education assistant records an absence, refuses a weak justification, 
 test('a visitor applies online without an account; the administrator accepts and the student is created', async ({ page, browser }) => {
   const last = `Candidat${Date.now()}`;
   await page.goto('/ecole/ga_lycee/enrol');                                            // public page: no sign-in
+  await expect(page.getByLabel('Niveau demandé').locator('option')).not.toHaveCount(1);   // the page is hydrated and the levels are loaded
   await page.getByLabel('Prénom').fill('Aimé');
   await page.getByLabel('Nom', { exact: true }).fill(last);
   await page.getByLabel('Date de naissance').fill('2010-05-04');
@@ -346,6 +347,7 @@ test('a visitor applies online without an account; the administrator accepts and
 
 test('the public form refuses a request without consent and the honeypot catches bots', async ({ page }) => {
   await page.goto('/ecole/ga_lycee/enrol');
+  await expect(page.getByLabel('Niveau demandé').locator('option')).not.toHaveCount(1);
   await page.getByLabel('Prénom').fill('Test');
   await page.getByLabel('Nom', { exact: true }).fill('SansConsentement');
   await page.getByLabel('Niveau demandé').selectOption({ index: 1 });
