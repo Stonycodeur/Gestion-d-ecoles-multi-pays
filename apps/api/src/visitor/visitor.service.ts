@@ -100,7 +100,7 @@ export class VisitorService {
   /** Accepting creates the student through the regular enrolment path (initial OAA score, enrolment invoice). Rejecting needs no side effect. */
   async decide(slug: string, p: Principal, id: string, b: any) {
     this.authorize(p, slug, 'applications:manage');
-    const app = await this.tx(slug, async (q) => (await q('SELECT * FROM visitor_applications WHERE id = $1 FOR UPDATE', [uuid(id, 'id')]))[0]);
+    const app = await this.tx(slug, async (q) => (await q('SELECT *, birth_date::text AS birth_date_iso FROM visitor_applications WHERE id = $1 FOR UPDATE', [uuid(id, 'id')]))[0]);
     if (!app) throw new NotFoundException('application not found');
     if (app.status !== 'pending') throw new BadRequestException('application already decided');
     if (b?.accept !== true) {
@@ -109,7 +109,7 @@ export class VisitorService {
       return { application: r, student: null };
     }
     const created = await this.pedagogy.createStudent(slug, p.id, {
-      first_name: app.first_name, last_name: app.last_name, birth_date: app.birth_date ? String(app.birth_date).slice(0, 10) : undefined, class_id: b.class_id,
+      first_name: app.first_name, last_name: app.last_name, birth_date: app.birth_date_iso ?? undefined, class_id: b.class_id,
       guardians: [{ full_name: app.guardian_name, relation: 'guardian', email: app.guardian_email ?? undefined, phone: app.guardian_phone ?? undefined }],
     });
     const r = await this.tx(slug, async (q) => (await q("UPDATE visitor_applications SET status = 'accepted', student_id = $2, decided_by = $3, decided_at = NOW() WHERE id = $1 RETURNING *", [app.id, created.student.id, p.id]))[0]);

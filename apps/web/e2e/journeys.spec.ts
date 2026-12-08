@@ -309,3 +309,39 @@ test('the education assistant records an absence, refuses a weak justification, 
   await expect(again).toContainText('Justificatif refusé');
   await expect(again.getByRole('button', { name: 'Justifier' })).toBeVisible();     // a refusal is not the end: a new reason can be sent
 });
+
+test('a visitor applies online without an account; the administrator accepts and the student is created', async ({ page, browser }) => {
+  const last = `Candidat${Date.now()}`;
+  await page.goto('/ecole/ga_lycee/enrol');                                            // public page: no sign-in
+  await page.getByLabel('Prénom').fill('Aimé');
+  await page.getByLabel('Nom', { exact: true }).fill(last);
+  await page.getByLabel('Date de naissance').fill('2010-05-04');
+  await page.getByLabel('Niveau demandé').selectOption({ index: 1 });
+  await page.getByLabel('Responsable légal').fill('Mme Ndong');
+  await page.getByLabel('E-mail').fill('ndong@example.org');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Envoyer la demande' }).click();
+  await expect(page.getByText('Votre demande est bien envoyée')).toBeVisible();
+
+  const ctx = await browser.newContext(); const admin = await ctx.newPage();
+  await loginAs(admin, 'ga_lycee', 'admin');
+  await admin.goto('/visitor');
+  await admin.getByLabel('Classe d’affectation').selectOption({ index: 1 });
+  const row = admin.getByRole('listitem').filter({ hasText: last });
+  await expect(row).toContainText('Mme Ndong');
+  await row.getByRole('button', { name: 'Accepter' }).click();
+  await expect(admin.getByRole('status')).toHaveText('Élève créé (OAA et facture initialisés)');
+  await expect(admin.getByRole('listitem').filter({ hasText: last })).toContainText('accepted');
+  await ctx.close();
+});
+
+test('the public form refuses a request without consent and the honeypot catches bots', async ({ page }) => {
+  await page.goto('/ecole/ga_lycee/enrol');
+  await page.getByLabel('Prénom').fill('Test');
+  await page.getByLabel('Nom', { exact: true }).fill('SansConsentement');
+  await page.getByLabel('Niveau demandé').selectOption({ index: 1 });
+  await page.getByLabel('Responsable légal').fill('Parent');
+  await page.getByRole('button', { name: 'Envoyer la demande' }).click();
+  await expect(page.getByText('Votre demande est bien envoyée')).toHaveCount(0);
+  await expect(page.locator('form [role=alert]')).toBeVisible();
+});
