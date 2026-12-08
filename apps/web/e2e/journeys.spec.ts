@@ -233,3 +233,48 @@ test('a student requests an internship, the head approves it, the student sees i
   await expect(mine).toContainText('approved');
   await expect(mine.getByRole('button', { name: 'Démarrer' })).toBeVisible();
 });
+
+test('the accountant records a cash payment and gets a receipt number', async ({ page }) => {
+  await loginAs(page, 'ga_lycee', 'accountant');
+  await page.goto('/payments');
+  await expect(page.getByText(/^Facturé /)).toBeVisible();
+  const invoice = page.getByLabel('facture');
+  await expect(invoice.locator('option')).not.toHaveCount(1);
+  await invoice.selectOption({ index: 1 });
+  await page.getByLabel('mode').selectOption('cash');
+  await page.getByLabel('montant').fill('1000');
+  await page.getByLabel('référence').fill(`QR-${Date.now()}`);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('status')).toContainText('Enregistré : reçu');
+});
+
+const signedRoot = () => {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '00000000-0000-4000-8000-0000000000aa', roles: ['root_super_admin'], iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3000 })}`;
+  return `${head}.${require('node:crypto').createHmac('sha256', process.env.SANDBOX_JWT_SECRET ?? 'e'.repeat(40)).update(head).digest('base64url')}`;
+};
+
+test('an inspector reads the lessons only, and loses access the moment the head revokes the account', async ({ page }) => {
+  const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
+  const mods = (await (await page.request.get(`${API}/modules`, { headers: H(signedRoot()) })).json()).modules ?? [];
+  for (const m of mods.filter((x: any) => /ministry/.test(x.name))) await page.request.post(`${API}/modules/${m.name}/enable`, { headers: H(signedRoot()), data: {} });
+
+  const inspectorId = '00000000-0000-4000-8000-0000000000b7';
+  const head = await tokenFor(page, 'head', 'ga_lycee', true);
+  const created = await page.request.post(`${API}/ministry/inspectors`, { headers: H(head), data: { user_id: inspectorId, display_name: 'Inspecteur test', expires_at: new Date(Date.now() + 5 * 86400000).toISOString() } });
+  expect(created.status()).toBe(201);
+  const account = await created.json();
+  const token = (await (await page.request.post(`${API}/auth/sandbox/token`, { headers: { 'x-tenant': 'ga_lycee' }, data: { sub: inspectorId, role: 'inspector', tenant: 'ga_lycee' } })).json()).access_token as string;
+
+  await page.addInitScript(([t]) => sessionStorage.setItem('em_session', JSON.stringify({ school: 'ga_lycee', token: t })), [token]);
+  await page.goto('/lessons');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publier' })).toHaveCount(0);          // reads, never writes
+  const links = await page.locator('nav[aria-label] a[href^="/"]').evaluateAll((els) => els.map((a) => (a as HTMLAnchorElement).getAttribute('href')));
+  expect(links).not.toContain('/payments');
+  expect(links).not.toContain('/grades');
+  expect((await page.request.get(`${API}/students`, { headers: H(token) })).status()).toBe(403);
+
+  expect((await page.request.post(`${API}/ministry/inspectors/${account.id}/revoke`, { headers: H(head), data: {} })).status()).toBe(201);
+  expect((await page.request.get(`${API}/lessons`, { headers: H(token) })).status()).toBe(403);
+});
