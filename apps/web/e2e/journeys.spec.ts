@@ -278,3 +278,34 @@ test('an inspector reads the lessons only, and loses access the moment the admin
   expect((await page.request.post(`${API}/ministry/inspectors/${account.id}/revoke`, { headers: H(head), data: {} })).status()).toBe(201);
   expect((await page.request.get(`${API}/lessons`, { headers: H(token) })).status()).toBe(403);
 });
+
+test('the education assistant records an absence, refuses a weak justification, and the parent can send a new one', async ({ page, browser }) => {
+  const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
+  const kids = await (await page.request.get(`${API}/me/students`, { headers: H(await tokenFor(page, 'guardian', 'ga_lycee', true)) })).json();
+  const day = new Date(Date.UTC(2005, 0, 1) + (Date.now() % 4000) * 86400000).toISOString().slice(0, 10);
+  const assistant = await tokenFor(page, 'education_assistant');
+  const made = await page.request.post(`${API}/absences`, { headers: H(assistant), data: { student_id: kids[0].id, on_date: day, kind: 'absence', period_index: 0 } });
+  expect(made.status(), 'the assistant may record absences').toBe(201);
+
+  await loginAs(page, 'ga_lycee', 'guardian');
+  await page.goto('/absences');
+  const line = page.getByRole('listitem').filter({ hasText: day });
+  await line.getByRole('button', { name: 'Justifier' }).click();
+  await line.getByLabel('motif').fill('Pas envie');
+  await line.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByRole('status')).toHaveText('Justificatif envoyé');
+
+  const ctx = await browser.newContext(); const staff = await ctx.newPage();
+  await loginAs(staff, 'ga_lycee', 'education_assistant');
+  await staff.goto('/absences');
+  await expect(staff.getByRole('button', { name: 'Publier' })).toHaveCount(0);
+  const pending = staff.getByRole('region', { name: 'Justificatifs à traiter' }).getByRole('listitem').filter({ hasText: 'Pas envie' });
+  await pending.getByRole('button', { name: /^Refuser/ }).click();
+  await expect(staff.getByRole('status').filter({ hasText: 'Justificatif refusé' })).toBeVisible();
+  await ctx.close();
+
+  await page.reload();
+  const again = page.getByRole('listitem').filter({ hasText: day });
+  await expect(again).toContainText('Justificatif refusé');
+  await expect(again.getByRole('button', { name: 'Justifier' })).toBeVisible();     // a refusal is not the end: a new reason can be sent
+});
