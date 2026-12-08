@@ -332,6 +332,15 @@ test('a visitor applies online without an account; the administrator accepts and
   await row.getByRole('button', { name: 'Accepter' }).click();
   await expect(admin.getByRole('status')).toHaveText('Élève créé (OAA et facture initialisés)');
   await expect(admin.getByRole('listitem').filter({ hasText: last })).toContainText('accepted');
+
+  // the new student really exists, in the chosen class, with an enrolment invoice
+  const H = { authorization: `Bearer ${await tokenFor(page, 'admin', 'ga_lycee', true)}`, 'x-tenant': 'ga_lycee' };
+  const classes = await (await page.request.get(`${API}/classes`, { headers: H })).json();
+  const roster = await (await page.request.get(`${API}/students?class_id=${classes[0].id}&limit=500`, { headers: H })).json();
+  const created = (Array.isArray(roster) ? roster : roster.items ?? roster.data ?? []).find((x: any) => x.last_name === last);
+  expect(created, 'the accepted applicant is a student of the chosen class').toBeTruthy();
+  const invoices = await (await page.request.get(`${API}/invoices?student_id=${created.id}`, { headers: H })).json();
+  expect((Array.isArray(invoices) ? invoices : invoices.items ?? invoices.data ?? []).length, 'an enrolment invoice was issued').toBeGreaterThan(0);
   await ctx.close();
 });
 
