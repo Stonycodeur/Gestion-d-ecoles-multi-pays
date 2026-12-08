@@ -429,7 +429,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 53 — Accès complet du Super-Admin racine
 - Test e2e : le root ouvre chaque route de l'application (64, menu et pages hors menu) dans deux écoles, voit les formulaires de gestion (absences, séances, notes, OAA, messages, orientation) et peut activer puis utiliser les modules ministère, API publique et marketplace.
 - Corrigé : temps réel de la messagerie refusé au root (il nomme désormais l'école dans la connexion) ; classement `/play` en 403 pour le root et les Super-Admin de pays ; pages ministère, API publique et marketplace : message clair « Module non activé pour cette école » au lieu d'une erreur brute.
-- Exception documentée (D-074) : position GPS en direct soumise au consentement d'un parent, même pour le root.
+- Exception documentée (D-074) : position GPS en direct soumise au consentement d'un parent, même pour le root — **révisée en phase 55 : le root la voit sans consentement, chaque consultation journalisée**.
 - Limite : le test porte sur le web ; la navigation du root sur mobile n'est pas couverte par un test dédié.
 
 ## Phase 54 — Capacités du root vérifiées côté API (donc web et mobile)
@@ -451,3 +451,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Corrigé : `restore()` n'était appelé nulle part, donc fermer puis rouvrir l'application (même hors ligne) obligeait à se reconnecter ; la session enregistrée est maintenant reprise au démarrage (modules rechargés quand la connexion revient).
 - Corrigé : en mode mot de passe, un compte sans école dans son jeton (le Super-Admin racine) était refusé ; un champ optionnel « code établissement » permet au root de choisir l'école (`resolveSchool`, testé en unitaire).
 - Tests : unitaires (`root_school_test.dart`), intégration Android (reprise après réouverture ; le root, avec un jeton signé par `infra/ci/root-token.js`, voit les écrans de la direction et la validation des justificatifs).
+
+## Phase 58 — Synchronisation du rapport final
+- `docs/RAPPORT_FINAL.md` : lignes GPS (accès du root, journal, réserve juridique) et hors ligne (reprise de session) mises à jour.
+- Vérifié : `main` (4362bd3) vert en CI et déployé sur Render (API et web).
