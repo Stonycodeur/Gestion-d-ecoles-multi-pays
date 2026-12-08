@@ -345,6 +345,60 @@ test('a visitor applies online without an account; the administrator accepts and
   await ctx.close();
 });
 
+test('a university applicant applies to a one-seat programme from the public site; acceptance fills it and closes applications', async ({ page, browser }) => {
+  const code = `U${Date.now().toString().slice(-8)}`;
+  const title = `Master ${code}`;
+  const last = `Etudiant${Date.now()}`;
+  const ctx = await browser.newContext(); const admin = await ctx.newPage();
+  await loginAs(admin, 'ga_universite', 'admin');
+  await admin.goto('/formations');
+  const form = admin.getByRole('form', { name: 'Formation' });
+  await form.getByLabel('Code').fill(code);
+  await form.getByLabel('Intitulé').fill(title);
+  await form.getByLabel('Places').fill('1');
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(admin.getByRole('status')).toContainText('Formation enregistrée');
+
+  // public programme page -> "Candidater" carries the programme to the application form
+  await page.goto('/ecole/ga_universite/programs');
+  const item = page.getByRole('listitem').filter({ hasText: code });
+  await expect(item).toContainText('1 place(s) restante(s)');
+  await item.getByRole('link', { name: 'Candidater' }).click();
+  await page.waitForURL(/admissions\?formation=/);
+  await expect(page.getByLabel('Niveau demandé').or(page.getByLabel('Formation ou niveau demandé')).locator('option')).not.toHaveCount(1);
+  await expect(page.getByLabel('Formation souhaitée')).not.toHaveValue('');           // chosen programme is pre-selected
+  await page.getByLabel('Prénom').fill('Léa');
+  await page.getByLabel('Nom', { exact: true }).fill(last);
+  await page.getByLabel('Date de naissance').fill('2002-03-09');
+  await page.getByLabel('Formation ou niveau demandé').selectOption({ index: 1 });
+  await page.getByLabel('Personne à contacter').fill('Léa Mba');
+  await page.getByLabel('E-mail').fill('lea.mba@example.org');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Envoyer ma candidature' }).click();
+  await expect(page.getByText('Votre demande est bien envoyée')).toBeVisible();
+
+  // the administrator accepts: a student is created
+  await admin.goto('/visitor');
+  await admin.getByLabel('Classe d’affectation').selectOption({ index: 1 });
+  const row = admin.getByRole('listitem').filter({ hasText: last });
+  await expect(row).toContainText(title);
+  await row.getByRole('button', { name: 'Accepter' }).click();
+  await expect(admin.getByRole('status')).toHaveText('Élève créé (OAA et facture initialisés)');
+
+  // the only seat is taken: the public page shows it full and a second application is refused
+  await page.goto('/ecole/ga_universite/programs');
+  const full = page.getByRole('listitem').filter({ hasText: code });
+  await expect(full).toContainText('0 place(s) restante(s)');
+  await expect(full.getByRole('link', { name: 'Candidater' })).toHaveCount(0);
+  const list = await (await page.request.get(`${API}/public/ga_universite/formations`)).json();
+  const f = (Array.isArray(list) ? list : list.data ?? []).find((x: any) => x.code === code);
+  const lv = await (await page.request.get(`${API}/public/ga_universite/levels`)).json();
+  const level = (Array.isArray(lv) ? lv : lv.data ?? [])[0];
+  const second = await page.request.post(`${API}/public/ga_universite/apply`, { data: { first_name: 'Autre', last_name: 'Candidat', level_code: level, guardian_name: 'X', consent: true, formation_id: f?.id } });
+  expect(second.status(), 'a full programme refuses applications').toBe(409);
+  await ctx.close();
+});
+
 test('the public form refuses a request without consent and the honeypot catches bots', async ({ page }) => {
   await page.goto('/ecole/ga_lycee/enrol');
   await expect(page.getByLabel('Niveau demandé').locator('option')).not.toHaveCount(1);
