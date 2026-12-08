@@ -463,3 +463,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 ## Phase 60 — Parcours assistant d'éducation
 - Fait : parcours e2e « l'assistant d'éducation pointe une absence, refuse un justificatif insuffisant ; le parent voit le refus et peut envoyer un nouveau motif » (l'assistant n'a pas de formulaire de saisie de séances). Aucun défaut applicatif trouvé.
 - Vérifié : `main` (1991a92) vert en CI et déployé sur Render (API et web).
+
+## Phase 61 — Parcours du visiteur public et de l'administrateur
+- Constat : **accepter une demande d'inscription en ligne comportant une date de naissance échouait** (« birth_date must be YYYY-MM-DD ») : la date était lue comme objet puis mal formatée. Corrigé (lecture en texte côté SQL) ; aucune inscription en ligne avec date de naissance n'aurait pu aboutir en production avant ce correctif.
+- Tests e2e : le visiteur candidate sans compte, l'administrateur accepte, l'élève est créé (OAA et facture initialisés) ; le formulaire public refuse l'envoi sans consentement.
+- Vérifié : `main` (7db99b4) vert en CI et déployé sur Render.
