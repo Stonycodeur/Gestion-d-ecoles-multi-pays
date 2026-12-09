@@ -394,7 +394,7 @@ test('a university applicant applies to a one-seat programme from the public sit
   const f = (Array.isArray(list) ? list : list.data ?? []).find((x: any) => x.code === code);
   const lv = await (await page.request.get(`${API}/public/ga_universite/levels`)).json();
   const level = (Array.isArray(lv) ? lv : lv.data ?? [])[0];
-  const second = await page.request.post(`${API}/public/ga_universite/apply`, { data: { first_name: 'Autre', last_name: 'Candidat', level_code: level, guardian_name: 'X', consent: true, formation_id: f?.id } });
+  const second = await page.request.post(`${API}/public/ga_universite/apply`, { data: { first_name: 'Autre', last_name: 'Candidat', level_code: level, guardian_name: 'X', guardian_email: 'x@example.org', consent: true, formation_id: f?.id } });
   expect(second.status(), 'a full programme refuses applications').toBe(409);
   await ctx.close();
 });
