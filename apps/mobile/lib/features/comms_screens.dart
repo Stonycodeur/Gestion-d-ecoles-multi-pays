@@ -204,6 +204,7 @@ class _NewThreadState extends ConsumerState<NewThreadScreen> {
             return ListView(padding: const EdgeInsets.all(16), children: [
               DropdownButtonFormField<String>(
                 key: const Key('thread-recipient'),
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Destinataire / Recipient'),
                 value: _to,
                 items: [for (final d in people) DropdownMenuItem(value: '${d['user_id']}', child: Text('${d['display_name']} (${d['role']})', overflow: TextOverflow.ellipsis))],
