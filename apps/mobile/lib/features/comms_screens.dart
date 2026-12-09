@@ -108,15 +108,36 @@ class _PrefsState extends ConsumerState<NotificationPrefsScreen> {
   }
 }
 
-class ThreadsScreen extends ConsumerWidget {
+class ThreadsScreen extends ConsumerStatefulWidget {
   const ThreadsScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(sessionProvider);
+  ConsumerState<ThreadsScreen> createState() => _ThreadsState();
+}
+
+class _ThreadsState extends ConsumerState<ThreadsScreen> {
+  late Future<({dynamic data, bool fromCache})> _f;
+  @override
+  void initState() { super.initState(); _f = _load(); }
+  Future<({dynamic data, bool fromCache})> _load() {
+    final s = ref.read(sessionProvider);
+    return ref.read(apiProvider).getJson(s.school!, s.token!, '/threads', ref.read(cacheProvider));
+  }
+  Future<void> _compose() async {
+    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const NewThreadScreen()));
+    if (sent == true && mounted) setState(() => _f = _load());
+  }
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
+      floatingActionButton: FloatingActionButton(
+        key: const Key('new-thread'),
+        tooltip: 'Nouvelle conversation / New conversation',
+        onPressed: _compose,
+        child: const Icon(Icons.edit),
+      ),
       body: FutureBuilder(
-        future: ref.read(apiProvider).getJson(s.school!, s.token!, '/threads', ref.read(cacheProvider)),
+        future: _f,
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           if (snap.hasError) return Center(child: Text('${snap.error}'));
@@ -126,13 +147,78 @@ class ThreadsScreen extends ConsumerWidget {
               ListTile(
                 title: Text('${t['subject']}'),
                 trailing: (t['unread'] as int? ?? 0) > 0 ? CircleAvatar(radius: 12, child: Text('${t['unread']}')) : null,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ThreadScreen(id: t['id'] as String, subject: '${t['subject']}'))),
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ThreadScreen(id: t['id'] as String, subject: '${t['subject']}')));
+                  if (mounted) setState(() => _f = _load());
+                },
               ),
           ]);
         },
       ),
     );
   }
+}
+
+/// Starts a conversation: the recipient comes from the school directory (the API applies the "who may write to whom" rules and refuses the others).
+class NewThreadScreen extends ConsumerStatefulWidget {
+  const NewThreadScreen({super.key});
+  @override
+  ConsumerState<NewThreadScreen> createState() => _NewThreadState();
+}
+
+class _NewThreadState extends ConsumerState<NewThreadScreen> {
+  final _subject = TextEditingController();
+  final _body = TextEditingController();
+  late Future<({dynamic data, bool fromCache})> _dir;
+  String? _to;
+  String? _note;
+  bool _busy = false;
+  @override
+  void initState() {
+    super.initState();
+    final s = ref.read(sessionProvider);
+    _dir = ref.read(apiProvider).getJson(s.school!, s.token!, '/directory', ref.read(cacheProvider));
+  }
+  @override
+  void dispose() { _subject.dispose(); _body.dispose(); super.dispose(); }
+  Future<void> _send() async {
+    final s = ref.read(sessionProvider);
+    if (_to == null || _subject.text.trim().isEmpty || _body.text.trim().isEmpty) { setState(() => _note = 'Destinataire, objet et message requis / Recipient, subject and message required'); return; }
+    setState(() { _busy = true; _note = null; });
+    try {
+      final queued = await ref.read(apiProvider).post(s.school!, s.token!, '/threads', {'subject': _subject.text.trim(), 'member_ids': [_to], 'body': _body.text.trim()}, ref.read(queueProvider));
+      if (!mounted) return;
+      if (queued) { setState(() { _busy = false; _note = 'Hors ligne : message mis en file / queued'; }); return; }
+      Navigator.of(context).pop(true);
+    } catch (e) { if (mounted) setState(() { _busy = false; _note = 'Refusé / Refused : $e'; }); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Nouvelle conversation')),
+        body: FutureBuilder(
+          future: _dir,
+          builder: (c, snap) {
+            if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snap.hasError) return Center(child: Text('${snap.error}'));
+            final people = (snap.data!.data as List).cast<Map<String, dynamic>>();
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              DropdownButtonFormField<String>(
+                key: const Key('thread-recipient'),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Destinataire / Recipient'),
+                value: _to,
+                items: [for (final d in people) DropdownMenuItem(value: '${d['user_id']}', child: Text('${d['display_name']} (${d['role']})', overflow: TextOverflow.ellipsis))],
+                onChanged: (v) => setState(() => _to = v),
+              ),
+              TextField(key: const Key('thread-subject'), controller: _subject, decoration: const InputDecoration(labelText: 'Objet / Subject')),
+              TextField(key: const Key('thread-body'), controller: _body, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: 'Message')),
+              if (_note != null) Semantics(liveRegion: true, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_note!))),
+              const SizedBox(height: 12),
+              FilledButton(key: const Key('thread-send'), onPressed: _busy ? null : _send, child: const Text('Envoyer / Send')),
+            ]);
+          },
+        ),
+      );
 }
 
 class ThreadScreen extends ConsumerStatefulWidget {
