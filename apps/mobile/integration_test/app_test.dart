@@ -58,6 +58,7 @@ void main() {
 
   testWidgets('the head starts a conversation from Messages and finds it in the list', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
+    await tester.scrollUntilVisible(find.text('Messages'), 300, scrollable: find.byType(Scrollable).first);   // the menu is a long list
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle(const Duration(seconds: 8));
     await tester.tap(find.byKey(const Key('new-thread')));
