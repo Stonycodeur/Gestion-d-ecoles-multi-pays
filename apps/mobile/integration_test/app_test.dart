@@ -76,6 +76,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a teacher writes a class-log entry from the phone and sees it; a student has no writing button', (tester) async {
+    await signIn(tester, 'ga_lycee', 'teacher');
+    await tester.scrollUntilVisible(find.text('Class log'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Class log'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await tester.tap(find.byKey(const Key('new-lesson')));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    for (final k in ['lesson-class', 'lesson-subject']) {
+      await tester.tap(find.byKey(Key(k)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownMenuItem<String>).first);
+      await tester.pumpAndSettle();
+    }
+    final title = 'Séance ${DateTime.now().millisecondsSinceEpoch}';
+    await tester.enterText(find.byKey(const Key('lesson-title')), title);
+    await tester.enterText(find.byKey(const Key('lesson-content')), 'Rappel du cours.');
+    await tester.enterText(find.byKey(const Key('lesson-homework')), 'Exercice 1');
+    await tester.tap(find.byKey(const Key('lesson-save')));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.textContaining(title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a student reads the class log but cannot write in it', (tester) async {
+    await signIn(tester, 'ga_lycee', 'student');
+    await tester.scrollUntilVisible(find.text('Class log'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Class log'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.byKey(const Key('new-lesson')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('closing and reopening the app resumes the saved session without signing in again', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
     expect(find.text('Timetable'), findsOneWidget);
