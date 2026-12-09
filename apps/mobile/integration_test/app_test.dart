@@ -56,6 +56,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the head starts a conversation from Messages and finds it in the list', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await tester.tap(find.byKey(const Key('new-thread')));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await tester.tap(find.byKey(const Key('thread-recipient')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownMenuItem<String>).first);   // direction may write to everyone
+    await tester.pumpAndSettle();
+    final subject = 'Réunion ${DateTime.now().millisecondsSinceEpoch}';
+    await tester.enterText(find.byKey(const Key('thread-subject')), subject);
+    await tester.enterText(find.byKey(const Key('thread-body')), 'Bonjour, voici une information de la direction.');
+    await tester.tap(find.byKey(const Key('thread-send')));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text(subject), findsOneWidget);   // back on the list, the new conversation is there
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('closing and reopening the app resumes the saved session without signing in again', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
     expect(find.text('Timetable'), findsOneWidget);
