@@ -95,7 +95,7 @@ export class VisitorService {
   }
   async applications(slug: string, p: Principal, status?: string) {
     this.authorize(p, slug, 'applications:manage');
-    return this.tx(slug, (q) => q('SELECT * FROM visitor_applications WHERE ($1::text IS NULL OR status = $1) ORDER BY created_at DESC', [status ?? null]));
+    return this.tx(slug, (q) => q('SELECT a.*, f.title AS formation_title, f.code AS formation_code FROM visitor_applications a LEFT JOIN formations f ON f.id = a.formation_id WHERE ($1::text IS NULL OR a.status = $1) ORDER BY a.created_at DESC', [status ?? null]));
   }
   /** Accepting creates the student through the regular enrolment path (initial OAA score, enrolment invoice). Rejecting needs no side effect. */
   async decide(slug: string, p: Principal, id: string, b: any) {

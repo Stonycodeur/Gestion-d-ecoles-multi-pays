@@ -17,7 +17,7 @@ export default function VisitorAdminPage() {
       <h1>Espace visiteur — administration</h1><p role="status">{msg}</p>
       <h2>Demandes d’inscription</h2>
       <label>Classe d’affectation <select value={cls} onChange={(e) => setCls(e.target.value)}><option value="">(aucune)</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <ul>{apps.map((a) => <li key={a.id}>{a.first_name} {a.last_name} — {a.level_code} — {a.guardian_name} ({a.guardian_email ?? a.guardian_phone}) — <em>{a.status}</em>
+      <ul>{apps.map((a) => <li key={a.id}>{a.first_name} {a.last_name} — {a.level_code}{a.formation_title ? ` — ${a.formation_title}` : ''} — {a.guardian_name} ({a.guardian_email ?? a.guardian_phone}) — <em>{a.status}</em>
         {a.status === 'pending' && <> <button onClick={() => decide(a.id, true)}>Accepter</button> <button onClick={() => decide(a.id, false)}>Refuser</button></>}</li>)}</ul>
       <h2>Messages de contact</h2>
       <ul>{contacts.map((c) => <li key={c.id}><strong>{c.subject}</strong> — {c.name} &lt;{c.email}&gt; : {c.body} {c.handled ? '✔' : <button onClick={async () => { await api(`/visitor/contact/${c.id}/handled`, { method: 'POST', body: {}, online: true }); await load(); }}>Traité</button>}</li>)}</ul>
