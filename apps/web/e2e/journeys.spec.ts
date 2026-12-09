@@ -388,7 +388,7 @@ test('a university applicant applies to a one-seat programme from the public sit
   // the only seat is taken: the public page shows it full and a second application is refused
   await page.goto('/ecole/ga_universite/programs');
   const full = page.getByRole('listitem').filter({ hasText: code });
-  await expect(full).toContainText('0 place(s) restante(s)');
+  await expect(full).toContainText('Complet');
   await expect(full.getByRole('link', { name: 'Candidater' })).toHaveCount(0);
   const list = await (await page.request.get(`${API}/public/ga_universite/formations`)).json();
   const f = (Array.isArray(list) ? list : list.data ?? []).find((x: any) => x.code === code);
