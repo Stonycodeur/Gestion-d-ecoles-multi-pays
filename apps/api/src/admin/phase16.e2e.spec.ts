@@ -103,4 +103,17 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/school/users', stu).send({ email: 'x@y.zz', role: 'admin' }).expect(403);
     expect((await call('post', '/notifications/read-all', stu).expect(201)).body).toEqual({ marked: 0 });
   });
+
+  it('refuses a bad account link before any account is created (student record, children, classes)', async () => {
+    const adm = await tok('admin', 'e2e_p16', 31);
+    const ghost = '00000000-0000-4000-8000-00000000dead';
+    const bad = async (body: Record<string, unknown>, text: RegExp) => { const r = await call('post', '/school/users', adm).send({ email: 'lien@example.org', ...body }).expect(400); expect(JSON.stringify(r.body)).toMatch(text); };
+    await bad({ role: 'student', student_id: ghost }, /unknown student/);                     // no such student record
+    await bad({ role: 'student', student_id: 'pas-un-uuid' }, /identifier/);
+    await bad({ role: 'teacher', student_id: ghost }, /only applies to a student/);           // a link on the wrong kind of account
+    await bad({ role: 'student', child_ids: [ghost] }, /only applies to a guardian/);
+    await bad({ role: 'guardian', child_ids: [ghost] }, /unknown child/);
+    await bad({ role: 'teacher', class_ids: [ghost] }, /unknown class/);
+    await bad({ role: 'student', class_ids: [ghost] }, /only applies to a teacher/);
+  });
 });

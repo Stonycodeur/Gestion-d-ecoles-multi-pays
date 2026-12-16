@@ -11,6 +11,13 @@ export default function VisitorAdminPage() {
   const load = async () => { const a = await api('/visitor/applications'); if (a.ok) setApps(a.data); else setMsg(`Accès refusé : ${a.error}`); const c = await api('/visitor/contact'); if (c.ok) setContacts(c.data); const k = await api('/classes'); if (k.ok) setClasses(k.data); };
   useEffect(() => { void load(); }, []);
   const decide = async (id: string, accept: boolean) => { const r = await api(`/visitor/applications/${id}/decision`, { method: 'POST', body: { accept, class_id: cls || undefined }, online: true }); setMsg(r.ok ? (accept ? 'Élève créé (OAA et facture initialisés)' : 'Demande refusée') : `Refusé : ${r.error}`); await load(); };
+  // an accepted applicant is a student record; the login is a separate account, created here and tied to that record (class, rights)
+  const makeAccount = async (a: any) => {
+    const email = window.prompt(`Adresse e-mail du compte de ${a.first_name} ${a.last_name}`, a.guardian_email ?? '') ?? '';
+    if (!email.trim()) return;
+    const r = await api('/school/users', { method: 'POST', body: { email: email.trim(), role: 'student', student_id: a.student_id }, online: true });
+    setMsg(r.ok ? `Compte créé pour ${email.trim()}${r.data?.temporary_password ? ` — mot de passe temporaire : ${r.data.temporary_password}` : ''}` : `Refusé : ${r.error}`);
+  };
   const save = async () => { let v: unknown; try { v = JSON.parse(value); } catch { setMsg('JSON invalide'); return; } const r = await api(`/visitor/site/${key}`, { method: 'PUT', body: { value: v }, online: true }); setMsg(r.ok ? 'Site mis à jour' : `Refusé : ${r.error}`); };
   return (
     <Shell>
@@ -18,6 +25,7 @@ export default function VisitorAdminPage() {
       <h2>Demandes d’inscription</h2>
       <label>Classe d’affectation <select value={cls} onChange={(e) => setCls(e.target.value)}><option value="">(aucune)</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <ul>{apps.map((a) => <li key={a.id}>{a.first_name} {a.last_name} — {a.level_code}{a.formation_title ? ` — ${a.formation_title}` : ''} — {a.guardian_name} ({a.guardian_email ?? a.guardian_phone}) — <em>{a.status}</em>
+        {a.status === 'accepted' && a.student_id && <> <button onClick={() => makeAccount(a)}>Créer le compte de connexion</button></>}
         {a.status === 'pending' && <> <button onClick={() => decide(a.id, true)}>Accepter</button> <button onClick={() => decide(a.id, false)}>Refuser</button></>}</li>)}</ul>
       <h2>Messages de contact</h2>
       <ul>{contacts.map((c) => <li key={c.id}><strong>{c.subject}</strong> — {c.name} &lt;{c.email}&gt; : {c.body} {c.handled ? '✔' : <button onClick={async () => { await api(`/visitor/contact/${c.id}/handled`, { method: 'POST', body: {}, online: true }); await load(); }}>Traité</button>}</li>)}</ul>
