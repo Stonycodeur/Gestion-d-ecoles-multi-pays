@@ -121,7 +121,7 @@ void main() {
     Map<String, dynamic> claims(String jwt) => jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(jwt.split('.')[1])))) as Map<String, dynamic>;
     final student = await token({'sub': 'mobile-student', 'role': 'student', 'demo': true});
     final classId = (claims(student)['class_ids'] as List).first as String;
-    final teacher = await token({'sub': 'quiz-teacher-${DateTime.now().millisecondsSinceEpoch}', 'role': 'teacher', 'class_ids': [classId]});
+    final teacher = await token({'sub': '00000000-0000-4000-8000-0000000000c3', 'role': 'teacher', 'class_ids': [classId]});
     final h = {'content-type': 'application/json', 'authorization': 'Bearer $teacher', 'x-tenant': 'ga_lycee', 'idempotency-key': 'q-${DateTime.now().microsecondsSinceEpoch}'};
     final title = 'Quiz mobile ${DateTime.now().millisecondsSinceEpoch}';
     final created = await http.post(Uri.parse('$apiBase/quizzes'), headers: h, body: jsonEncode({'title': title, 'class_id': classId, 'mode': 'qcm', 'questions': [{'prompt': 'Combien font 2+2 ?', 'choices': ['3', '4', '5'], 'correct': 1, 'points': 5}]}));
