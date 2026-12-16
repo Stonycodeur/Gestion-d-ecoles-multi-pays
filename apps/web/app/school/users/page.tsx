@@ -50,11 +50,24 @@ export default function SchoolUsersPage() {
 
 function CreateDialog({ roles, rl, onClose, onDone }: { roles: string[]; rl: (r: string) => string; onClose: () => void; onDone: (m: string) => void }) {
   const { t } = useLang(); const [email, setEmail] = useState(''); const [role, setRole] = useState(roles[0] ?? ''); const [password, setPassword] = useState(''); const [err, setErr] = useState('');
+  // the rights of a login come from the records it is tied to: a student account to its student record, a parent to the children, a teacher to the classes
+  const [students, setStudents] = useState<any[]>([]); const [classes, setClasses] = useState<any[]>([]);
+  const [studentId, setStudentId] = useState(''); const [childIds, setChildIds] = useState<string[]>([]); const [classIds, setClassIds] = useState<string[]>([]);
+  const needsStudents = role === 'student' || role === 'guardian'; const needsClasses = role === 'teacher' || role === 'education_assistant';
+  useEffect(() => {
+    if (needsStudents && students.length === 0) void api('/students?limit=500').then((r) => { if (r.ok) setStudents(Array.isArray(r.data) ? r.data : r.data?.items ?? r.data?.data ?? []); });
+    if (needsClasses && classes.length === 0) void api('/classes').then((r) => { if (r.ok) setClasses(r.data ?? []); });
+  }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (e: React.ChangeEvent<HTMLSelectElement>) => Array.from(e.target.selectedOptions).map((o) => o.value);
+  const body = () => ({ email, role, password: password || undefined, ...(role === 'student' && studentId ? { student_id: studentId } : {}), ...(role === 'guardian' && childIds.length ? { child_ids: childIds } : {}), ...(needsClasses && classIds.length ? { class_ids: classIds } : {}) });
   return (
     <Modal title={t('Nouvel utilisateur', 'New user')} onClose={onClose}>
-      <form className="school-form" onSubmit={async (e) => { e.preventDefault(); setErr(''); const r = await api('/school/users', { method: 'POST', body: { email, role, password: password || undefined } }); if (!r.ok) { setErr(`${t('Erreur', 'Error')} : ${r.error}`); return; } onDone(r.data?.temporary_password ? `${t('Compte créé. Mot de passe temporaire (à transmettre une seule fois) :', 'Account created. Temporary password (hand it over once):')} ${r.data.temporary_password}` : t('Compte créé.', 'Account created.')); }}>
+      <form className="school-form" onSubmit={async (e) => { e.preventDefault(); setErr(''); const r = await api('/school/users', { method: 'POST', body: body() }); if (!r.ok) { setErr(`${t('Erreur', 'Error')} : ${r.error}`); return; } onDone(r.data?.temporary_password ? `${t('Compte créé. Mot de passe temporaire (à transmettre une seule fois) :', 'Account created. Temporary password (hand it over once):')} ${r.data.temporary_password}` : t('Compte créé.', 'Account created.')); }}>
         <label>E-mail<input type="email" required data-autofocus value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label>{t('Rôle', 'Role')}<select value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{rl(r)}</option>)}</select></label>
+        <label>{t('Rôle', 'Role')}<select value={role} onChange={(e) => { setRole(e.target.value); setStudentId(''); setChildIds([]); setClassIds([]); }}>{roles.map((r) => <option key={r} value={r}>{rl(r)}</option>)}</select></label>
+        {role === 'student' && <label>{t('Fiche élève rattachée', 'Linked student record')}<select value={studentId} onChange={(e) => setStudentId(e.target.value)}><option value="">—</option>{students.map((st) => <option key={st.id} value={st.id} disabled={!!st.user_id}>{st.first_name} {st.last_name}</option>)}</select></label>}
+        {role === 'guardian' && <label>{t('Enfants rattachés (plusieurs possibles)', 'Linked children (several allowed)')}<select multiple size={6} value={childIds} onChange={(e) => setChildIds(pick(e))}>{students.map((st) => <option key={st.id} value={st.id}>{st.first_name} {st.last_name}</option>)}</select></label>}
+        {needsClasses && <label>{t('Classes (plusieurs possibles)', 'Classes (several allowed)')}<select multiple size={6} value={classIds} onChange={(e) => setClassIds(pick(e))}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
         <label>{t('Mot de passe (laisser vide pour en générer un temporaire)', 'Password (leave empty to generate a temporary one)')}<input type="text" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {err && <p role="alert">{err}</p>}
         <div className="modal-foot"><button type="button" className="btn-sec" onClick={onClose}>{t('Annuler', 'Cancel')}</button><button type="submit">{t('Créer', 'Create')}</button></div>
