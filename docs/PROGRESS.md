@@ -490,3 +490,7 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Défaut réel corrigé : la connexion sandbox du mobile ne demandait pas l'identité de démonstration (`demo: true`, comme le web) ; l'enseignant, l'élève et le parent de test n'avaient donc aucune classe ni enfant rattaché sur mobile. Cela ne concerne pas la production (Keycloak fournit les attributs).
 - Tests d'intégration sur émulateur : l'enseignant écrit une séance et la retrouve dans la liste ; l'élève n'a pas de bouton d'écriture.
 - Reste : quiz élève côté mobile (parcours complet) ; création du compte de connexion d'un étudiant accepté ; essais sur appareils réels et avec identifiants externes ; confirmation par l'utilisateur de la connexion en production (non vérifiable depuis ma session : accès réseau refusé, aucun journal d'erreur côté Render).
+
+## Phase 66 — Quiz élève sur mobile, parcours complet
+- Test d'intégration sur émulateur : l'enseignant (jeton limité à la classe de l'élève) crée et publie un QCM par l'API ; l'élève ouvre Jeux, choisit le quiz, répond et voit « Score 100/100 ». Aucun défaut applicatif révélé : le seul échec venait du test (le sujet du jeton enseignant doit être un UUID, comme dans le test web).
+- Reste : création du compte de connexion d'un étudiant accepté ; essais sur appareils réels (GPS en arrière-plan, push) et avec identifiants externes ; confirmation par l'utilisateur de la connexion en production.
