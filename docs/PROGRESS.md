@@ -501,3 +501,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test API (CI) : sept refus de rattachement invalides. Limite : la création réelle d'un compte exige les fonctions Supabase (501 en CI locale), donc le cas nominal (compte créé + annuaire rempli) n'est pas exécuté en CI ; il doit être vérifié en production avec un compte d'essai.
 - Limite d'interface : la saisie de l'e-mail utilise une boîte de dialogue du navigateur (`prompt`) ; à remplacer par un formulaire accessible si vous le souhaitez. Le formulaire « Nouvel utilisateur » de la page Utilisateurs n'a pas encore de champ de rattachement (l'API le permet).
 - Reste : essais sur appareils réels et avec identifiants externes ; confirmation de la connexion en production.
+
+## Phase 68 — Formulaire « Nouvel utilisateur » : rattachement aux fiches
+- Le formulaire de la page Utilisateurs propose, selon le rôle, la fiche élève rattachée (élève), les enfants (parent, choix multiple) ou les classes (enseignant, assistant d'éducation, choix multiple), et envoie `student_id` / `child_ids` / `class_ids` à l'API (phase 67). Une fiche déjà rattachée à un compte est grisée. Le message de succès (mot de passe temporaire à transmettre une seule fois) est inchangé.
+- Décision D-075 remise au format tableau de DECISIONS.md.
+- Limite : non exécutable en CI (la liste des utilisateurs exige les fonctions Supabase, 501 en sandbox) ; seule l'ouverture de la page est couverte par les tests de pages. À vérifier en production avec un compte d'essai. Un aléa Gradle (dépendances Kotlin introuvables) a fait échouer le job Android une fois ; relancé, il est passé.
+- Reste : essais sur appareils réels et avec identifiants externes ; confirmation par l'utilisateur de la connexion en production.
