@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ecolemanager_mobile/core/api_client.dart' show apiBase;
 import 'package:ecolemanager_mobile/core/session.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ecolemanager_mobile/main.dart';
@@ -105,6 +108,40 @@ void main() {
     await tester.tap(find.text('Class log'));
     await tester.pumpAndSettle(const Duration(seconds: 8));
     expect(find.byKey(const Key('new-lesson')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a student plays a quiz published by the teacher for the class and sees the score', (tester) async {
+    // Arrange through the API: the demo student's class, then a teacher token scoped to that class creates and publishes a quiz.
+    Future<String> token(Map<String, dynamic> body) async {
+      final r = await http.post(Uri.parse('$apiBase/auth/sandbox/token'), headers: {'content-type': 'application/json', 'x-tenant': 'ga_lycee'}, body: jsonEncode({'tenant': 'ga_lycee', ...body}));
+      expect(r.statusCode, lessThan(300));
+      return (jsonDecode(r.body) as Map<String, dynamic>)['access_token'] as String;
+    }
+    Map<String, dynamic> claims(String jwt) => jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(jwt.split('.')[1])))) as Map<String, dynamic>;
+    final student = await token({'sub': 'mobile-student', 'role': 'student', 'demo': true});
+    final classId = (claims(student)['class_ids'] as List).first as String;
+    final teacher = await token({'sub': 'quiz-teacher-${DateTime.now().millisecondsSinceEpoch}', 'role': 'teacher', 'class_ids': [classId]});
+    final h = {'content-type': 'application/json', 'authorization': 'Bearer $teacher', 'x-tenant': 'ga_lycee', 'idempotency-key': 'q-${DateTime.now().microsecondsSinceEpoch}'};
+    final title = 'Quiz mobile ${DateTime.now().millisecondsSinceEpoch}';
+    final created = await http.post(Uri.parse('$apiBase/quizzes'), headers: h, body: jsonEncode({'title': title, 'class_id': classId, 'mode': 'qcm', 'questions': [{'prompt': 'Combien font 2+2 ?', 'choices': ['3', '4', '5'], 'correct': 1, 'points': 5}]}));
+    expect(created.statusCode, lessThan(300), reason: created.body);
+    final quizId = (jsonDecode(created.body) as Map<String, dynamic>)['id'];
+    final pub = await http.post(Uri.parse('$apiBase/quizzes/$quizId/publish'), headers: {...h, 'idempotency-key': 'p-${DateTime.now().microsecondsSinceEpoch}'});
+    expect(pub.statusCode, lessThan(300), reason: pub.body);
+
+    await signIn(tester, 'ga_lycee', 'student');
+    await tester.scrollUntilVisible(find.text('Games'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await tester.tap(find.textContaining(title));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text('Combien font 2+2 ?'), findsOneWidget);
+    await tester.tap(find.text('4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Valider / Submit'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.textContaining('Score 100/100'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
