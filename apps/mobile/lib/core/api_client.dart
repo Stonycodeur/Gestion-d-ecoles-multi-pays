@@ -58,7 +58,7 @@ class ApiClient {
   /// Sandbox sign-in (real deployments: OIDC + PKCE through Keycloak, configured in Phase 1 live mode).
   Future<String> sandboxLogin(String school, String role) async {
     final r = await _c.post(Uri.parse('$apiBase/auth/sandbox/token'),
-        headers: _h(school, null), body: jsonEncode({'sub': 'mobile-$role', 'role': role, 'tenant': school}));
+        headers: _h(school, null), body: jsonEncode({'sub': 'mobile-$role', 'role': role, 'tenant': school, 'demo': true}));
     if (r.statusCode >= 300) throw Exception('login failed (${r.statusCode})');
     return (jsonDecode(r.body) as Map<String, dynamic>)['access_token'] as String;
   }
