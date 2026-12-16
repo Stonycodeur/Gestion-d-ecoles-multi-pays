@@ -484,3 +484,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test d'intégration sur émulateur : la direction ouvre Messages, crée une conversation et la retrouve dans la liste. Il a révélé un débordement d'affichage du sélecteur de destinataire (118 px), corrigé (`isExpanded`).
 - Limite : le temps réel (Socket.IO) n'est pas branché côté mobile pour la messagerie ; la liste se met à jour à l'ouverture et au retour d'écran, les notifications push signalent les nouveaux messages.
 - Reste : mobile pour séances/quiz élève ; création du compte de connexion d'un étudiant accepté ; essais sur appareils réels et avec identifiants externes ; confirmation de la connexion en production après le correctif CSP.
+
+## Phase 65 — Cahier de textes mobile : écriture par l'enseignant
+- Écart corrigé : sur mobile, le cahier de textes était en lecture seule. Un enseignant (capacité `lessons_write`, la même que sur le web) voit maintenant un bouton « Nouvelle séance » : classe, matière, titre, contenu, devoirs ; hors connexion, l'entrée est mise en file et envoyée avec sa clé d'idempotence. Un élève lit le cahier sans bouton d'écriture.
+- Défaut réel corrigé : la connexion sandbox du mobile ne demandait pas l'identité de démonstration (`demo: true`, comme le web) ; l'enseignant, l'élève et le parent de test n'avaient donc aucune classe ni enfant rattaché sur mobile. Cela ne concerne pas la production (Keycloak fournit les attributs).
+- Tests d'intégration sur émulateur : l'enseignant écrit une séance et la retrouve dans la liste ; l'élève n'a pas de bouton d'écriture.
+- Reste : quiz élève côté mobile (parcours complet) ; création du compte de connexion d'un étudiant accepté ; essais sur appareils réels et avec identifiants externes ; confirmation par l'utilisateur de la connexion en production (non vérifiable depuis ma session : accès réseau refusé, aucun journal d'erreur côté Render).
