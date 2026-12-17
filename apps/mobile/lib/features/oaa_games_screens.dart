@@ -21,7 +21,11 @@ class OaaScreen extends ConsumerWidget {
         future: ref.read(apiProvider).getJson(s.school!, s.token!, '/students/$studentId/oaa', ref.read(cacheProvider)),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) {
+            // 404 = the score has not been computed yet (no grade, absence or game recorded): an explanation, not a technical error
+            final none = '${snap.error}'.contains('404');
+            return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(none ? 'Pas encore de score OAA : il apparaîtra après les premières notes. / No OAA score yet: it appears after the first grades.' : '${snap.error}', textAlign: TextAlign.center)));
+          }
           final d = snap.data!.data as Map<String, dynamic>;
           final disp = d['display'] as Map<String, dynamic>? ?? {};
           final axes = (d['axes'] as Map<String, dynamic>? ?? {});

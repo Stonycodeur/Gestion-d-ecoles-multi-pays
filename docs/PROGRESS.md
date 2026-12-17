@@ -507,3 +507,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Décision D-075 remise au format tableau de DECISIONS.md.
 - Limite : non exécutable en CI (la liste des utilisateurs exige les fonctions Supabase, 501 en sandbox) ; seule l'ouverture de la page est couverte par les tests de pages. À vérifier en production avec un compte d'essai. Un aléa Gradle (dépendances Kotlin introuvables) a fait échouer le job Android une fois ; relancé, il est passé.
 - Reste : essais sur appareils réels et avec identifiants externes ; confirmation par l'utilisateur de la connexion en production.
+
+## Phase 69 — Parcours parent sur mobile (OAA de l'enfant)
+- Test d'intégration sur émulateur : le parent de démonstration ouvre OAA, choisit son enfant parmi ceux de son compte et arrive sur l'écran de score. Il vérifie aussi par l'API que le parent a bien le droit de lire l'OAA de l'enfant (un 403 serait un défaut de droits ; seul un 404 est toléré).
+- Défaut corrigé : l'élève de démonstration n'a pas encore de score OAA (404 « no OAA score yet »). L'écran mobile affichait l'erreur technique brute ; il explique maintenant (« Pas encore de score OAA : il apparaîtra après les premières notes », FR/EN).
+- Limite : le cas « score présent » (affichage en échelle active avec seuils) n'est pas exercé par ce test car le jeu de démonstration n'a pas de score pour cet enfant ; il est couvert côté API et web (tests OAA). Deux aléas Gradle (téléchargement de dépendances) ont fait échouer des jobs Android ; relancés, ils sont passés.
+- Reste : essais sur appareils réels et avec identifiants externes ; essai en production de la création d'un compte relié à une fiche ; confirmation par l'utilisateur de la connexion en production.
