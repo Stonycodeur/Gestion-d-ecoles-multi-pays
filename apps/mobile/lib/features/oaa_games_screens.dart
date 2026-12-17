@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/error_view.dart';
 import '../core/session.dart';
 import 'pedagogy_screens.dart';
 
@@ -77,7 +78,7 @@ class _RiskBody extends ConsumerWidget {
         future: ref.read(apiProvider).getJson(s.school!, s.token!, '/predictive/dashboard', ref.read(cacheProvider)),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final d = snap.data!.data as Map<String, dynamic>;
           final counts = d['counts'] as Map<String, dynamic>? ?? {};
           final high = (d['high_risk'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -103,7 +104,7 @@ class QuizListScreen extends ConsumerWidget {
         future: ref.read(apiProvider).getJson(s.school!, s.token!, '/quizzes', ref.read(cacheProvider)),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
           return ListView(children: [
             for (final q in rows)
@@ -202,7 +203,7 @@ class OaaPickerScreen extends ConsumerWidget {
         future: ref.read(apiProvider).getJson(s.school!, s.token!, '/me/students', ref.read(cacheProvider)),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
           if (rows.isEmpty) return const Center(child: Text('Aucun élève / No student'));
           return ListView(children: [

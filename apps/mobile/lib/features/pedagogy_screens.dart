@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/json_cache.dart';
 import '../core/offline_queue.dart';
+import '../core/error_view.dart';
 import '../core/session.dart';
 import 'oaa_games_screens.dart';
 
@@ -26,7 +27,7 @@ class JsonListScreen extends ConsumerWidget {
         future: ref.read(apiProvider).getJson(s.school!, s.token!, path, ref.read(cacheProvider)),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final r = snap.data!;
           final rows = (r.data as List).cast<Map<String, dynamic>>();
           return Column(children: [
@@ -106,7 +107,7 @@ class _LessonsState extends ConsumerState<LessonsScreen> {
         future: _f,
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final r = snap.data!;
           final rows = (r.data as List).cast<Map<String, dynamic>>();
           return Column(children: [
@@ -209,7 +210,7 @@ class _NewLessonState extends ConsumerState<NewLessonScreen> {
           future: _refs,
           builder: (c, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return Center(child: Text('${snap.error}'));
+            if (snap.hasError) return ErrorView(snap.error!);
             final classes = snap.data![0], subjects = snap.data![1];
             return ListView(padding: const EdgeInsets.all(16), children: [
               _pick(const Key('lesson-class'), 'Classe / Class', classes, _cls, (v) => setState(() => _cls = v)),

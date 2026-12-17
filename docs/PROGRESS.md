@@ -513,3 +513,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Défaut corrigé : l'élève de démonstration n'a pas encore de score OAA (404 « no OAA score yet »). L'écran mobile affichait l'erreur technique brute ; il explique maintenant (« Pas encore de score OAA : il apparaîtra après les premières notes », FR/EN).
 - Limite : le cas « score présent » (affichage en échelle active avec seuils) n'est pas exercé par ce test car le jeu de démonstration n'a pas de score pour cet enfant ; il est couvert côté API et web (tests OAA). Deux aléas Gradle (téléchargement de dépendances) ont fait échouer des jobs Android ; relancés, ils sont passés.
 - Reste : essais sur appareils réels et avec identifiants externes ; essai en production de la création d'un compte relié à une fiche ; confirmation par l'utilisateur de la connexion en production.
+
+## Phase 70 — Messages d'erreur compréhensibles sur mobile
+- Quatorze écrans mobiles affichaient une exception brute (« Exception: GET … failed (403) »). Nouveau composant commun `ErrorView` / `friendlyError` : 401 session expirée, 403 rubrique non ouverte au profil, 404 rien à afficher, 429 trop de demandes, 5xx service indisponible, perte de connexion sans copie enregistrée, autre erreur ; chaque message est bilingue FR/EN, annoncé comme zone dynamique aux lecteurs d'écran, et ne contient jamais le texte technique.
+- Tests unitaires et widget (`test/error_view_test.dart`). L'écran OAA garde son message spécifique (score pas encore calculé).
+- Limite : les messages d'échec d'actions (envoi d'un message, d'une séance, d'un justificatif) affichent encore le détail renvoyé par l'API (« Refusé : … ») : il est utile au personnel, à reprendre si vous préférez des phrases fixes.
+- Reste : essais sur appareils réels et avec identifiants externes ; essai en production de la création d'un compte relié à une fiche ; confirmation par l'utilisateur de la connexion en production.
