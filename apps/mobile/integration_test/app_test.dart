@@ -145,6 +145,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a parent opens OAA, picks the child and sees the score on its four axes', (tester) async {
+    // the child's name comes from the API for the same demo parent, so the test does not depend on the seed names
+    final r = await http.post(Uri.parse('$apiBase/auth/sandbox/token'), headers: {'content-type': 'application/json', 'x-tenant': 'ga_lycee'}, body: jsonEncode({'sub': 'mobile-guardian', 'role': 'guardian', 'tenant': 'ga_lycee', 'demo': true}));
+    expect(r.statusCode, lessThan(300));
+    final jwt = (jsonDecode(r.body) as Map<String, dynamic>)['access_token'] as String;
+    final kids = await http.get(Uri.parse('$apiBase/me/students'), headers: {'authorization': 'Bearer $jwt', 'x-tenant': 'ga_lycee'});
+    expect(kids.statusCode, lessThan(300), reason: kids.body);
+    final child = (jsonDecode(kids.body) as List).first as Map<String, dynamic>;
+    final name = '${child['first_name']} ${child['last_name']}';
+
+    await signIn(tester, 'ga_lycee', 'guardian');
+    await tester.scrollUntilVisible(find.text('OAA'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('OAA'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text(name), findsOneWidget);                  // a parent chooses among its children
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.textContaining('/100'), findsWidgets);        // the four axes are shown on the 0-100 base
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('closing and reopening the app resumes the saved session without signing in again', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
     expect(find.text('Timetable'), findsOneWidget);
