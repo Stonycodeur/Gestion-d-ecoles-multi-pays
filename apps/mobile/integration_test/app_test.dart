@@ -154,6 +154,8 @@ void main() {
     expect(kids.statusCode, lessThan(300), reason: kids.body);
     final child = (jsonDecode(kids.body) as List).first as Map<String, dynamic>;
     final name = '${child['first_name']} ${child['last_name']}';
+    final oaa = await http.get(Uri.parse('$apiBase/students/${child['id']}/oaa'), headers: {'authorization': 'Bearer $jwt', 'x-tenant': 'ga_lycee'});
+    expect(oaa.statusCode, lessThan(300), reason: 'parent reads the child OAA: ${oaa.statusCode} ${oaa.body}');
 
     await signIn(tester, 'ga_lycee', 'guardian');
     await tester.scrollUntilVisible(find.text('OAA'), 300, scrollable: find.byType(Scrollable).first);
