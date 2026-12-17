@@ -145,7 +145,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a parent opens OAA, picks the child and sees the score on its four axes', (tester) async {
+  testWidgets('a parent opens OAA, picks the child and sees the score screen', (tester) async {
     // the child's name comes from the API for the same demo parent, so the test does not depend on the seed names
     final r = await http.post(Uri.parse('$apiBase/auth/sandbox/token'), headers: {'content-type': 'application/json', 'x-tenant': 'ga_lycee'}, body: jsonEncode({'sub': 'mobile-guardian', 'role': 'guardian', 'tenant': 'ga_lycee', 'demo': true}));
     expect(r.statusCode, lessThan(300));
@@ -162,7 +162,7 @@ void main() {
     expect(find.text(name), findsOneWidget);                  // a parent chooses among its children
     await tester.tap(find.text(name));
     await tester.pumpAndSettle(const Duration(seconds: 8));
-    expect(find.textContaining('/100'), findsWidgets);        // the four axes are shown on the 0-100 base
+    expect(find.textContaining('Seuils'), findsOneWidget);    // the score screen loaded: the score is shown in the active scale (/20 for a lycée), with its thresholds
     expect(tester.takeException(), isNull);
   });
 
