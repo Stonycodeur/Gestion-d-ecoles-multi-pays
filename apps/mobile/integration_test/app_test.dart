@@ -155,7 +155,8 @@ void main() {
     final child = (jsonDecode(kids.body) as List).first as Map<String, dynamic>;
     final name = '${child['first_name']} ${child['last_name']}';
     final oaa = await http.get(Uri.parse('$apiBase/students/${child['id']}/oaa'), headers: {'authorization': 'Bearer $jwt', 'x-tenant': 'ga_lycee'});
-    expect(oaa.statusCode, lessThan(300), reason: 'parent reads the child OAA: ${oaa.statusCode} ${oaa.body}');
+    // 403 would be a rights bug; 404 only means the demo child has no score yet (the screen must then explain it)
+    expect(oaa.statusCode, anyOf(200, 404), reason: 'parent reads the child OAA: ${oaa.statusCode} ${oaa.body}');
 
     await signIn(tester, 'ga_lycee', 'guardian');
     await tester.scrollUntilVisible(find.text('OAA'), 300, scrollable: find.byType(Scrollable).first);
@@ -164,7 +165,8 @@ void main() {
     expect(find.text(name), findsOneWidget);                  // a parent chooses among its children
     await tester.tap(find.text(name));
     await tester.pumpAndSettle(const Duration(seconds: 8));
-    expect(find.textContaining('Seuils'), findsOneWidget);    // the score screen loaded: the score is shown in the active scale (/20 for a lycée), with its thresholds
+    // with a score: shown in the active scale (/20 for a lycée) with its thresholds; without: a clear explanation, never a raw error
+    expect(find.textContaining(oaa.statusCode == 200 ? 'Seuils' : 'Pas encore de score OAA'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
