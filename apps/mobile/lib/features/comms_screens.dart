@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import '../core/api_client.dart';
+import '../core/error_view.dart';
 import '../core/session.dart';
 import 'pedagogy_screens.dart';
 import '../core/push_token.dart';
@@ -140,7 +141,7 @@ class _ThreadsState extends ConsumerState<ThreadsScreen> {
         future: _f,
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
           return ListView(children: [
             for (final t in rows)
@@ -199,7 +200,7 @@ class _NewThreadState extends ConsumerState<NewThreadScreen> {
           future: _dir,
           builder: (c, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return Center(child: Text('${snap.error}'));
+            if (snap.hasError) return ErrorView(snap.error!);
             final people = (snap.data!.data as List).cast<Map<String, dynamic>>();
             return ListView(padding: const EdgeInsets.all(16), children: [
               DropdownButtonFormField<String>(
@@ -256,7 +257,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
             future: _f,
             builder: (c, snap) {
               if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-              if (snap.hasError) return Center(child: Text('${snap.error}'));
+              if (snap.hasError) return ErrorView(snap.error!);
               final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
               return ListView(children: [for (final m in rows) ListTile(title: Text('${m['body']}'), subtitle: Text('${m['created_at']}'.substring(0, 16)))]);
             },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/error_view.dart';
 import '../core/session.dart';
 import '../core/timetable.dart';
 import 'pedagogy_screens.dart';
@@ -65,7 +66,7 @@ class _TimetableState extends ConsumerState<TimetableScreen> {
         future: _who,
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final w = snap.data!;
           final options = w.staffWide ? w.classes.map((x) => (x['id'] as String, x['name'] as String)).toList() : w.teacher ? <(String, String)>[] : w.students.map((x) => (x['id'] as String, w.studentName(x))).toList();
           final query = w.teacher ? '/timetable?mine=1' : (_choice ?? (options.isNotEmpty ? options.first.$1 : null)) == null ? null : w.staffWide ? '/timetable?class_id=${_choice ?? options.first.$1}' : '/timetable?student_id=${_choice ?? options.first.$1}';
@@ -100,7 +101,7 @@ class _TimetableBody extends ConsumerWidget {
       future: ref.read(apiProvider).getJson(s.school!, s.token!, path, ref.read(cacheProvider)),
       builder: (c, snap) {
         if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snap.hasError) return Center(child: Text('${snap.error}'));
+        if (snap.hasError) return ErrorView(snap.error!);
         final data = (snap.data!.data as Map).cast<String, dynamic>();
         final slots = (data['slots'] as List?) ?? const [];
         if (data['schedule'] == null || slots.isEmpty) return Center(child: Text(en ? 'No published timetable yet' : 'Aucun emploi du temps publié'));
@@ -164,7 +165,7 @@ class _GradesState extends ConsumerState<GradesScreen> {
         future: Future.wait<dynamic>([_who, _periods]),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final w = snap.data![0] as _Who;
           final periods = snap.data![1] as List<String>;
           final period = _period ?? periods.first;
@@ -214,7 +215,7 @@ class _ReportView extends ConsumerWidget {
       future: ref.read(apiProvider).getJson(s.school!, s.token!, '/students/$studentId/report?period=$period&locale=${en ? 'en' : 'fr'}', ref.read(cacheProvider)),
       builder: (c, snap) {
         if (snap.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
-        if (snap.hasError) return Padding(padding: const EdgeInsets.all(16), child: Text('${snap.error}'));
+        if (snap.hasError) return ErrorView(snap.error!);
         final d = (snap.data!.data as Map).cast<String, dynamic>();
         final lines = (d['lines'] as List).cast<Map<String, dynamic>>();
         final g = d['general'] as Map?;
@@ -324,7 +325,7 @@ class _GradeEntryState extends ConsumerState<GradeEntryScreen> {
         future: Future.wait<dynamic>([_who, _subjects]),
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final w = snap.data![0] as _Who;
           final subjects = snap.data![1] as List<Map<String, dynamic>>;
           final classIds = {for (final s in w.students) if (s['class_id'] != null) s['class_id'] as String}.toList();
@@ -405,7 +406,7 @@ class _AbsencesState extends ConsumerState<AbsencesScreen> {
         future: _who,
         builder: (c, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (snap.hasError) return ErrorView(snap.error!);
           final w = snap.data!;
           if (w.abilities['absences_write'] == true) {
             final classIds = {for (final s in w.students) if (s['class_id'] != null) s['class_id'] as String}.toList();
@@ -501,7 +502,7 @@ class _AttendanceViewState extends ConsumerState<_AttendanceView> {
       future: _load(),
       builder: (c, snap) {
         if (snap.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
-        if (snap.hasError) return Padding(padding: const EdgeInsets.all(16), child: Text('${snap.error}'));
+        if (snap.hasError) return ErrorView(snap.error!);
         final d = (snap.data![0] as Map).cast<String, dynamic>();
         final st = (d['stats'] as Map).cast<String, dynamic>();
         final rows = (snap.data![1] as List).cast<Map<String, dynamic>>();
@@ -562,7 +563,7 @@ class _PendingJustificationsState extends ConsumerState<_PendingJustifications> 
       future: _load(),
       builder: (c, snap) {
         if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
-        if (snap.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('${snap.error}'));
+        if (snap.hasError) return ErrorView(snap.error!);
         final rows = snap.data!.cast<Map<String, dynamic>>();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(en ? 'Justifications to review (${rows.length})' : 'Justificatifs à valider (${rows.length})', style: Theme.of(context).textTheme.titleMedium)),
