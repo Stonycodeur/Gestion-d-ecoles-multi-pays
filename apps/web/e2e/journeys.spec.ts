@@ -425,7 +425,8 @@ test('the head files an official document in the digital locker and opens it; a 
   await expect(row).toContainText('conservé jusqu’au');
   const popup = page.waitForEvent('popup');
   await row.getByRole('button', { name: 'Ouvrir' }).click();
-  expect((await popup).url()).toContain('blob:');
+  await popup;   // the document opened in a new tab (a headless browser may show a blank URL for a blob PDF)
+  await expect(page.getByRole('status')).not.toContainText('impossible');
 
   const ctx = await browser.newContext(); const student = await ctx.newPage();
   await loginAs(student, 'ga_lycee', 'student');
