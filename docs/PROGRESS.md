@@ -525,3 +525,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Décision : les messages d'erreur du web ne sont pas réécrits globalement ; les pages ont déjà des phrases pour 403/409 et les détails de validation sont utiles (et testés).
 - Limite : le chemin nominal de création n'est toujours pas exercé en CI (501 sans fonctions Supabase).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte ; confirmation par l'utilisateur de la connexion en production
+
+## Phase 72 — Conversations à jour sur mobile sans quitter l'écran
+- Les écrans « Messages » (liste) et « conversation » (mobile) se rafraîchissent en silence toutes les 8 s tant qu'ils sont ouverts (`LiveRefresh`) : un nouveau message apparaît sans revenir en arrière. L'affichage ne change que si les données ont changé ; hors ligne ou en cas de refus, ce qui est affiché reste en place. Le champ de saisie de la conversation est maintenant libéré à la fermeture.
+- Ce n'est pas du Socket.IO : c'est de l'interrogation périodique (décision : pas de dépendance native supplémentaire non testable sur appareil ; les notifications push réveillent l'app).
+- Limite : pas de test automatisé dédié à l'arrivée d'un message pendant l'écran ouvert (l'identité de l'utilisateur de démonstration mobile ne permet pas de poster en son nom depuis le test) ; les tests existants de messagerie couvrent la non-régression. Consommation réseau : une requête toutes les 8 s par écran ouvert.
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte ; confirmation par l'utilisateur de la connexion en production

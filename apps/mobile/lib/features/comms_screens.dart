@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -109,16 +110,44 @@ class _PrefsState extends ConsumerState<NotificationPrefsScreen> {
   }
 }
 
+
+/// Silent refresh every few seconds while a screen is open: new messages appear without leaving and returning
+/// (no Socket.IO on mobile: push wakes the app, this keeps an open conversation current). Only swaps the data when it changed.
+mixin LiveRefresh<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  Timer? _live;
+  String _seen = '';
+  Future<({dynamic data, bool fromCache})> liveLoad();
+  void liveApply(Future<({dynamic data, bool fromCache})> f);
+  void startLive([Duration every = const Duration(seconds: 8)]) {
+    _live = Timer.periodic(every, (_) async {
+      try {
+        final r = await liveLoad();
+        final sig = jsonEncode(r.data);
+        if (r.fromCache || sig == _seen || !mounted) return;
+        _seen = sig;
+        liveApply(Future.value(r));
+      } catch (_) { /* offline or refused: keep what is shown */ }
+    });
+  }
+  void stopLive() { _live?.cancel(); }
+}
+
 class ThreadsScreen extends ConsumerStatefulWidget {
   const ThreadsScreen({super.key});
   @override
   ConsumerState<ThreadsScreen> createState() => _ThreadsState();
 }
 
-class _ThreadsState extends ConsumerState<ThreadsScreen> {
+class _ThreadsState extends ConsumerState<ThreadsScreen> with LiveRefresh<ThreadsScreen> {
   late Future<({dynamic data, bool fromCache})> _f;
   @override
-  void initState() { super.initState(); _f = _load(); }
+  void initState() { super.initState(); _f = _load(); startLive(); }
+  @override
+  void dispose() { stopLive(); super.dispose(); }
+  @override
+  Future<({dynamic data, bool fromCache})> liveLoad() => _load();
+  @override
+  void liveApply(Future<({dynamic data, bool fromCache})> f) { if (mounted) setState(() => _f = f); }
   Future<({dynamic data, bool fromCache})> _load() {
     final s = ref.read(sessionProvider);
     return ref.read(apiProvider).getJson(s.school!, s.token!, '/threads', ref.read(cacheProvider));
@@ -229,12 +258,18 @@ class ThreadScreen extends ConsumerStatefulWidget {
   ConsumerState<ThreadScreen> createState() => _ThreadScreenState();
 }
 
-class _ThreadScreenState extends ConsumerState<ThreadScreen> {
+class _ThreadScreenState extends ConsumerState<ThreadScreen> with LiveRefresh<ThreadScreen> {
   final _ctl = TextEditingController();
   late Future<({dynamic data, bool fromCache})> _f;
   String? _note;
   @override
-  void initState() { super.initState(); _f = _load(); }
+  void initState() { super.initState(); _f = _load(); startLive(); }
+  @override
+  void dispose() { _ctl.dispose(); stopLive(); super.dispose(); }
+  @override
+  Future<({dynamic data, bool fromCache})> liveLoad() => _load();
+  @override
+  void liveApply(Future<({dynamic data, bool fromCache})> f) { if (mounted) setState(() => _f = f); }
   Future<({dynamic data, bool fromCache})> _load() {
     final s = ref.read(sessionProvider);
     return ref.read(apiProvider).getJson(s.school!, s.token!, '/threads/${widget.id}', ref.read(cacheProvider));
