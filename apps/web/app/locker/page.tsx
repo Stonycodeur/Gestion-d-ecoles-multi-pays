@@ -20,14 +20,14 @@ export default function LockerPage() {
       setStudents(list); if (list[0]) setSid(list[0].id); else if (!r.ok) setMsg('Casier indisponible. Réessayez plus tard.');
     })();
   }, []);
-  const load = async (id = sid) => { if (!id) { setDocs([]); return; } const r = await api<any[]>(`/students/${id}/locker`); if (r.ok) { setDocs(r.data ?? []); setMsg(''); } else setMsg(r.status === 403 ? 'Vous n’avez pas accès à ce casier.' : 'Casier indisponible. Réessayez plus tard.'); };
+  const load = async (id = sid, keepMsg = false) => { if (!id) { setDocs([]); return; } const r = await api<any[]>(`/students/${id}/locker`); if (r.ok) { setDocs(r.data ?? []); if (!keepMsg) setMsg(''); } else setMsg(r.status === 403 ? 'Vous n’avez pas accès à ce casier.' : 'Casier indisponible. Réessayez plus tard.'); };
   useEffect(() => { void load(); }, [sid]);   // eslint-disable-line react-hooks/exhaustive-deps
   const upload = async () => {
     if (!file || !sid) return;
     if (file.size > MAX) { setMsg('Fichier trop volumineux (5 Mo maximum).'); return; }
     const r = await api('/locker', { method: 'POST', online: true, body: { student_id: sid, kind, title, retention_days: days, content_type: file.type || 'application/pdf', content_base64: toBase64(await file.arrayBuffer()) } });
     setMsg(r.ok ? 'Document déposé.' : `Refusé : ${r.error}`);
-    if (r.ok) { setTitle(''); setFile(null); await load(); }
+    if (r.ok) { setTitle(''); setFile(null); await load(sid, true); }
   };
   return (
     <Shell>
