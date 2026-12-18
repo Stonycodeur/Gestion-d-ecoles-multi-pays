@@ -120,7 +120,7 @@ class _SurveysTabState extends ConsumerState<SurveysTab> {
       _note = '$e'.contains('409') ? 'Vous avez déjà voté / Already voted' : '$e'.contains('400') ? 'Sondage clos / Poll closed' : 'Connexion requise pour voter / A connection is required to vote';
     }
     if (!mounted) return;
-    setState(() => _f = _load());
+    setState(() { _f = _load(); });
     await _showResults(id);
   }
   @override
