@@ -66,7 +66,7 @@ const nativePages = {
   '/timetable', '/grades', '/absences', '/lessons', '/resources', '/messages', '/news', '/notifications', '/oaa', '/play', '/risk',
   '/orientation', '/gps', '/payments', '/ministry', '/marketplace', '/assistant', '/xr', '/visitor', '/formations', '/school/classes',
   '/life/discipline', '/life/council', '/life/canteen', '/life/transport', '/life/library', '/life/infirmary',
-  '/lms/courses', '/lms/assignments', '/lms/exams', '/lms/classes', '/attendance', '/diplomas', '/school/users',
+  '/lms/courses', '/lms/assignments', '/lms/exams', '/lms/classes', '/attendance', '/diplomas', '/school/users', '/locker',
 };
 
 class Country {

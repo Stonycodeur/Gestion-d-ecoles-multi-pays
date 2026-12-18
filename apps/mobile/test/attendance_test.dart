@@ -9,4 +9,8 @@ void main() {
   test('diplomas have a native screen', () {
     expect(nativePages.contains('/diplomas'), isTrue);
   });
+
+  test('the digital locker has a native screen', () {
+    expect(nativePages.contains('/locker'), isTrue);
+  });
 }
