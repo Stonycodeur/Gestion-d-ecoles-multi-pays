@@ -28,7 +28,7 @@ export class CommsController {
   @Get('news') @RequirePermission('news:read') news(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.listNews(slug, p); }
   @Post('newsletter/send') @RequirePermission('news:write') newsletter(@Req() r: CoreRequest) { return this.svc.sendNewsletter(need(r).slug); }
   @Post('surveys') @RequirePermission('news:write') survey(@Req() r: CoreRequest, @Body() b: any) { const { slug, p } = need(r); return this.svc.createSurvey(slug, p, b); }
-  @Get('surveys') @RequirePermission('news:read') surveys(@Req() r: CoreRequest) { return this.svc.listSurveys(need(r).slug); }
+  @Get('surveys') @RequirePermission('news:read') surveys(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.listSurveys(slug, p); }
   @Post('surveys/:id/vote') @RequirePermission('news:read') vote(@Req() r: CoreRequest, @Param('id') id: string, @Body() b: any) { const { slug, p } = need(r); return this.svc.vote(slug, p, id, b); }
   @Get('surveys/:id/results') @RequirePermission('news:read') results(@Req() r: CoreRequest, @Param('id') id: string) { return this.svc.surveyResults(need(r).slug, id); }
   @Post('events') @RequirePermission('news:write') event(@Req() r: CoreRequest, @Body() b: any) { return this.svc.createEvent(need(r).slug, b); }

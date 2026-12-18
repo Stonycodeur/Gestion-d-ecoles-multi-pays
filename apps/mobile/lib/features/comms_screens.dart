@@ -28,10 +28,137 @@ final pushRegistrationProvider = FutureProvider<void>((ref) async {
   } catch (_) {/* offline: retried at next start */}
 });
 
+/// News, polls and events in one screen with three tabs. Publishing (news, polls, events, newsletter) is a task of the school and stays on the web.
 class NewsScreen extends StatelessWidget {
   const NewsScreen({super.key});
   @override
-  Widget build(BuildContext context) => JsonListScreen('Actualités / News', '/news', (m) => '${m['title']} — ${m['body']}');
+  Widget build(BuildContext context) {
+    final fr = Localizations.localeOf(context).languageCode == 'fr';
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(fr ? 'Actualités' : 'News'),
+          bottom: TabBar(tabs: [Tab(text: fr ? 'Actualités' : 'News'), Tab(text: fr ? 'Sondages' : 'Polls'), Tab(text: fr ? 'Événements' : 'Events')]),
+        ),
+        body: const TabBarView(children: [_NewsTab(), SurveysTab(), _EventsTab()]),
+      ),
+    );
+  }
+}
+
+class _NewsTab extends ConsumerWidget {
+  const _NewsTab();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(sessionProvider);
+    return FutureBuilder(
+      future: ref.read(apiProvider).getJson(s.school!, s.token!, '/news', ref.read(cacheProvider)),
+      builder: (c, snap) {
+        if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snap.hasError) return ErrorView(snap.error!);
+        final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
+        if (rows.isEmpty) return const Center(child: Text('Aucune actualité / No news'));
+        return ListView(children: [for (final m in rows) ListTile(title: Text('${m['title']}'), subtitle: Text('${m['body']}'))]);
+      },
+    );
+  }
+}
+
+class _EventsTab extends ConsumerWidget {
+  const _EventsTab();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(sessionProvider);
+    return FutureBuilder(
+      future: ref.read(apiProvider).getJson(s.school!, s.token!, '/events', ref.read(cacheProvider)),
+      builder: (c, snap) {
+        if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snap.hasError) return ErrorView(snap.error!);
+        final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
+        if (rows.isEmpty) return const Center(child: Text('Aucun événement / No events'));
+        return ListView(children: [
+          for (final m in rows)
+            ListTile(title: Text('${m['title']}'), subtitle: Text('${'${m['starts_at']}'.replaceFirst('T', ' ').substring(0, 16)}${m['location'] != null ? ' · ${m['location']}' : ''}')),
+        ]);
+      },
+    );
+  }
+}
+
+/// Polls: one vote each; after voting (or when closed) the results are shown.
+class SurveysTab extends ConsumerStatefulWidget {
+  const SurveysTab({super.key});
+  @override
+  ConsumerState<SurveysTab> createState() => _SurveysTabState();
+}
+
+class _SurveysTabState extends ConsumerState<SurveysTab> {
+  late Future<({dynamic data, bool fromCache})> _f;
+  final Map<String, List<Map<String, dynamic>>> _results = {};
+  String? _note;
+  @override
+  void initState() { super.initState(); _f = _load(); }
+  Future<({dynamic data, bool fromCache})> _load() {
+    final s = ref.read(sessionProvider);
+    return ref.read(apiProvider).getJson(s.school!, s.token!, '/surveys', ref.read(cacheProvider));
+  }
+  Future<void> _showResults(String id) async {
+    final s = ref.read(sessionProvider);
+    try {
+      final r = await ref.read(apiProvider).getJson(s.school!, s.token!, '/surveys/$id/results', ref.read(cacheProvider));
+      final opts = ((r.data as Map)['options'] as List).map((x) => Map<String, dynamic>.from(x as Map)).toList();
+      if (mounted) setState(() => _results[id] = opts);
+    } catch (_) {/* offline: results need a connection */}
+  }
+  Future<void> _vote(String id, int i) async {
+    final s = ref.read(sessionProvider);
+    try {
+      await ref.read(apiProvider).postOnline(s.school!, s.token!, '/surveys/$id/vote', {'option_index': i});
+      _note = 'Vote enregistré / Vote recorded';
+    } catch (e) {
+      _note = '$e'.contains('409') ? 'Vous avez déjà voté / Already voted' : '$e'.contains('400') ? 'Sondage clos / Poll closed' : 'Connexion requise pour voter / A connection is required to vote';
+    }
+    if (!mounted) return;
+    setState(() => _f = _load());
+    await _showResults(id);
+  }
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (c, snap) {
+          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (snap.hasError) return ErrorView(snap.error!);
+          final rows = (snap.data!.data as List).cast<Map<String, dynamic>>();
+          if (rows.isEmpty) return const Center(child: Text('Aucun sondage / No polls'));
+          return ListView(children: [
+            if (_note != null) Padding(padding: const EdgeInsets.all(8), child: Text(_note!, semanticsLabel: _note)),
+            for (final sv in rows) _card(sv),
+          ]);
+        },
+      );
+  Widget _card(Map<String, dynamic> sv) {
+    final id = '${sv['id']}';
+    final options = (sv['options'] as List).cast<String>();
+    final mine = sv['my_vote'] as int?;
+    final closed = sv['closes_at'] != null && DateTime.tryParse('${sv['closes_at']}')?.isBefore(DateTime.now()) == true;
+    final res = _results[id];
+    return Card(
+      margin: const EdgeInsets.all(8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${sv['question']}${closed ? ' (clos / closed)' : ''}', style: Theme.of(context).textTheme.titleMedium),
+          for (var i = 0; i < options.length; i++)
+            if (mine == null && !closed)
+              OutlinedButton(key: Key('vote-$id-$i'), onPressed: () => _vote(id, i), child: Text(options[i]))
+            else
+              Text('${mine == i ? '✔ ' : ''}${options[i]}${res != null ? ' — ${res[i]['votes']}' : ''}'),
+          if (mine != null || closed) TextButton(onPressed: () => _showResults(id), child: const Text('Résultats / Results')),
+        ]),
+      ),
+    );
+  }
 }
 
 class NotificationsScreen extends StatelessWidget {
