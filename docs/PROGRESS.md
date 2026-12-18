@@ -519,3 +519,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Tests unitaires et widget (`test/error_view_test.dart`). L'écran OAA garde son message spécifique (score pas encore calculé).
 - Limite : les messages d'échec d'actions (envoi d'un message, d'une séance, d'un justificatif) affichent encore le détail renvoyé par l'API (« Refusé : … ») : il est utile au personnel, à reprendre si vous préférez des phrases fixes.
 - Reste : essais sur appareils réels et avec identifiants externes ; essai en production de la création d'un compte relié à une fiche ; confirmation par l'utilisateur de la connexion en production.
+
+## Phase 71 — Formulaire accessible pour créer le compte d'un candidat accepté
+- La page Visiteur n'utilise plus la boîte de dialogue du navigateur (`prompt`) : un formulaire en ligne (champ e-mail avec libellé, validation du type, boutons « Créer le compte » / « Annuler ») apparaît, pré-rempli avec l'e-mail du tuteur.
+- Décision : les messages d'erreur du web ne sont pas réécrits globalement ; les pages ont déjà des phrases pour 403/409 et les détails de validation sont utiles (et testés).
+- Limite : le chemin nominal de création n'est toujours pas exercé en CI (501 sans fonctions Supabase).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte ; confirmation par l'utilisateur de la connexion en production
