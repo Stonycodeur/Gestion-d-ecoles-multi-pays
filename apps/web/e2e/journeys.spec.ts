@@ -435,3 +435,31 @@ test('the head files an official document in the digital locker and opens it; a 
   await expect(student.getByRole('button', { name: 'Déposer' })).toHaveCount(0);
   await ctx.close();
 });
+
+test('the head publishes a poll and an event; a parent votes once and sees the result; the parent cannot publish', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'head');
+  await page.goto('/news');
+  const question = `Cantine ${Date.now()} ?`;
+  await page.getByLabel('Question').fill(question);
+  await page.getByRole('button', { name: 'Créer le sondage' }).click();
+  await expect(page.getByRole('status')).toContainText('Sondage créé');
+  const evTitle = `Fête ${Date.now()}`;
+  await page.getByLabel('Titre de l’événement').fill(evTitle);
+  await page.getByLabel('Début').fill('2027-06-20T10:00');
+  await page.getByRole('button', { name: 'Ajouter l’événement' }).click();
+  await expect(page.getByRole('status')).toContainText('Événement ajouté');
+  await expect(page.getByRole('listitem').filter({ hasText: evTitle })).toBeVisible();
+
+  const ctx = await browser.newContext(); const parent = await ctx.newPage();
+  await loginAs(parent, 'ga_lycee', 'guardian');
+  await parent.goto('/news');
+  await expect(parent.getByRole('button', { name: 'Créer le sondage' })).toHaveCount(0);   // reading and voting only
+  await expect(parent.getByRole('button', { name: 'Ajouter l’événement' })).toHaveCount(0);
+  const poll = parent.getByRole('region', { name: `sondage ${question}` });
+  await poll.getByRole('button', { name: 'Voter « Oui »' }).click();
+  await expect(parent.getByRole('status')).toContainText('Vote enregistré');
+  await expect(poll).toContainText('votre vote');
+  await expect(poll).toContainText('1 vote(s)');
+  await expect(poll.getByRole('button', { name: /Voter/ })).toHaveCount(0);   // one vote each
+  await ctx.close();
+});

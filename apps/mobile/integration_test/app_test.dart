@@ -113,6 +113,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a student votes once in a poll published by the head and sees the result', (tester) async {
+    final r = await http.post(Uri.parse('$apiBase/auth/sandbox/token'), headers: {'content-type': 'application/json', 'x-tenant': 'ga_lycee'},
+        body: jsonEncode({'tenant': 'ga_lycee', 'sub': '00000000-0000-4000-8000-0000000000c4', 'role': 'head'}));
+    expect(r.statusCode, lessThan(300));
+    final head = (jsonDecode(r.body) as Map<String, dynamic>)['access_token'] as String;
+    final question = 'Sortie mobile ${DateTime.now().millisecondsSinceEpoch} ?';
+    final created = await http.post(Uri.parse('$apiBase/surveys'),
+        headers: {'content-type': 'application/json', 'authorization': 'Bearer $head', 'x-tenant': 'ga_lycee', 'idempotency-key': 's-${DateTime.now().microsecondsSinceEpoch}'},
+        body: jsonEncode({'question': question, 'options': ['Oui', 'Non']}));
+    expect(created.statusCode, lessThan(300), reason: created.body);
+    final id = (jsonDecode(created.body) as Map<String, dynamic>)['id'];
+
+    await signIn(tester, 'ga_lycee', 'student');
+    await tester.scrollUntilVisible(find.text('News'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('News'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('News'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await tester.tap(find.text('Polls'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text(question), findsOneWidget);
+    await tester.tap(find.byKey(Key('vote-$id-0')));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.textContaining('✔ Oui'), findsOneWidget);   // the vote is shown and the buttons are gone
+    expect(find.byKey(Key('vote-$id-0')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a student reads the class log but cannot write in it', (tester) async {
     await signIn(tester, 'ga_lycee', 'student');
     await tester.scrollUntilVisible(find.text('Class log'), 300, scrollable: find.byType(Scrollable).first);

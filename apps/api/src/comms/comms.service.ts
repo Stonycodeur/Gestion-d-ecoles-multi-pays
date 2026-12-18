@@ -201,7 +201,7 @@ export class CommsService {
       return { question: s.question, options: (s.options as string[]).map((label, i) => ({ label, votes: votes.find((v: any) => v.option_index === i)?.n ?? 0 })) };
     });
   }
-  listSurveys(slug: string) { return this.tx(slug, (q) => q('SELECT * FROM surveys ORDER BY closes_at NULLS LAST')); }
+  listSurveys(slug: string, p: Principal) { return this.tx(slug, (q) => q('SELECT s.*, (SELECT v.option_index FROM survey_votes v WHERE v.survey_id = s.id AND v.user_id = $1 LIMIT 1) AS my_vote FROM surveys s ORDER BY s.closes_at NULLS LAST', [p.id])); }
   createEvent(slug: string, b: any) {
     return this.tx(slug, async (q) => (await q('INSERT INTO events(title, description, starts_at, ends_at, location) VALUES ($1,$2,$3,$4,$5) RETURNING *',
       [str(b.title, 'title', 200), optStr(b.description, 'description', 4000), str(b.starts_at, 'starts_at', 40), b.ends_at ?? null, optStr(b.location, 'location', 200)]))[0]);

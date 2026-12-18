@@ -538,3 +538,11 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Tests : parcours web (la direction dépose et ouvre un document ; l'élève n'a pas de formulaire de dépôt), accessibilité axe (`/locker`), accès root (toutes les routes sont ouvertes automatiquement), test unitaire et test d'intégration mobile pour l'élève.
 - Limite : l'ouverture d'un document PDF dans un nouvel onglet n'est pas vérifiée visuellement ; l'enregistrement sur le téléphone n'est pas essayé sur appareil réel.
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 74 — Sondages, événements et newsletter : écrans web et mobile (l'API existait sans interface)
+- Web : la page « Actualités » devient « Actualités, sondages et événements ». Tout le monde (selon ses droits de lecture) lit les actualités, vote une seule fois aux sondages (puis voit son vote et les résultats) et lit les événements ; la direction publie, crée des sondages (2 à 10 choix, clôture facultative), ajoute des événements et envoie la newsletter. Les formulaires n'apparaissent que si `/me/abilities` indique `news_write` (nouveau).
+- API : la liste des sondages renvoie `my_vote` (le choix déjà fait par la personne) ; un second vote reste refusé (409), un sondage clos aussi (400).
+- Mobile : « Actualités » a trois onglets (Actualités, Sondages, Événements). Voter exige une connexion (pas de mise en file : un vote ne doit pas être rejoué plus tard). La publication reste sur le web.
+- Tests : API (my_vote), parcours web (direction crée sondage et événement ; parent vote une fois, voit le résultat, n'a pas les formulaires), test d'intégration mobile (l'élève vote dans un sondage publié par la direction).
+- Limite : la newsletter envoie à toute l'annuaire par l'adaptateur e-mail (sandbox par défaut) ; elle n'est pas essayée avec un vrai serveur SMTP. Pas de modification ni de suppression d'un sondage ou d'un événement (l'API ne l'offre pas).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte

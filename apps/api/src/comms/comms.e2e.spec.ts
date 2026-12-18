@@ -98,6 +98,9 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', `/surveys/${s.id}/vote`, guardianT).send({ option_index: 1 }).expect(409);
     await call('post', `/surveys/${s.id}/vote`, otherGuardianT).send({ option_index: 0 }).expect(201);
     expect((await call('get', `/surveys/${s.id}/results`, headT).expect(200)).body.options[0].votes).toBe(2);
+    const mine = (await call('get', '/surveys', guardianT).expect(200)).body.find((x: any) => x.id === s.id);
+    expect(mine.my_vote).toBe(0);   // the list tells each person what they already voted
+    expect((await call('get', '/surveys', headT).expect(200)).body.find((x: any) => x.id === s.id).my_vote).toBeNull();
     await call('post', '/events', headT).send({ title: 'Fête', starts_at: '2026-12-20T10:00:00Z' }).expect(201);
     expect((await call('get', '/events', guardianT).expect(200)).body.length).toBe(1);
   });
