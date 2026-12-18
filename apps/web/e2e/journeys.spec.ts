@@ -410,3 +410,27 @@ test('the public form refuses a request without consent and the honeypot catches
   await expect(page.getByText('Votre demande est bien envoyée')).toHaveCount(0);
   await expect(page.locator('form [role=alert]')).toBeVisible();
 });
+
+test('the head files an official document in the digital locker and opens it; a student has no filing form', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'head');
+  await page.goto('/locker');
+  await expect(page.getByRole('heading', { name: 'Casier numérique' })).toBeVisible();
+  const title = `Attestation ${Date.now()}`;
+  await page.getByLabel('Titre').fill(title);
+  await page.getByLabel(/Fichier/).setInputFiles({ name: 'attestation.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') });
+  await page.getByRole('button', { name: 'Déposer' }).click();
+  await expect(page.getByRole('status')).toContainText('Document déposé');
+  const row = page.getByRole('listitem').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('conservé jusqu’au');
+  const popup = page.waitForEvent('popup');
+  await row.getByRole('button', { name: 'Ouvrir' }).click();
+  expect((await popup).url()).toContain('blob:');
+
+  const ctx = await browser.newContext(); const student = await ctx.newPage();
+  await loginAs(student, 'ga_lycee', 'student');
+  await student.goto('/locker');
+  await expect(student.getByRole('heading', { name: 'Casier numérique' })).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Déposer' })).toHaveCount(0);
+  await ctx.close();
+});

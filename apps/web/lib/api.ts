@@ -121,3 +121,17 @@ export async function openPdf(path: string): Promise<boolean> {
     return true;
   } catch { return false; }
 }
+
+/** Authenticated download of any file (locker documents): opens it in a new tab with the type the server declared, never a script type. */
+export async function openFile(path: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${API_BASE}${path}`, { headers: headers(getSession()) });
+    if (!r.ok) return false;
+    const type = (r.headers.get('content-type') ?? '').split(';')[0];
+    const safe = ['application/pdf', 'image/png', 'image/jpeg'].includes(type) ? type : 'application/octet-stream';   // a blob URL shares the origin of the app: no HTML or script
+    const url = URL.createObjectURL(new Blob([await r.blob()], { type: safe }));
+    if (safe === 'application/octet-stream') { const a = document.createElement('a'); a.href = url; a.download = 'document'; a.click(); }
+    else window.open(url, '_blank', 'noopener');
+    return true;
+  } catch { return false; }
+}

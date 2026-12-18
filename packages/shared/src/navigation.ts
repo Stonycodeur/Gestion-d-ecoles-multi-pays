@@ -113,6 +113,7 @@ export const NAV_CATALOG: NavEntry[] = [
   e('/lms/exams', 'shield', 'teach', 'Examens en ligne', 'Online exams', 'Banque de questions, examens surveillés', 'Question bank, proctored exams', ['lms:read'], { module: 'module-lms' }),
   e('/lms/classes', 'users', 'teach', 'Classes virtuelles', 'Virtual classes', 'Séances en visioconférence', 'Video sessions', ['lms:read'], { module: 'module-lms' }),
 
+  e('/locker', 'folder', 'comm', 'Casier numérique', 'Digital locker', 'Documents officiels de l’élève, conservation limitée', 'Official student documents, limited retention', ['locker:read', 'locker:write']),
   e('/messages', 'chat', 'comm', 'Messages', 'Messages', 'Messagerie sécurisée 1:1 et groupes', 'Secure 1:1 and group messaging', ['messages:all', 'messages:scoped']),
   e('/news', 'news', 'comm', 'Actualités', 'News', 'Annonces, sondages, événements', 'Announcements, polls, events', ['news:read']),
   e('/notifications', 'bell', 'comm', 'Notifications', 'Notifications', 'Alertes et rappels', 'Alerts and reminders', []),

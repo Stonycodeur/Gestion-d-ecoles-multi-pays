@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** WCAG 2.1 A/AA automated audit (axe-core). Fails on serious/critical violations; lists every violation on failure. */
 const PUBLIC = ['/', '/login', '/visitor', '/legal/privacy', '/legal/terms'];
-const STAFF = ['/administration', '/timetable', '/grades', '/absences', '/lessons', '/messages', '/news', '/notifications', '/oaa', '/payments', '/risk', '/resources', '/academic', '/orientation', '/gps'];
+const STAFF = ['/administration', '/timetable', '/grades', '/absences', '/lessons', '/messages', '/news', '/notifications', '/oaa', '/payments', '/risk', '/resources', '/academic', '/orientation', '/gps', '/locker'];
 
 async function audit(page: Page, path: string) {
   await page.goto(path);

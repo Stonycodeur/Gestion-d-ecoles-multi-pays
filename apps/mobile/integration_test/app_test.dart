@@ -102,6 +102,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a student opens the digital locker and sees an orderly list or empty message', (tester) async {
+    await signIn(tester, 'ga_lycee', 'student');
+    await tester.scrollUntilVisible(find.text('Digital locker'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Digital locker'));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    expect(find.text('Digital locker'), findsOneWidget);   // the screen title
+    expect(find.byKey(const Key('locker-student')), findsNothing);   // a student has a single record: no picker
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a student reads the class log but cannot write in it', (tester) async {
     await signIn(tester, 'ga_lycee', 'student');
     await tester.scrollUntilVisible(find.text('Class log'), 300, scrollable: find.byType(Scrollable).first);

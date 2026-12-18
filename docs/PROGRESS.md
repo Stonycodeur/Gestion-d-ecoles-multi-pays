@@ -531,3 +531,10 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Ce n'est pas du Socket.IO : c'est de l'interrogation périodique (décision : pas de dépendance native supplémentaire non testable sur appareil ; les notifications push réveillent l'app).
 - Limite : pas de test automatisé dédié à l'arrivée d'un message pendant l'écran ouvert (l'identité de l'utilisateur de démonstration mobile ne permet pas de poster en son nom depuis le test) ; les tests existants de messagerie couvrent la non-régression. Consommation réseau : une requête toutes les 8 s par écran ouvert.
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte ; confirmation par l'utilisateur de la connexion en production
+
+## Phase 73 — Casier numérique : écrans web et mobile (l'API existait sans interface)
+- Nouvelle entrée de menu « Casier numérique » (`/locker`, groupe Communication, droits `locker:read` / `locker:write`) et nouvelle page web : choix de l'élève (ses enfants pour un parent), liste des documents avec leur date de fin de conservation, bouton « Ouvrir » (téléchargement authentifié, type limité à PDF/PNG/JPEG, sinon téléchargement simple), formulaire de dépôt pour le personnel autorisé (titre, type, conservation en jours, fichier ≤ 5 Mo). `/me/abilities` expose `locker_write`.
+- Mobile : écran « Casier numérique » (liste par enfant, téléchargement dans les documents de l'app). Le dépôt de documents reste sur le web (tâche du personnel, fichiers volumineux) : à documenter dans les guides.
+- Tests : parcours web (la direction dépose et ouvre un document ; l'élève n'a pas de formulaire de dépôt), accessibilité axe (`/locker`), accès root (toutes les routes sont ouvertes automatiquement), test unitaire et test d'intégration mobile pour l'élève.
+- Limite : l'ouverture d'un document PDF dans un nouvel onglet n'est pas vérifiée visuellement ; l'enregistrement sur le téléphone n'est pas essayé sur appareil réel.
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
