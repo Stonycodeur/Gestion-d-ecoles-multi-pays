@@ -143,6 +143,8 @@ void main() {
 
     await signIn(tester, 'ga_lycee', 'student');
     await tester.scrollUntilVisible(find.text('Games'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Games'));   // the entry can sit on the very edge of a small screen
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Games'));
     await tester.pumpAndSettle(const Duration(seconds: 8));
     await tester.tap(find.textContaining(title));
