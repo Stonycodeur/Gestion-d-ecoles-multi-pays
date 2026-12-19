@@ -471,7 +471,7 @@ test('the accountant sets up a tuition plan from the Payments page; a parent has
   await page.getByLabel('Niveau').fill('2NDE');
   await page.getByLabel('Année scolaire').fill('2031-2032');
   await page.getByLabel('Libellé').fill(label);
-  await page.getByLabel(/Montant total/).fill('300000');
+  await page.getByLabel(/Total des frais/).fill('300000');
   await page.getByLabel('Échéances').fill('3');
   await page.getByLabel('Première échéance').fill('2031-10-01');
   await page.getByRole('button', { name: 'Créer le plan' }).click();

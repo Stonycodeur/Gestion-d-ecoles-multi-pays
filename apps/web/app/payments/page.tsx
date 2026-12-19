@@ -62,7 +62,7 @@ export default function PaymentsPage() {
           <label>Niveau <input required list="plan-levels" value={plan.level_code} onChange={(e) => setPlan({ ...plan, level_code: e.target.value })} /></label><datalist id="plan-levels">{levels.map((l) => <option key={l} value={l} />)}</datalist>{' '}
           <label>Année scolaire <input required placeholder="2026-2027" value={plan.school_year} onChange={(e) => setPlan({ ...plan, school_year: e.target.value })} /></label>{' '}
           <label>Libellé <input required maxLength={120} value={plan.label} onChange={(e) => setPlan({ ...plan, label: e.target.value })} /></label>{' '}
-          <label>Montant total ({cur}) <input required type="number" min={0} step="any" value={plan.amount} onChange={(e) => setPlan({ ...plan, amount: e.target.value })} /></label>{' '}
+          <label>Total des frais ({cur}) <input required type="number" min={0} step="any" value={plan.amount} onChange={(e) => setPlan({ ...plan, amount: e.target.value })} /></label>{' '}
           <label>Échéances <input required type="number" min={1} max={36} value={plan.installments} onChange={(e) => setPlan({ ...plan, installments: e.target.value })} /></label>{' '}
           <label>Première échéance <input required type="date" value={plan.first_due_on} onChange={(e) => setPlan({ ...plan, first_due_on: e.target.value })} /></label>{' '}
           <button type="submit">Créer le plan</button>
