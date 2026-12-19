@@ -564,7 +564,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
 
 ## Phase 78 — Génération de l'emploi du temps depuis le web (l'API existait sans bouton)
-- Constat : `POST /schedules/generate` n'était appelé par aucun écran. La page Emploi du temps propose maintenant, à qui a `schedule_write` (direction), un formulaire (année scolaire, créneaux par jour) et le bouton « Générer l'emploi du temps ». Le résultat dit combien de créneaux sont placés et, si les contraintes sont trop serrées, combien de cours n'ont pas pu l'être ; s'il n'y a aucune matière par classe, le message explique quoi configurer. Le brouillon se valide puis se publie avec les boutons existants.
-- Test : parcours web sur le collège (génération, validation, publication ; un élève n'a ni formulaire ni boutons de validation).
+- Constat : `POST /schedules/generate` n'était appelé par aucun écran. La page Emploi du temps propose maintenant, à qui a `schedule_write` (administration de l’établissement ; la direction valide et publie), un formulaire (année scolaire, créneaux par jour) et le bouton « Générer l'emploi du temps ». Le résultat dit combien de créneaux sont placés et, si les contraintes sont trop serrées, combien de cours n'ont pas pu l'être ; s'il n'y a aucune matière par classe, le message explique quoi configurer. Le brouillon se valide puis se publie avec les boutons existants.
+- Test : parcours web sur le collège (l’administrateur génère, la direction valide et publie ; un élève n'a ni formulaire ni boutons de validation).
 - Limite : le placement manuel d'un créneau (création) n'a pas d'écran : on déplace les créneaux générés par glisser-déposer ; web uniquement (administration lourde, comme prévu au cahier des charges).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+- Correction liée (suivi GPS) : après « J'autorise » ou « Révoquer », le message de confirmation n'est plus écrasé par le message « aucun consentement actif » du rafraîchissement (test instable révélé par la CI).

@@ -19,7 +19,7 @@ export default function TimetablePage() {
   useEffect(() => { void api<any>('/me/abilities').then((r) => setCanGen(!!r.data?.schedule_write)); }, []);
   const generate = async () => {
     const r = await api<any>('/schedules/generate', { method: 'POST', online: true, body: { school_year: year, periods_per_day: Number(perDay) } });
-    if (!r.ok) { setGenMsg(r.status === 400 && /class_subjects/.test(r.error ?? '') ? 'Rien à planifier : associez d’abord des matières, des enseignants et des classes (matières par classe).' : r.status === 403 ? 'Action réservée à la direction.' : `Refusé : ${r.error}`); return; }
+    if (!r.ok) { setGenMsg(r.status === 400 && /class_subjects/.test(r.error ?? '') ? 'Rien à planifier : associez d’abord des matières, des enseignants et des classes (matières par classe).' : r.status === 403 ? 'Action réservée à l’administration de l’établissement.' : `Refusé : ${r.error}`); return; }
     const n = Array.isArray(r.data.unplaced) ? r.data.unplaced.reduce((a: number, u: any) => a + Number(u.remaining ?? 0), 0) : 0;
     setGenMsg(`Brouillon généré : ${r.data.slots} créneau(x)${r.data.complete ? ', tout est placé.' : `, ${n} cours non placé(s) (contraintes trop serrées : ajoutez des salles ou des créneaux).`} À valider puis à publier.`);
     await load();

@@ -547,17 +547,23 @@ test('a parent sees no position without consent, grants it, sees the child’s p
   await expect(page.getByText('Aucune position visible.')).toBeVisible();
 });
 
-test('the head generates a timetable draft, validates and publishes it; a student sees it only once published and has no generation form', async ({ page, browser }) => {
-  await loginAs(page, 'ga_college', 'head');
+test('the administrator generates a timetable draft, the head validates and publishes it; a student sees it only once published and has no generation form', async ({ page, browser }) => {
+  await loginAs(page, 'ga_college', 'admin');
   await page.goto('/timetable');
   await page.getByLabel('Année scolaire').fill('2031-2032');
   await page.getByRole('button', { name: 'Générer l’emploi du temps' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Brouillon généré' })).toBeVisible();
   await expect(page.getByText('Statut / Status :')).toContainText('draft');
-  await page.getByRole('button', { name: /Valider/ }).click();
-  await expect(page.getByText('Statut / Status :')).toContainText('validated');
-  await page.getByRole('button', { name: /Publier/ }).click();
-  await expect(page.getByText('Statut / Status :')).toContainText('published');
+
+  const headCtx = await browser.newContext(); const head = await headCtx.newPage();   // validation and publication belong to the head
+  await loginAs(head, 'ga_college', 'head');
+  await head.goto('/timetable');
+  await expect(head.getByRole('button', { name: 'Générer l’emploi du temps' })).toHaveCount(0);
+  await head.getByRole('button', { name: /Valider/ }).click();
+  await expect(head.getByText('Statut / Status :')).toContainText('validated');
+  await head.getByRole('button', { name: /Publier/ }).click();
+  await expect(head.getByText('Statut / Status :')).toContainText('published');
+  await headCtx.close();
 
   const ctx = await browser.newContext(); const student = await ctx.newPage();
   await loginAs(student, 'ga_college', 'student');
