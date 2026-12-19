@@ -487,3 +487,30 @@ test('the accountant sets up a tuition plan from the Payments page; a parent has
   await expect(parent.getByText(label)).toHaveCount(0);   // plans are staff information
   await ctx.close();
 });
+
+test('a teacher shares a resource and opens a forum; a student finds the resource, has no add form, and posts in the forum', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'teacher');
+  await page.goto('/resources');
+  const title = `Fiche fractions ${Date.now()}`;
+  await page.getByLabel('titre', { exact: true }).fill(title);
+  await page.getByLabel('url').fill('https://example.org/fractions.pdf');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Ressource ajoutée');
+  const forum = `Forum ${Date.now()}`;
+  await page.getByLabel('titre du forum').fill(forum);
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Forum créé');
+
+  const ctx = await browser.newContext(); const student = await ctx.newPage();
+  await loginAs(student, 'ga_lycee', 'student');
+  await student.goto('/resources');
+  await expect(student.getByRole('link', { name: title })).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Ajouter', exact: true })).toHaveCount(0);
+  await expect(student.getByLabel('titre du forum')).toHaveCount(0);
+  await student.getByRole('button', { name: forum }).click();
+  const msg = `Merci ${Date.now()}`;
+  await student.getByLabel('Message').fill(msg);
+  await student.getByRole('button', { name: 'Publier' }).click();
+  await expect(student.getByRole('listitem').filter({ hasText: msg })).toBeVisible();
+  await ctx.close();
+});
