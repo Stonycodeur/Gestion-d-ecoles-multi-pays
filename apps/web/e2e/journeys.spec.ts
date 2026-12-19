@@ -573,3 +573,38 @@ test('the administrator generates a timetable draft, the head validates and publ
   await expect(student.getByRole('button', { name: /Valider/ })).toHaveCount(0);
   await ctx.close();
 });
+
+test('an internship goes from the student’s request to the head’s approval, the student’s report and its closing', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'student');
+  await page.goto('/orientation');
+  const org = `Clinique ${Date.now()}`;
+  await page.getByLabel('organisme').fill(org);
+  await page.getByLabel('tuteur').fill('Dr Mba');
+  await page.getByLabel('début').fill('2031-02-02');
+  await page.getByLabel('fin').fill('2031-02-13');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByRole('status')).toContainText('Demande de stage envoyée');
+  const mine = page.getByRole('listitem').filter({ hasText: org });
+  await expect(mine).toContainText('requested');
+  await expect(mine.getByRole('button', { name: 'Valider' })).toHaveCount(0);   // a student cannot approve his own request
+
+  const ctx = await browser.newContext(); const head = await ctx.newPage();
+  await loginAs(head, 'ga_lycee', 'head');
+  await head.goto('/orientation');
+  const row = head.getByRole('listitem').filter({ hasText: org });
+  await row.getByRole('button', { name: 'Valider' }).click();
+  await expect(row).toContainText('approved');
+
+  await page.reload();
+  await mine.getByRole('button', { name: 'Démarrer' }).click();
+  await expect(mine).toContainText('in_progress');
+  await mine.getByLabel('rapport').fill('Observation en service, deux semaines.');
+  await mine.getByRole('button', { name: 'Remettre le rapport' }).click();
+  await expect(page.getByRole('status')).toContainText('Rapport remis');
+  await expect(mine).toContainText('report_submitted');
+
+  await head.reload();
+  await row.getByRole('button', { name: 'Clôturer' }).click();
+  await expect(row).toContainText('completed');
+  await ctx.close();
+});
