@@ -562,3 +562,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test de bout en bout : sans consentement la position de l'enfant n'est pas conservée et le parent ne voit « Aucune position visible » ; le parent autorise (tous les jours, toute la journée, pour ne pas dépendre de l'horloge) ; le téléphone de l'enfant envoie une position (stockée) ; le parent la voit ; il révoque, l'historique est purgé et plus rien n'est visible.
 - Limite : la carte OpenStreetMap n'est pas chargée en CI (pas de réseau) ; le suivi en arrière-plan réel n'est testable que sur appareil.
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 78 — Génération de l'emploi du temps depuis le web (l'API existait sans bouton)
+- Constat : `POST /schedules/generate` n'était appelé par aucun écran. La page Emploi du temps propose maintenant, à qui a `schedule_write` (direction), un formulaire (année scolaire, créneaux par jour) et le bouton « Générer l'emploi du temps ». Le résultat dit combien de créneaux sont placés et, si les contraintes sont trop serrées, combien de cours n'ont pas pu l'être ; s'il n'y a aucune matière par classe, le message explique quoi configurer. Le brouillon se valide puis se publie avec les boutons existants.
+- Test : parcours web sur le collège (génération, validation, publication ; un élève n'a ni formulaire ni boutons de validation).
+- Limite : le placement manuel d'un créneau (création) n'a pas d'écran : on déplace les créneaux générés par glisser-déposer ; web uniquement (administration lourde, comme prévu au cahier des charges).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte

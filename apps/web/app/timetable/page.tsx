@@ -15,6 +15,15 @@ export default function TimetablePage() {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7)); const [days, setDays] = useState<any[]>([]);
   const [msg, setMsg] = useState(''); const [drag, setDrag] = useState<string | null>(null); const [staff, setStaff] = useState(false);
 
+  const [canGen, setCanGen] = useState(false); const [year, setYear] = useState(`${new Date().getFullYear()}-${new Date().getFullYear() + 1}`); const [perDay, setPerDay] = useState('6'); const [genMsg, setGenMsg] = useState('');
+  useEffect(() => { void api<any>('/me/abilities').then((r) => setCanGen(!!r.data?.schedule_write)); }, []);
+  const generate = async () => {
+    const r = await api<any>('/schedules/generate', { method: 'POST', online: true, body: { school_year: year, periods_per_day: Number(perDay) } });
+    if (!r.ok) { setGenMsg(r.status === 400 && /class_subjects/.test(r.error ?? '') ? 'Rien à planifier : associez d’abord des matières, des enseignants et des classes (matières par classe).' : r.status === 403 ? 'Action réservée à la direction.' : `Refusé : ${r.error}`); return; }
+    const n = Array.isArray(r.data.unplaced) ? r.data.unplaced.reduce((a: number, u: any) => a + Number(u.remaining ?? 0), 0) : 0;
+    setGenMsg(`Brouillon généré : ${r.data.slots} créneau(x)${r.data.complete ? ', tout est placé.' : `, ${n} cours non placé(s) (contraintes trop serrées : ajoutez des salles ou des créneaux).`} À valider puis à publier.`);
+    await load();
+  };
   const query = () => (mine ? 'mine=1' : cls ? `class_id=${cls}` : '');
   const load = async () => {
     const r = await api(`/timetable?${query()}`);
@@ -69,6 +78,12 @@ export default function TimetablePage() {
       {view === 'month' && (
         <ul>{days.map((d: any) => (
           <li key={d.date}><strong>{d.date}</strong> : {d.slots.length ? d.slots.map((s: any) => `P${s.period_index + 1} ${s.subject_name}${s.substitute_name ? ` (↔ ${s.substitute_name})` : ''}`).join(', ') : '—'}</li>))}</ul>)}
+      {canGen && <form aria-label="générer l’emploi du temps" onSubmit={(e) => { e.preventDefault(); void generate(); }}>
+        <label>Année scolaire <input required placeholder="2026-2027" value={year} onChange={(e) => setYear(e.target.value)} /></label>{' '}
+        <label>Créneaux par jour <input type="number" min={1} max={14} value={perDay} onChange={(e) => setPerDay(e.target.value)} /></label>{' '}
+        <button type="submit">Générer l’emploi du temps</button>
+        <p role="status">{genMsg}</p>
+      </form>}
       {staff && sch && (
         <p>
           <button disabled={sch.status !== 'draft'} onClick={() => act('validate')}>Valider (direction) / Validate</button>{' '}
