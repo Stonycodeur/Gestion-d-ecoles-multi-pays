@@ -22,8 +22,8 @@ export default function GpsPage() {
   };
   useEffect(() => { void refresh(); const t = setInterval(refresh, 15000); return () => clearInterval(t); }, [kid]);   // refreshed every 15 s
 
-  const grant = async () => { const r = await api(`/gps/students/${kid}/consent`, { method: 'POST', body: { granted: true, window: { days, start, end }, retention_days: Number(retention) }, online: true }); setMsg(r.ok ? 'Consentement enregistré' : `Refusé : ${r.error}`); await refresh(); };
-  const revoke = async () => { const r = await api(`/gps/students/${kid}/consent`, { method: 'POST', body: { granted: false }, online: true }); setMsg(r.ok ? `Consentement révoqué, ${r.data.positions_purged} position(s) supprimée(s)` : `Refusé : ${r.error}`); await refresh(); };
+  const grant = async () => { const r = await api(`/gps/students/${kid}/consent`, { method: 'POST', body: { granted: true, window: { days, start, end }, retention_days: Number(retention) }, online: true }); await refresh(); setMsg(r.ok ? 'Consentement enregistré' : `Refusé : ${r.error}`); };
+  const revoke = async () => { const r = await api(`/gps/students/${kid}/consent`, { method: 'POST', body: { granted: false }, online: true }); await refresh(); setMsg(r.ok ? `Consentement révoqué, ${r.data.positions_purged} position(s) supprimée(s)` : `Refusé : ${r.error}`); };
   const addFence = async () => { const r = await api('/gps/geofences', { method: 'POST', body: { student_id: kid, name: fence.name, kind: 'home', lat: Number(fence.lat), lng: Number(fence.lng), radius_m: Number(fence.radius_m) } }); setMsg(r.ok ? 'Zone ajoutée' : `Refusé : ${r.error}`); };
 
   const pos = live?.position;
