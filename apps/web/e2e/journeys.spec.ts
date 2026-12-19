@@ -580,8 +580,8 @@ test('an internship goes from the student’s request to the head’s approval, 
   const org = `Clinique ${Date.now()}`;
   await page.getByLabel('organisme').fill(org);
   await page.getByLabel('tuteur').fill('Dr Mba');
-  await page.getByLabel('début').fill('2031-02-02');
-  await page.getByLabel('fin').fill('2031-02-13');
+  await page.getByLabel('début', { exact: true }).fill('2031-02-02');
+  await page.getByLabel('fin', { exact: true }).fill('2031-02-13');
   await page.getByRole('button', { name: 'Envoyer' }).click();
   await expect(page.getByRole('status')).toContainText('Demande de stage envoyée');
   const mine = page.getByRole('listitem').filter({ hasText: org });
