@@ -586,3 +586,5 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test : parcours web en bac à sable (l'administrateur prépare ; il n'a pas le bouton de validation ; la direction valide avec l'empreinte puis envoie ; le journal des échanges est visible).
 - Limite : aucune API de ministère réelle n'est branchée (mode bac à sable) ; la création d'un compte d'inspecteur demande toujours l'identifiant de l'utilisateur (voir Reste).
 - Reste : choisir l'inspecteur dans une liste plutôt que coller un identifiant ; essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+Phase 81 – correctif API : `MinistryService.list/get` (donc aperçu) acceptent `ministry:send` en plus de `ministry:prepare` ; la direction (qui n'avait que `send`) ne pouvait ni lister ni ouvrir les transmissions à valider. Préparer reste réservé à `ministry:prepare`.
