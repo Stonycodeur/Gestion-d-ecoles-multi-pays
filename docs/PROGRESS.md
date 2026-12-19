@@ -580,3 +580,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Correction : la page proposait les six outils à tout le monde (le tuteur à l'enseignant, la génération de QCM et l'aide à la correction à l'élève ; l'API refusait). Les outils dépendent maintenant de `ai_use` / `ai_tutor` (nouveaux dans `/me/abilities`) : un élève n'a que le tuteur, le personnel n'a pas le tuteur. Le champ « Classe (id) », où il fallait coller un identifiant, devient une liste des classes.
 - Test : parcours web (l'enseignant génère un QCM puis l'enregistre en brouillon ; l'élève n'a que le tuteur et obtient une réponse). L'assistant fonctionne en mode simulé tant qu'aucun modèle n'est branché (voir docs/INTEGRATIONS.md).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 81 — Parcours web des transmissions aux ministères
+- Correction : « Valider » et « Envoyer » s'affichaient à qui peut seulement préparer (l'administrateur) ; l'API refusait. Ils dépendent de `ministry_send` (nouveau dans `/me/abilities`) : l'administrateur prépare, la direction valide et envoie (séparation des tâches du cahier des charges 6.18).
+- Test : parcours web en bac à sable (l'administrateur prépare ; il n'a pas le bouton de validation ; la direction valide avec l'empreinte puis envoie ; le journal des échanges est visible).
+- Limite : aucune API de ministère réelle n'est branchée (mode bac à sable) ; la création d'un compte d'inspecteur demande toujours l'identifiant de l'utilisateur (voir Reste).
+- Reste : choisir l'inspecteur dans une liste plutôt que coller un identifiant ; essais sur appareils réels et identifiants externes ; essai en production de la création de compte
