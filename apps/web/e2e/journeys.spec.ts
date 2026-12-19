@@ -526,7 +526,9 @@ test('a parent sees no position without consent, grants it, sees the child’s p
   await page.goto('/gps');
   await expect(page.getByRole('heading', { name: 'Suivi de localisation' })).toBeVisible();
   await expect(page.getByText('Aucune position visible.')).toBeVisible();
-  expect((await (await report()).json()).stored).toBe(false);   // no consent: nothing is stored
+  const first = await report();
+  expect(first.status(), await first.text()).toBeLessThan(300);
+  expect((await first.json()).stored).toBe(false);   // no consent: nothing is stored
 
   for (const d of ['Sam', 'Dim']) await page.getByLabel(d, { exact: true }).check();   // every day, all day: the test must not depend on the clock
   await page.getByLabel(/De/).fill('00:00');
