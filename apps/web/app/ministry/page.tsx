@@ -15,7 +15,8 @@ export default function MinistryPage() {
     const l = await api('/ministry/transmissions'); if (l.ok) setList(l.data);
     const n = await api('/ministry/inspectors'); if (n.ok) setInsp(n.data);
   };
-  useEffect(() => { void load(); }, []);
+  const [canSend, setCanSend] = useState(false);
+  useEffect(() => { void load(); void api<any>('/me/abilities').then((r) => setCanSend(!!r.data?.ministry_send)); }, []);
   const cur = conn.find((c) => c.code === f.connector);
   const act = async (path: string, body?: unknown) => { const r = await api(path, { method: 'POST', body, online: true }); setMsg(r.ok ? 'Fait' : `Refusé : ${r.error}`); await load(); if (sel) await open(sel.id); return r; };
   const open = async (id: string) => { const r = await api(`/ministry/transmissions/${id}`); const p = await api(`/ministry/transmissions/${id}/preview`); if (r.ok) setSel({ ...r.data, preview: p.ok ? p.data : null }); };
@@ -36,8 +37,8 @@ export default function MinistryPage() {
         <p>Empreinte SHA-256 : <code>{sel.checksum}</code></p>
         {sel.preview && <pre style={{ maxHeight: 200, overflow: 'auto' }}>{sel.preview.payload}</pre>}
         <p>
-          {sel.status === 'prepared' && <><button onClick={() => act(`/ministry/transmissions/${sel.id}/validate`, { approve: true, checksum: sel.checksum })}>Valider (direction)</button>{' '}<button onClick={() => act(`/ministry/transmissions/${sel.id}/validate`, { approve: false, checksum: sel.checksum })}>Rejeter</button>{' '}</>}
-          {['validated', 'failed'].includes(sel.status) && <button onClick={() => act(`/ministry/transmissions/${sel.id}/send`)}>Envoyer</button>}{' '}
+          {canSend && sel.status === 'prepared' && <><button onClick={() => act(`/ministry/transmissions/${sel.id}/validate`, { approve: true, checksum: sel.checksum })}>Valider (direction)</button>{' '}<button onClick={() => act(`/ministry/transmissions/${sel.id}/validate`, { approve: false, checksum: sel.checksum })}>Rejeter</button>{' '}</>}
+          {canSend && ['validated', 'failed'].includes(sel.status) && <button onClick={() => act(`/ministry/transmissions/${sel.id}/send`)}>Envoyer</button>}{' '}
           {['prepared', 'validated', 'failed'].includes(sel.status) && <button onClick={() => act(`/ministry/transmissions/${sel.id}/cancel`)}>Annuler</button>}
         </p>
         <h3>Journal des échanges</h3><ul>{sel.logs?.map((l: any, k: number) => <li key={k}>{new Date(l.at).toLocaleString()} — {l.event} {l.detail ? `: ${typeof l.detail === 'string' ? l.detail : JSON.stringify(l.detail)}` : ''}</li>)}</ul></section>}

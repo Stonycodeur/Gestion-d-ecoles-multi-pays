@@ -635,3 +635,35 @@ test('a teacher turns a lesson text into a draft quiz with the assistant; a stud
   await expect(student.getByRole('list', { name: 'conversation' })).toContainText('Tuteur');
   await ctx.close();
 });
+
+test('the administrator prepares a ministry transmission; only the head validates and sends it (sandbox) and the exchange log shows each step', async ({ page, browser }) => {
+  const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
+  const mods = (await (await page.request.get(`${API}/modules`, { headers: H(signedRoot()) })).json()).modules ?? [];
+  for (const m of mods.filter((x: any) => /ministry/.test(x.name))) await page.request.post(`${API}/modules/${m.name}/enable`, { headers: H(signedRoot()), data: {} });
+
+  await loginAs(page, 'ga_lycee', 'admin');
+  await page.goto('/ministry');
+  await page.getByLabel('Connecteur').selectOption({ index: 1 });
+  await page.getByLabel('Jeu de données').selectOption({ index: 1 });
+  await page.getByLabel('Format').selectOption({ index: 1 });
+  await page.getByLabel('Année scolaire').fill('2025-2026');   // the demo school year, the one that has pupils
+  await page.getByRole('button', { name: 'Préparer' }).click();
+  await expect(page.getByRole('status')).toContainText('Fait');
+  await page.getByRole('row').nth(1).getByRole('button', { name: 'Ouvrir' }).click();
+  const detail = page.getByRole('region', { name: 'détail' });
+  await expect(detail).toContainText('prepared');
+  await expect(detail.getByRole('button', { name: /Valider/ })).toHaveCount(0);   // preparing and validating are two different people
+
+  const ctx = await browser.newContext(); const head = await ctx.newPage();
+  await loginAs(head, 'ga_lycee', 'head');
+  await head.goto('/ministry');
+  await head.getByRole('row').nth(1).getByRole('button', { name: 'Ouvrir' }).click();
+  const hd = head.getByRole('region', { name: 'détail' });
+  await expect(hd).toContainText('Empreinte SHA-256');
+  await hd.getByRole('button', { name: /Valider/ }).click();
+  await expect(hd).toContainText('validated');
+  await hd.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(hd).toContainText('sent');
+  await expect(hd.getByRole('heading', { name: 'Journal des échanges' })).toBeVisible();
+  await ctx.close();
+});

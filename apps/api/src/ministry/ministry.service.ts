@@ -15,6 +15,7 @@ export class MinistryService {
   private readonly adapter: MinistryAdapter = makeMinistryAdapter();
   constructor(private readonly db: TenantDb, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly modules: ModulesService) {}
   private tx<T>(slug: string, fn: (q: Q, t: Tenant) => Promise<T>): Promise<T> { return this.db.run(slug, fn).catch((e) => mapDbError(e)); }
+  private authorizeRead(p: Principal, slug: string) { if (can(p, 'ministry:send', { tenantId: slug }).allowed) { this.authorize(p, slug, 'ministry:send'); return; } this.authorize(p, slug, 'ministry:prepare'); }
   private authorize(p: Principal, slug: string, perm: string) { if (!this.modules.registry.isEnabled(slug, 'module-ministry')) throw new ForbiddenException('ministry module is not enabled for this school'); const d = can(p, perm, { tenantId: slug }); if (!d.allowed) throw new ForbiddenException(d.reason); }
   private live() { return (process.env.MINISTRY_MODE ?? 'sandbox') === 'live'; }
 
@@ -61,11 +62,11 @@ export class MinistryService {
     return this.pub(row);
   }
   async list(slug: string, p: Principal, status?: string) {
-    this.authorize(p, slug, 'ministry:prepare');
+    this.authorizeRead(p, slug);
     return this.tx(slug, (q) => q('SELECT id, connector_code, dataset, format, school_year, status, checksum, rows_count, sandbox, scheduled_for, attempts, last_error, next_retry_at, validated_at, sent_at, created_at FROM ministry_transmissions WHERE ($1::text IS NULL OR status = $1) ORDER BY created_at DESC LIMIT 200', [status ?? null]));
   }
   async get(slug: string, p: Principal, id: string, withPayload = false) {
-    this.authorize(p, slug, 'ministry:prepare');
+    this.authorizeRead(p, slug);
     return this.tx(slug, async (q) => {
       const r = (await q('SELECT * FROM ministry_transmissions WHERE id = $1', [uuid(id, 'id')]))[0]; if (!r) throw new NotFoundException('transmission not found');
       const logs = await q('SELECT event, detail, at FROM ministry_logs WHERE transmission_id = $1 ORDER BY at, id', [id]);
