@@ -514,3 +514,35 @@ test('a teacher shares a resource and opens a forum; a student finds the resourc
   await expect(student.getByRole('listitem').filter({ hasText: msg })).toBeVisible();
   await ctx.close();
 });
+
+test('a parent sees no position without consent, grants it, sees the child’s position, then revokes and the history is purged', async ({ page }) => {
+  const guardianToken = await tokenFor(page, 'guardian', 'ga_lycee', true);
+  const kids = await (await page.request.get(`${API}/me/students`, { headers: { authorization: `Bearer ${guardianToken}`, 'x-tenant': 'ga_lycee' } })).json();
+  const child = kids[0];
+  const studentToken = (await (await page.request.post(`${API}/auth/sandbox/token`, { headers: { 'x-tenant': 'ga_lycee' }, data: { sub: '00000000-0000-4000-8000-0000000000c2', role: 'student', tenant: 'ga_lycee', student_id: child.id } })).json()).access_token as string;   // the child's own phone
+  const report = () => page.request.post(`${API}/gps/students/${child.id}/positions`, { headers: { authorization: `Bearer ${studentToken}`, 'x-tenant': 'ga_lycee' }, data: { lat: 0.3901, lng: 9.4544, accuracy_m: 12 } });
+
+  await loginAs(page, 'ga_lycee', 'guardian');
+  await page.goto('/gps');
+  await expect(page.getByRole('heading', { name: 'Suivi de localisation' })).toBeVisible();
+  await expect(page.getByText('Aucune position visible.')).toBeVisible();
+  const first = await report();
+  expect(first.status(), await first.text()).toBeLessThan(300);
+  expect((await first.json()).stored).toBe(false);   // no consent: nothing is stored
+
+  for (const d of ['Sam', 'Dim']) await page.getByLabel(d, { exact: true }).check();   // every day, all day: the test must not depend on the clock
+  await page.getByLabel(/De/).fill('00:00');
+  await page.getByLabel(/à/).fill('23:59');
+  await page.getByRole('button', { name: 'J’autorise le suivi' }).click();
+  await expect(page.getByRole('status')).toContainText('Consentement enregistré');
+
+  expect((await (await report()).json()).stored).toBe(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Dernière position' })).toBeVisible();
+  await expect(page.getByText('0.39010, 9.45440')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Révoquer' }).click();
+  await expect(page.getByRole('status')).toContainText('Consentement révoqué');
+  await page.reload();
+  await expect(page.getByText('Aucune position visible.')).toBeVisible();
+});
