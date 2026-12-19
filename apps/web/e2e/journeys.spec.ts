@@ -463,3 +463,27 @@ test('the head publishes a poll and an event; a parent votes once and sees the r
   await expect(poll.getByRole('button', { name: /Voter/ })).toHaveCount(0);   // one vote each
   await ctx.close();
 });
+
+test('the accountant sets up a tuition plan from the Payments page; a parent has no plan form', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'accountant');
+  await page.goto('/payments');
+  const label = `Scolarité ${Date.now()}`;
+  await page.getByLabel('Niveau').fill('2NDE');
+  await page.getByLabel('Année scolaire').fill('2031-2032');
+  await page.getByLabel('Libellé').fill(label);
+  await page.getByLabel(/Montant total/).fill('300000');
+  await page.getByLabel('Échéances').fill('3');
+  await page.getByLabel('Première échéance').fill('2031-10-01');
+  await page.getByRole('button', { name: 'Créer le plan' }).click();
+  await expect(page.getByRole('status')).toContainText('Plan de frais créé');
+  const row = page.getByRole('listitem').filter({ hasText: label });
+  await expect(row).toContainText('3 échéance(s)');
+  await expect(row).toContainText('2031-2032');
+
+  const ctx = await browser.newContext(); const parent = await ctx.newPage();
+  await loginAs(parent, 'ga_lycee', 'guardian');
+  await parent.goto('/payments');
+  await expect(parent.getByRole('button', { name: 'Créer le plan' })).toHaveCount(0);
+  await expect(parent.getByText(label)).toHaveCount(0);   // plans are staff information
+  await ctx.close();
+});

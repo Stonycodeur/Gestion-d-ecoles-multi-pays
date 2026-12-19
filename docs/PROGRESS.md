@@ -546,3 +546,9 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Tests : API (my_vote), parcours web (direction crée sondage et événement ; parent vote une fois, voit le résultat, n'a pas les formulaires), test d'intégration mobile (l'élève vote dans un sondage publié par la direction).
 - Limite : la newsletter envoie à toute l'annuaire par l'adaptateur e-mail (sandbox par défaut) ; elle n'est pas essayée avec un vrai serveur SMTP. Pas de modification ni de suppression d'un sondage ou d'un événement (l'API ne l'offre pas).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 75 — Plans de frais de scolarité : écran de configuration (l'API existait sans interface)
+- Un contrôle automatique des routes de l'API sans usage dans le web ou le mobile n'a trouvé que ce cas (hors `push-outbox`, outil de diagnostic). La page Paiements du personnel affiche maintenant la liste des plans de frais et, pour la comptabilité et la direction (`billing_write`, nouveau dans `/me/abilities`), un formulaire : niveau (suggestions tirées des classes), année scolaire, libellé, montant total dans la devise du pays, nombre d'échéances (1–36), première échéance. Sans plan pour le niveau et l'année, aucune facture n'est créée à l'inscription : un message le dit quand la liste est vide.
+- Test : parcours web (le comptable crée un plan et le retrouve ; un parent ne voit ni le formulaire ni les plans).
+- Limite : pas de modification ni de suppression d'un plan (l'API ne l'offre pas) ; création web uniquement (tâche de configuration, pas de mobile).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
