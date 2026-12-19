@@ -557,3 +557,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Correction : la page Ressources affichait à tous (élèves, parents) les formulaires « Ajouter une ressource » et « Créer un forum » ; ils n'apparaissent plus que si `/me/abilities` indique `resources_write` (nouveau). L'API refusait déjà l'action (403) : seul l'affichage trompait.
 - Test : parcours web (un enseignant ajoute une ressource et crée un forum ; un élève retrouve la ressource, n'a pas les formulaires et publie dans le forum).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 77 — Parcours web du suivi GPS parent (consentement)
+- Test de bout en bout : sans consentement la position de l'enfant n'est pas conservée et le parent ne voit « Aucune position visible » ; le parent autorise (tous les jours, toute la journée, pour ne pas dépendre de l'horloge) ; le téléphone de l'enfant envoie une position (stockée) ; le parent la voit ; il révoque, l'historique est purgé et plus rien n'est visible.
+- Limite : la carte OpenStreetMap n'est pas chargée en CI (pas de réseau) ; le suivi en arrière-plan réel n'est testable que sur appareil.
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
