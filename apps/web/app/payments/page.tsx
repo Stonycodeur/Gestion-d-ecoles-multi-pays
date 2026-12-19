@@ -10,6 +10,14 @@ export default function PaymentsPage() {
   const [stats, setStats] = useState<any>(null); const [msg, setMsg] = useState('');
   const [method, setMethod] = useState(''); const [payer, setPayer] = useState(''); const [last, setLast] = useState<any>(null);
   const [manual, setManual] = useState({ invoice_id: '', method: 'cash', amount_minor: '', reference: '' });
+  const [plans, setPlans] = useState<any[]>([]); const [canPlan, setCanPlan] = useState(false); const [levels, setLevels] = useState<string[]>([]);
+  const [plan, setPlan] = useState({ level_code: '', school_year: '', label: '', amount: '', installments: '3', first_due_on: '' });
+  const loadPlans = async () => { const r = await api('/fee-plans'); if (r.ok) setPlans(r.data ?? []); };
+  const createPlan = async () => {
+    const r = await api('/fee-plans', { method: 'POST', online: true, body: { ...plan, amount: Number(plan.amount), installments: Number(plan.installments) } });
+    setMsg(r.ok ? 'Plan de frais créé : il servira aux prochaines inscriptions.' : r.status === 403 ? 'Action réservée à la comptabilité et à la direction.' : `Refusé : ${r.error}`);
+    if (r.ok) { setPlan({ ...plan, label: '', amount: '' }); await loadPlans(); }
+  };
   const digits = (cur: string) => new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits ?? 2;
 
   const load = async () => {
@@ -20,7 +28,11 @@ export default function PaymentsPage() {
     for (const st of mine.ok ? mine.data : []) { const r = await api(`/students/${st.id}/invoices`); if (r.ok) out.push(...r.data.map((i: any) => ({ ...i, student: `${st.first_name} ${st.last_name}` }))); }
     setInvoices(out);
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load(); void loadPlans();
+    void api<any>('/me/abilities').then((r) => setCanPlan(!!r.data?.billing_write));
+    void api<any>('/classes').then((r) => { const rows: any[] = Array.isArray(r.data) ? r.data : (r.data as any)?.data ?? []; setLevels([...new Set(rows.map((c) => String(c.level_code)).filter(Boolean))]); });
+  }, []);
 
   const charged = (pay: any) => {   // amount actually debited when the gateway does not accept the invoice currency (converted at the platform rate)
     if (!pay?.charge_currency) return '';
@@ -43,6 +55,18 @@ export default function PaymentsPage() {
       <p role="status">{msg}</p>
       {cfg && <p>Devise : {cur} · Mode : {cfg.mode}</p>}
       {staff && stats && <p>Facturé {money(stats.billed, cur, digits(cur))} · Encaissé {money(stats.collected, cur, digits(cur))} · Reste {money(stats.outstanding, cur, digits(cur))} · Recouvrement {stats.rate} % <button onClick={remind}>Envoyer les rappels</button></p>}
+      {staff && <section aria-label="plans de frais"><h2>Plans de frais de scolarité</h2>
+        {plans.length === 0 && <p>Aucun plan de frais : sans plan, aucune facture n’est créée à l’inscription.</p>}
+        <ul>{plans.map((f) => <li key={f.id}>{f.label} — niveau {f.level_code} — {f.school_year} — {money(Number(f.amount_minor), cur, digits(cur))} en {f.installments} échéance(s), première le {String(f.first_due_on).slice(0, 10)}</li>)}</ul>
+        {canPlan && <form aria-label="nouveau plan de frais" onSubmit={(e) => { e.preventDefault(); void createPlan(); }}>
+          <label>Niveau <input required list="plan-levels" value={plan.level_code} onChange={(e) => setPlan({ ...plan, level_code: e.target.value })} /></label><datalist id="plan-levels">{levels.map((l) => <option key={l} value={l} />)}</datalist>{' '}
+          <label>Année scolaire <input required placeholder="2026-2027" value={plan.school_year} onChange={(e) => setPlan({ ...plan, school_year: e.target.value })} /></label>{' '}
+          <label>Libellé <input required maxLength={120} value={plan.label} onChange={(e) => setPlan({ ...plan, label: e.target.value })} /></label>{' '}
+          <label>Total des frais ({cur}) <input required type="number" min={0} step="any" value={plan.amount} onChange={(e) => setPlan({ ...plan, amount: e.target.value })} /></label>{' '}
+          <label>Échéances <input required type="number" min={1} max={36} value={plan.installments} onChange={(e) => setPlan({ ...plan, installments: e.target.value })} /></label>{' '}
+          <label>Première échéance <input required type="date" value={plan.first_due_on} onChange={(e) => setPlan({ ...plan, first_due_on: e.target.value })} /></label>{' '}
+          <button type="submit">Créer le plan</button>
+        </form>}</section>}
       {!staff && cfg && (
         <p><label>Mode de paiement <select value={method} onChange={(e) => setMethod(e.target.value)}>{cfg.methods.filter((m: any) => ['mobile_money', 'card'].includes(m.kind)).map((m: any) => <option key={m.code} value={m.code}>{m.label ?? m.code}</option>)}</select></label>{' '}
           <label>Téléphone <input value={payer} onChange={(e) => setPayer(e.target.value)} inputMode="tel" /></label></p>
