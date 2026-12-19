@@ -552,3 +552,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test : parcours web (le comptable crée un plan et le retrouve ; un parent ne voit ni le formulaire ni les plans).
 - Limite : pas de modification ni de suppression d'un plan (l'API ne l'offre pas) ; création web uniquement (tâche de configuration, pas de mobile).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 76 — Parcours ressources et forums ; formulaires réservés aux enseignants
+- Correction : la page Ressources affichait à tous (élèves, parents) les formulaires « Ajouter une ressource » et « Créer un forum » ; ils n'apparaissent plus que si `/me/abilities` indique `resources_write` (nouveau). L'API refusait déjà l'action (403) : seul l'affichage trompait.
+- Test : parcours web (un enseignant ajoute une ressource et crée un forum ; un élève retrouve la ressource, n'a pas les formulaires et publie dans le forum).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
