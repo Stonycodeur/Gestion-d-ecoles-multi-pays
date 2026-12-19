@@ -519,7 +519,7 @@ test('a parent sees no position without consent, grants it, sees the child’s p
   const guardianToken = await tokenFor(page, 'guardian', 'ga_lycee', true);
   const kids = await (await page.request.get(`${API}/me/students`, { headers: { authorization: `Bearer ${guardianToken}`, 'x-tenant': 'ga_lycee' } })).json();
   const child = kids[0];
-  const studentToken = await tokenFor(page, 'student', 'ga_lycee', true);
+  const studentToken = (await (await page.request.post(`${API}/auth/sandbox/token`, { headers: { 'x-tenant': 'ga_lycee' }, data: { sub: '00000000-0000-4000-8000-0000000000c2', role: 'student', tenant: 'ga_lycee', student_id: child.id } })).json()).access_token as string;   // the child's own phone
   const report = () => page.request.post(`${API}/gps/students/${child.id}/positions`, { headers: { authorization: `Bearer ${studentToken}`, 'x-tenant': 'ga_lycee' }, data: { lat: 0.3901, lng: 9.4544, accuracy_m: 12 } });
 
   await loginAs(page, 'ga_lycee', 'guardian');
