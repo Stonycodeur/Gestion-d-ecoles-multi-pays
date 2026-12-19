@@ -569,3 +569,4 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Limite : le placement manuel d'un créneau (création) n'a pas d'écran : on déplace les créneaux générés par glisser-déposer ; web uniquement (administration lourde, comme prévu au cahier des charges).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
 - Correction liée (suivi GPS) : après « J'autorise » ou « Révoquer », le message de confirmation n'est plus écrasé par le message « aucun consentement actif » du rafraîchissement (test instable révélé par la CI).
+- Correction liée (emploi du temps) : les boutons « Valider » et « Publier » et le glisser-déposer s'affichaient aussi aux élèves et parents (la liste des classes leur est lisible) ; ils dépendent maintenant des droits `schedule_write` / `schedule_validate` de `/me/abilities`. L'API refusait déjà ces actions.
