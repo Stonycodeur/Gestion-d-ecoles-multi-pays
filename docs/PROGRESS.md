@@ -575,3 +575,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Test de bout en bout : l'élève demande un stage (il ne peut pas se l'approuver), la direction le valide, l'élève le démarre et remet son rapport, la direction le clôture. Aucun défaut applicatif trouvé : la page est déjà adaptée au rôle.
 - Point à surveiller : un test API existant (`phase23`, relance des prêts en retard) a répondu une fois 500 au lieu de 403 pour un élève, puis est passé à la relance, sans lien avec cette phase. À creuser si cela se reproduit (réponse non-HTTP lors de l'autorisation, ou course avec la relance planifiée).
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
+
+## Phase 80 — Assistant pédagogique adapté au rôle
+- Correction : la page proposait les six outils à tout le monde (le tuteur à l'enseignant, la génération de QCM et l'aide à la correction à l'élève ; l'API refusait). Les outils dépendent maintenant de `ai_use` / `ai_tutor` (nouveaux dans `/me/abilities`) : un élève n'a que le tuteur, le personnel n'a pas le tuteur. Le champ « Classe (id) », où il fallait coller un identifiant, devient une liste des classes.
+- Test : parcours web (l'enseignant génère un QCM puis l'enregistre en brouillon ; l'élève n'a que le tuteur et obtient une réponse). L'assistant fonctionne en mode simulé tant qu'aucun modèle n'est branché (voir docs/INTEGRATIONS.md).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte

@@ -608,3 +608,30 @@ test('an internship goes from the student’s request to the head’s approval, 
   await expect(row).toContainText('completed');
   await ctx.close();
 });
+
+test('a teacher turns a lesson text into a draft quiz with the assistant; a student only gets the tutor', async ({ page, browser }) => {
+  await loginAs(page, 'ga_lycee', 'teacher');
+  await page.goto('/assistant');
+  await expect(page.getByRole('heading', { name: 'Assistant pédagogique' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Tuteur (élèves)' })).toHaveCount(0);   // the tutor is for students
+  await page.getByLabel('Outil').selectOption('qcm');
+  await page.getByLabel('Texte').fill('La photosynthèse transforme la lumière en énergie chimique dans les chloroplastes des plantes.');
+  await page.getByRole('button', { name: 'Lancer' }).click();
+  const result = page.getByRole('region', { name: 'résultat' });
+  await expect(result).toBeVisible();
+  const classSelect = result.getByLabel('Classe');
+  await classSelect.selectOption({ index: 1 });
+  await result.getByLabel('Titre').fill(`QCM assistant ${Date.now()}`);
+  await result.getByRole('button', { name: 'Enregistrer en brouillon' }).click();
+  await expect(page.getByRole('status')).toContainText('Quiz enregistré en brouillon');
+
+  const ctx = await browser.newContext(); const student = await ctx.newPage();
+  await loginAs(student, 'ga_lycee', 'student');
+  await student.goto('/assistant');
+  await expect(student.getByRole('option', { name: 'Générer un QCM' })).toHaveCount(0);
+  await expect(student.getByRole('option', { name: 'Aide à la correction' })).toHaveCount(0);
+  await student.getByLabel('Ta question').fill('Peux-tu m’expliquer les fractions ?');
+  await student.getByRole('button', { name: 'Lancer' }).click();
+  await expect(student.getByRole('list', { name: 'conversation' })).toContainText('Tuteur');
+  await ctx.close();
+});
