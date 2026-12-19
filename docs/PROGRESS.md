@@ -570,3 +570,8 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
 - Correction liée (suivi GPS) : après « J'autorise » ou « Révoquer », le message de confirmation n'est plus écrasé par le message « aucun consentement actif » du rafraîchissement (test instable révélé par la CI).
 - Correction liée (emploi du temps) : les boutons « Valider » et « Publier » et le glisser-déposer s'affichaient aussi aux élèves et parents (la liste des classes leur est lisible) ; ils dépendent maintenant des droits `schedule_write` / `schedule_validate` de `/me/abilities`. L'API refusait déjà ces actions.
+
+## Phase 79 — Parcours web des stages (orientation)
+- Test de bout en bout : l'élève demande un stage (il ne peut pas se l'approuver), la direction le valide, l'élève le démarre et remet son rapport, la direction le clôture. Aucun défaut applicatif trouvé : la page est déjà adaptée au rôle.
+- Point à surveiller : un test API existant (`phase23`, relance des prêts en retard) a répondu une fois 500 au lieu de 403 pour un élève, puis est passé à la relance, sans lien avec cette phase. À creuser si cela se reproduit (réponse non-HTTP lors de l'autorisation, ou course avec la relance planifiée).
+- Reste : essais sur appareils réels et identifiants externes ; essai en production de la création de compte
