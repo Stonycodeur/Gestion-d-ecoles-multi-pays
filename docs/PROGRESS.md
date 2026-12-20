@@ -594,3 +594,6 @@ Le formulaire « Ajouter un contenu » s'affichait à tous les rôles (élèves 
 
 ## Phase 83 – page Compétences / UE : écriture réservée à `grades:write`
 Création de compétences et d'UE, évaluation par niveau et saisie des notes d'UE s'affichaient aussi pour l'étudiant et le parent ; ils ne voient plus que la lecture. Audit des autres pages : marketplace (installer = admin, revue = racine) et risque (`predictive:read`) étaient déjà cohérentes avec l'API.
+
+## Phase 84 – bilan de l'audit des contrôles d'écriture par rôle (web)
+Pages vérifiées sans anomalie restante : `/play` (élève : jouer seulement ; la gestion est sur `/play/manage`, réservée par la navigation), `/orientation` (état `staff`), `/risk` et `/marketplace` (alignées sur `predictive:read` / `marketplace:install`), `/administration` (visible seulement avec `audit:read`, `grading:configure` ou `modules:manage`, que seuls les administrateurs détiennent), pages `/school/*` (composant `ResourcePage` avec `writeRight`). Corrigées pendant l'audit : ministère (81), 3D/AR (82), compétences/UE (83). Limite : l'audit repose sur la lecture du code et sur les parcours e2e ; une revue manuelle en production reste utile.
