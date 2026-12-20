@@ -19,8 +19,10 @@ export default function AcademicPage() {
   );
 }
 
+function useGradesWrite() { const [w, setW] = useState(false); useEffect(() => { void api<any>('/me/abilities').then((r) => setW(!!r.data?.grades_write)); }, []); return w; }
+
 function Competencies({ students }: { students: any[] }) {
-  const [list, setList] = useState<any[]>([]); const [sid, setSid] = useState(''); const [rep, setRep] = useState<any[]>([]); const [msg, setMsg] = useState('');
+  const canW = useGradesWrite(); const [list, setList] = useState<any[]>([]); const [sid, setSid] = useState(''); const [rep, setRep] = useState<any[]>([]); const [msg, setMsg] = useState('');
   const [period, setPeriod] = useState('T1'); const [f, setF] = useState({ subject_id: '', code: '', label: '' }); const [subjects, setSubjects] = useState<any[]>([]);
   const load = async () => { const r = await api('/competencies'); if (r.ok) setList(r.data); };
   useEffect(() => { void load(); void (async () => { const s = await api('/subjects'); if (s.ok) setSubjects(s.data); })(); }, []);
@@ -33,16 +35,17 @@ function Competencies({ students }: { students: any[] }) {
   return (
     <section style={box} aria-labelledby="h-comp">
       <h2 id="h-comp">Compétences / Competencies</h2>
+      {canW && <>
       <select aria-label="matière" value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: e.target.value })}><option value="">Matière / Subject</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>{' '}
       <input aria-label="code" placeholder="code" size={8} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />{' '}
       <input aria-label="libellé" placeholder="libellé / label" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} />{' '}
-      <button onClick={add} disabled={!f.subject_id || !f.code || !f.label}>Ajouter / Add</button>
+      <button onClick={add} disabled={!f.subject_id || !f.code || !f.label}>Ajouter / Add</button></>}
       <h3>Évaluer un élève / Assess a student</h3>
       <input aria-label="période" size={4} value={period} onChange={(e) => setPeriod(e.target.value)} />{' '}
       <select aria-label="élève" value={sid} onChange={(e) => setSid(e.target.value)}><option value="">Élève / Student</option>{students.map((s) => <option key={s.id} value={s.id}>{s.last_name} {s.first_name}</option>)}</select>
       {sid && <table><thead><tr><th>Compétence</th><th>Niveau / Level</th></tr></thead><tbody>{list.map((c) => {
         const cur = rep.find((x: any) => x.competency_id === c.id)?.level ?? '';
-        return <tr key={c.id}><td>{c.code} — {c.label}</td><td><select aria-label={`niveau ${c.code}`} value={cur} onChange={(e) => assess(c.id, e.target.value)}><option value="">—</option>{['not_acquired', 'in_progress', 'acquired', 'mastered'].map((l) => <option key={l}>{l}</option>)}</select></td></tr>;
+        return <tr key={c.id}><td>{c.code} — {c.label}</td><td>{!canW ? cur || '—' : <select aria-label={`niveau ${c.code}`} value={cur} onChange={(e) => assess(c.id, e.target.value)}><option value="">—</option>{['not_acquired', 'in_progress', 'acquired', 'mastered'].map((l) => <option key={l}>{l}</option>)}</select>}</td></tr>;
       })}</tbody></table>}
       {msg && <p role="status">{msg}</p>}
     </section>
@@ -50,7 +53,7 @@ function Competencies({ students }: { students: any[] }) {
 }
 
 function Units({ students }: { students: any[] }) {
-  const [units, setUnits] = useState<any[]>([]); const [sid, setSid] = useState(''); const [tr, setTr] = useState<any>(null); const [msg, setMsg] = useState('');
+  const canW = useGradesWrite(); const [units, setUnits] = useState<any[]>([]); const [sid, setSid] = useState(''); const [tr, setTr] = useState<any>(null); const [msg, setMsg] = useState('');
   const curYear = useSchoolYear(); const [yearPick, setYear] = useState(''); const year = yearPick || curYear; const [f, setF] = useState({ code: '', title: '', credits: '3', semester: 'S1' }); const [val, setVal] = useState<Record<string, string>>({});
   const load = async () => { const r = await api('/course-units'); if (r.ok) setUnits(r.data); };
   useEffect(() => { void load(); }, []);
@@ -61,15 +64,16 @@ function Units({ students }: { students: any[] }) {
   return (
     <section style={box} aria-labelledby="h-ue">
       <h2 id="h-ue">Unités d’enseignement et relevé ECTS / Course units and ECTS transcript</h2>
+      {canW && <>
       <input aria-label="code UE" placeholder="code" size={8} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />{' '}
       <input aria-label="intitulé" placeholder="intitulé / title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />{' '}
       <input aria-label="crédits" type="number" min={1} max={60} size={3} value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} />{' '}
       <input aria-label="semestre" size={4} value={f.semester} onChange={(e) => setF({ ...f, semester: e.target.value })} />{' '}
-      <button onClick={add} disabled={!f.code || !f.title}>Créer / Create</button>
+      <button onClick={add} disabled={!f.code || !f.title}>Créer / Create</button></>}
       <p><input aria-label="année" size={10} value={year} onChange={(e) => setYear(e.target.value)} />{' '}<select aria-label="étudiant" value={sid} onChange={(e) => setSid(e.target.value)}><option value="">Étudiant / Student</option>{students.map((s) => <option key={s.id} value={s.id}>{s.last_name} {s.first_name}</option>)}</select></p>
       {sid && <>
         <table><thead><tr><th>UE</th><th>Crédits</th><th>Note / Result</th></tr></thead><tbody>{units.map((u) => (
-          <tr key={u.id}><td>{u.code} — {u.title}</td><td>{u.credits}</td><td><input aria-label={`note ${u.code}`} size={6} value={val[u.id] ?? ''} onChange={(e) => setVal({ ...val, [u.id]: e.target.value })} /> <button onClick={() => save(u.id)} disabled={val[u.id] === undefined || val[u.id] === ''}>OK</button></td></tr>))}</tbody></table>
+          <tr key={u.id}><td>{u.code} — {u.title}</td><td>{u.credits}</td><td>{canW ? <><input aria-label={`note ${u.code}`} size={6} value={val[u.id] ?? ''} onChange={(e) => setVal({ ...val, [u.id]: e.target.value })} /> <button onClick={() => save(u.id)} disabled={val[u.id] === undefined || val[u.id] === ''}>OK</button></> : (val[u.id] ?? '')}</td></tr>))}</tbody></table>
         {tr && <><pre style={{ whiteSpace: 'pre-wrap' }}>{`${tr.credits_acquired}/${tr.credits_total} ECTS · ${tr.general?.text ?? '-'} ${tr.general?.mention ?? ''}\n` + tr.lines.map((l: any) => `${l.code} ${l.grade} ${l.validated ? '✔' : '✘'}`).join('\n')}</pre><button onClick={async () => { if (!(await openPdf(`/students/${sid}/transcript.pdf?school_year=${year}`))) setMsg('PDF indisponible / unavailable'); }}>Relevé PDF / Transcript PDF</button></>}
       </>}
       {msg && <p role="status">{msg}</p>}

@@ -591,3 +591,6 @@ Phase 81 – correctif API : `MinistryService.list/get` (donc aperçu) acceptent
 
 ## Phase 82 – page 3D/AR : formulaire d'ajout réservé à `xr:write`
 Le formulaire « Ajouter un contenu » s'affichait à tous les rôles (élèves compris, l'API refusant ensuite). Il dépend maintenant de `abilities.xr_write`. Parcours web enseignant/élève ajouté.
+
+## Phase 83 – page Compétences / UE : écriture réservée à `grades:write`
+Création de compétences et d'UE, évaluation par niveau et saisie des notes d'UE s'affichaient aussi pour l'étudiant et le parent ; ils ne voient plus que la lecture. Audit des autres pages : marketplace (installer = admin, revue = racine) et risque (`predictive:read`) étaient déjà cohérentes avec l'API.

@@ -682,3 +682,16 @@ test('the 3D/AR page offers the add form to a teacher but not to a student', asy
   await expect(st.getByRole('group', { name: /Ajouter un contenu/ })).toHaveCount(0);
   await ctx.close();
 });
+
+test('university: a teacher can create course units and enter results; a student only reads them', async ({ page, browser }) => {
+  await loginAs(page, 'ga_universite', 'teacher');
+  await page.goto('/academic');
+  await expect(page.getByLabel('code UE')).toBeVisible();
+  const ctx = await browser.newContext(); const st = await ctx.newPage();
+  await loginAs(st, 'ga_universite', 'student');
+  await st.goto('/academic');
+  await expect(st.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(st.getByLabel('code UE')).toHaveCount(0);
+  await expect(st.getByRole('button', { name: /Créer \/ Create/ })).toHaveCount(0);
+  await ctx.close();
+});
