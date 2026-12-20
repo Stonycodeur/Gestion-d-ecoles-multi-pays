@@ -588,3 +588,6 @@ Limites : pas de purge automatique à 90 jours (éléments seulement signalés �
 - Reste : choisir l'inspecteur dans une liste plutôt que coller un identifiant ; essais sur appareils réels et identifiants externes ; essai en production de la création de compte
 
 Phase 81 – correctif API : `MinistryService.list/get` (donc aperçu) acceptent `ministry:send` en plus de `ministry:prepare` ; la direction (qui n'avait que `send`) ne pouvait ni lister ni ouvrir les transmissions à valider. Préparer reste réservé à `ministry:prepare`.
+
+## Phase 82 – page 3D/AR : formulaire d'ajout réservé à `xr:write`
+Le formulaire « Ajouter un contenu » s'affichait à tous les rôles (élèves compris, l'API refusant ensuite). Il dépend maintenant de `abilities.xr_write`. Parcours web enseignant/élève ajouté.
