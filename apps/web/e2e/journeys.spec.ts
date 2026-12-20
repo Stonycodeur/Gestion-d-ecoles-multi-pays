@@ -667,3 +667,18 @@ test('the administrator prepares a ministry transmission; only the head validate
   await expect(hd.getByRole('heading', { name: 'Journal des échanges' })).toBeVisible();
   await ctx.close();
 });
+
+test('the 3D/AR page offers the add form to a teacher but not to a student', async ({ page, browser }) => {
+  const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
+  const mods = (await (await page.request.get(`${API}/modules`, { headers: H(signedRoot()) })).json()).modules ?? [];
+  for (const m of mods.filter((x: any) => /xr/.test(x.name))) await page.request.post(`${API}/modules/${m.name}/enable`, { headers: H(signedRoot()), data: {} });
+  await loginAs(page, 'ga_lycee', 'teacher');
+  await page.goto('/xr');
+  await expect(page.getByRole('group', { name: /Ajouter un contenu/ })).toBeVisible();
+  const ctx = await browser.newContext(); const st = await ctx.newPage();
+  await loginAs(st, 'ga_lycee', 'student');
+  await st.goto('/xr');
+  await expect(st.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(st.getByRole('group', { name: /Ajouter un contenu/ })).toHaveCount(0);
+  await ctx.close();
+});
