@@ -9,11 +9,12 @@ import { api } from '../../lib/api';
 export default function MinistryPage() {
   const [conn, setConn] = useState<any[]>([]); const [mode, setMode] = useState(''); const [list, setList] = useState<any[]>([]); const [msg, setMsg] = useState(''); const [off, setOff] = useState(false);
   const curYear = useSchoolYear(); const [f, setF0] = useState({ connector: '', dataset: '', format: '', school_year: '' }); const setF = (v: typeof f) => setF0(v); useEffect(() => { if (curYear) setF0((x) => (x.school_year ? x : { ...x, school_year: curYear })); }, [curYear]); const [sel, setSel] = useState<any>(null); const [insp, setInsp] = useState<any[]>([]);
+  const [accts, setAccts] = useState<any[]>([]);
   const [i, setI] = useState({ user_id: '', display_name: '', expires_at: '' });
   const load = async () => {
     const c = await api('/ministry/connectors'); if (c.ok) { setConn(c.data.connectors); setMode(c.data.mode); } else if (isModuleOff(c.error)) setOff(true); else setMsg(`Accès refusé : ${c.error}`);
     const l = await api('/ministry/transmissions'); if (l.ok) setList(l.data);
-    const n = await api('/ministry/inspectors'); if (n.ok) setInsp(n.data);
+    const n = await api('/ministry/inspectors'); if (n.ok) { setInsp(n.data); const u = await api('/school/users'); if (u.ok) setAccts(u.data.users ?? []); }
   };
   const [canSend, setCanSend] = useState(false);
   useEffect(() => { void load(); void api<any>('/me/abilities').then((r) => setCanSend(!!r.data?.ministry_send)); }, []);
@@ -45,7 +46,9 @@ export default function MinistryPage() {
       <h2>Comptes d’inspecteurs (durée limitée, 90 jours max)</h2>
       <ul>{insp.map((x) => <li key={x.id}>{x.display_name} — jusqu’au {new Date(x.expires_at).toLocaleDateString()} {x.revoked ? '(révoqué)' : <button onClick={() => act(`/ministry/inspectors/${x.id}/revoke`)}>Révoquer</button>}</li>)}</ul>
       <fieldset><legend>Créer un compte d’inspecteur</legend>
-        <input aria-label="identifiant utilisateur" placeholder="Identifiant (UUID)" value={i.user_id} onChange={(e) => setI({ ...i, user_id: e.target.value })} />{' '}
+        {accts.length > 0 ? (
+        <select aria-label="compte" value={i.user_id} onChange={(e) => { const u = accts.find((x) => x.id === e.target.value); setI({ ...i, user_id: e.target.value, display_name: i.display_name || (u ? u.email : '') }); }}><option value="">Compte existant…</option>{accts.filter((x) => x.role === 'inspector' || x.active !== false).map((x) => <option key={x.id} value={x.id}>{x.email} ({x.role})</option>)}</select>
+        ) : <input aria-label="identifiant utilisateur" placeholder="Identifiant (UUID)" value={i.user_id} onChange={(e) => setI({ ...i, user_id: e.target.value })} />}{' '}
         <input aria-label="nom" placeholder="Nom" value={i.display_name} onChange={(e) => setI({ ...i, display_name: e.target.value })} />{' '}
         <label>Expire le <input type="date" value={i.expires_at.slice(0, 10)} onChange={(e) => setI({ ...i, expires_at: e.target.value ? new Date(`${e.target.value}T23:59:00`).toISOString() : '' })} /></label>{' '}
         <button disabled={!i.user_id || !i.display_name || !i.expires_at} onClick={() => act('/ministry/inspectors', i)}>Créer</button></fieldset>

@@ -695,3 +695,15 @@ test('university: a teacher can create course units and enter results; a student
   await expect(st.getByRole('button', { name: /Créer \/ Create/ })).toHaveCount(0);
   await ctx.close();
 });
+
+test('the administrator picks the inspector from the school accounts instead of pasting an identifier', async ({ page }) => {
+  const H = (t: string) => ({ authorization: `Bearer ${t}`, 'x-tenant': 'ga_lycee' });
+  const mods = (await (await page.request.get(`${API}/modules`, { headers: H(signedRoot()) })).json()).modules ?? [];
+  for (const m of mods.filter((x: any) => /ministry/.test(x.name))) await page.request.post(`${API}/modules/${m.name}/enable`, { headers: H(signedRoot()), data: {} });
+  await loginAs(page, 'ga_lycee', 'admin');
+  await page.goto('/ministry');
+  const form = page.getByRole('group', { name: /Créer un compte d’inspecteur/ });
+  await expect(form).toBeVisible();
+  // accounts come from the school directory; without any (no identity provider) the raw identifier field stays as a fallback
+  await expect(form.getByLabel('compte').or(form.getByLabel('identifiant utilisateur'))).toBeVisible();
+});

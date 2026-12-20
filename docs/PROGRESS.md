@@ -597,3 +597,6 @@ Création de compétences et d'UE, évaluation par niveau et saisie des notes d'
 
 ## Phase 84 – bilan de l'audit des contrôles d'écriture par rôle (web)
 Pages vérifiées sans anomalie restante : `/play` (élève : jouer seulement ; la gestion est sur `/play/manage`, réservée par la navigation), `/orientation` (état `staff`), `/risk` et `/marketplace` (alignées sur `predictive:read` / `marketplace:install`), `/administration` (visible seulement avec `audit:read`, `grading:configure` ou `modules:manage`, que seuls les administrateurs détiennent), pages `/school/*` (composant `ResourcePage` avec `writeRight`). Corrigées pendant l'audit : ministère (81), 3D/AR (82), compétences/UE (83). Limite : l'audit repose sur la lecture du code et sur les parcours e2e ; une revue manuelle en production reste utile.
+
+## Phase 85 – ministère : choix de l'inspecteur dans la liste des comptes
+Le formulaire « Créer un compte d'inspecteur » propose les comptes de l'école (liste déroulante, nom pré-rempli avec l'e-mail). Si l'annuaire est vide ou indisponible (sandbox sans fournisseur d'identité), le champ d'identifiant (UUID) reste en repli. Limite : le chemin avec liste réelle n'est vérifiable qu'en production (la CI n'a pas de comptes).
