@@ -608,3 +608,6 @@ Phase 86 – correctif de test : `phase21.e2e` (bibliothèque) utilisait des dat
 
 ## Phase 87 – parcours web des actualités : date d'événement relative
 L'événement créé par le parcours avait une date figée (20/06/2027) ; il est maintenant daté à J+90 pour ne pas devenir faux avec le temps.
+
+## Phase 88 – mobile : stages selon le rôle
+L'écran Orientation du mobile proposait le formulaire « Demander un stage » et les actions élève (Démarrer, Rapport) à tous, et n'offrait aucune action à la direction. Nouveaux droits `/me/abilities` : `internships_request`, `internships_manage`. Élève/parent : demander, démarrer, remettre le rapport. Direction/enseignants habilités : Valider/Refuser (demande) et Clôturer/Renvoyer (rapport), comme sur le web. Test Android : la direction n'a pas le formulaire. Limite : les boutons de décision ne sont pas couverts par un test d'intégration mobile (pas de stage demandé garanti dans la démo) ; vérification manuelle recommandée.
