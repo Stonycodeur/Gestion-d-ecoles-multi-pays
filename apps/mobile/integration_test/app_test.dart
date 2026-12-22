@@ -241,6 +241,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the head sees the internships tab without the request form (students and parents request, staff decide)', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
+    final entry = find.text('Guidance');
+    await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(entry);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    await tester.tap(find.text('Stages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demander un stage'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the head opens Payments (billing:read only) without the payer controls', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
     final entry = find.text('Payments');

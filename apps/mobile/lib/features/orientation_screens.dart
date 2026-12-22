@@ -25,6 +25,7 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
   String? sid;
   Map<String, dynamic>? fiche;
   String message = '';
+  bool canRequest = false, canManage = false;
   final organisation = TextEditingController();
   final start = TextEditingController();
   final end = TextEditingController();
@@ -41,7 +42,10 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
       final p = (await _get(ref, '/orientation/paths') as List).cast<Map<String, dynamic>>();
       final i = (await _get(ref, '/orientation/internships') as List).cast<Map<String, dynamic>>();
       final st = (await _get(ref, '/me/students') as List).cast<Map<String, dynamic>>();
+      final ab = await _get(ref, '/me/abilities') as Map;
       setState(() {
+        canRequest = ab['internships_request'] == true;
+        canManage = ab['internships_manage'] == true;
         paths = p;
         internships = i;
         students = st;
@@ -108,8 +112,16 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
                       title: Text('${i['organisation']} — ${i['status']}'),
                       subtitle: Text('${i['start_on'].toString().substring(0, 10)} → ${i['end_on'].toString().substring(0, 10)}'),
                       trailing: switch (i['status']) {
-                        'approved' => TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'in_progress'}), 'Stage démarré'), child: const Text('Démarrer')),
-                        'in_progress' => TextButton(
+                        'requested' when canManage => Row(mainAxisSize: MainAxisSize.min, children: [
+                          TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'approved'}), 'Stage validé'), child: const Text('Valider')),
+                          TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'rejected', 'note': 'Refusé par la direction'}), 'Stage refusé'), child: const Text('Refuser')),
+                        ]),
+                        'report_submitted' when canManage => Row(mainAxisSize: MainAxisSize.min, children: [
+                          TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'completed'}), 'Stage clôturé'), child: const Text('Clôturer')),
+                          TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'in_progress'}), 'Rapport renvoyé'), child: const Text('Renvoyer')),
+                        ]),
+                        'approved' when canRequest => TextButton(onPressed: () => _do(() => _send(ref, '/orientation/internships/${i['id']}/transition', {'to': 'in_progress'}), 'Stage démarré'), child: const Text('Démarrer')),
+                        'in_progress' when canRequest => TextButton(
                             onPressed: () => showDialog<void>(
                                 context: context,
                                 builder: (c) => AlertDialog(
@@ -129,6 +141,7 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
                       },
                     ),
                   ),
+                if (canRequest) ...[
                 const Divider(),
                 TextField(controller: organisation, decoration: const InputDecoration(labelText: 'Organisme')),
                 TextField(controller: start, decoration: const InputDecoration(labelText: 'Début (AAAA-MM-JJ)')),
@@ -138,6 +151,7 @@ class _OrientationState extends ConsumerState<OrientationScreen> {
                         ? null
                         : () => _do(() => _send(ref, '/orientation/internships', {'student_id': sid, 'organisation': organisation.text, 'start_on': start.text, 'end_on': end.text}), 'Demande envoyée'),
                     child: const Text('Demander un stage')),
+                ],
               ]),
               ListView(padding: const EdgeInsets.all(8), children: [
                 FilledButton(onPressed: sid == null ? null : _fiche, child: const Text('Afficher la fiche')),
