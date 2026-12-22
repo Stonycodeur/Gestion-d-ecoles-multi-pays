@@ -242,7 +242,7 @@ void main() {
   });
 
   testWidgets('the head sees the internships tab without the request form (students and parents request, staff decide)', (tester) async {
-    await signIn(tester, 'ga_college', 'head');
+    await signIn(tester, 'ga_lycee', 'head');
     final entry = find.text('Guidance');
     await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(entry);
