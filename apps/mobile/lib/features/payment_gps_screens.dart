@@ -30,6 +30,7 @@ class _PaymentState extends ConsumerState<PaymentScreen> {
   final payer = TextEditingController();
   String message = '';
   Map<String, dynamic>? pending;
+  bool canPay = false;
 
   @override
   void initState() {
@@ -41,6 +42,8 @@ class _PaymentState extends ConsumerState<PaymentScreen> {
     final s = ref.read(sessionProvider);
     final api = ref.read(apiProvider);
     try {
+      final ab = await api.getJson(s.school!, s.token!, '/me/abilities', ref.read(cacheProvider));
+      canPay = (ab.data as Map)['billing_pay'] == true;
       final c = await api.getRaw(s.school!, s.token!, '/payments/config');
       final out = <Map<String, dynamic>>[];
       for (final st in await _myStudents(ref)) {
@@ -101,15 +104,15 @@ class _PaymentState extends ConsumerState<PaymentScreen> {
       appBar: AppBar(title: const Text('Paiements / Payments')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (message.isNotEmpty) Text(message, semanticsLabel: 'Statut: $message'),
-        if (methods.isNotEmpty)
+        if (canPay && methods.isNotEmpty)
           DropdownButtonFormField<String>(
             value: method,
             decoration: const InputDecoration(labelText: 'Mode de paiement / Method'),
             items: [for (final m in methods) DropdownMenuItem(value: m['code'] as String, child: Text('${m['label'] ?? m['code']}'))],
             onChanged: (v) => setState(() => method = v),
           ),
-        TextField(controller: payer, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone Mobile Money / Phone')),
-        if (pending != null && cfg?['mode'] == 'sandbox') FilledButton(onPressed: _simulate, child: const Text('Simuler la confirmation (sandbox)')),
+        if (canPay) TextField(controller: payer, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone Mobile Money / Phone')),
+        if (canPay && pending != null && cfg?['mode'] == 'sandbox') FilledButton(onPressed: _simulate, child: const Text('Simuler la confirmation (sandbox)')),
         const Divider(),
         for (final i in invoices)
           Card(
@@ -120,7 +123,7 @@ class _PaymentState extends ConsumerState<PaymentScreen> {
                 Text('${i['label']} · ${formatMoney(i['net_minor'] as int, cur)} · reste ${formatMoney(i['outstanding_minor'] as int, cur)} · ${i['status']}'),
                 for (final x in (i['installments'] as List).cast<Map<String, dynamic>>())
                   Text('#${x['seq']} ${x['due_on']}: ${formatMoney(x['paid_minor'] as int, cur)} / ${formatMoney(x['amount_minor'] as int, cur)}'),
-                if ((i['outstanding_minor'] as int) > 0)
+                if (canPay && (i['outstanding_minor'] as int) > 0)
                   Align(alignment: Alignment.centerRight, child: FilledButton(onPressed: method == null ? null : () => _pay(i), child: const Text('Payer le solde / Pay balance'))),
               ]),
             ),

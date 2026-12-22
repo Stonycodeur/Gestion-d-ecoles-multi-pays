@@ -241,6 +241,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the head opens Payments (billing:read only) without the payer controls', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
+    final entry = find.text('Payments');
+    await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(entry);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    expect(find.textContaining('Mobile Money / Phone'), findsNothing);
+    expect(find.textContaining('Mode de paiement'), findsNothing);
+    expect(find.textContaining('Payer le solde'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the head of the demo university creates a programme from the Formations screen and sees it listed', (tester) async {
     await signIn(tester, 'ga_universite', 'head');
     final entry = find.text('Programmes');

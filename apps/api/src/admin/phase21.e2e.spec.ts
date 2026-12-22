@@ -103,14 +103,16 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   });
 
   it('library: loans respect the number of copies and a return frees the copy', async () => {
+    const iso = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);   // never a fixed calendar date: loaned_on defaults to today
+    const due = iso(14); const today = iso(0);
     const b = (await call('post', '/life/books', eduT).send({ title: 'Le Petit Prince', author: 'Saint-Exupéry', copies: 1 }).expect(201)).body;
-    const l = (await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s1, due_on: '2026-12-20' }).expect(201)).body;
-    await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s2, due_on: '2026-12-20' }).expect(409);              // no copy left
+    const l = (await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s1, due_on: due }).expect(201)).body;
+    await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s2, due_on: due }).expect(409);              // no copy left
     await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s2, loaned_on: '2026-12-10', due_on: '2026-12-01' }).expect(409);
     expect((await call('get', '/life/loans', stuT).expect(200)).body).toHaveLength(1);
     expect((await call('get', '/life/loans', stu2T).expect(200)).body).toHaveLength(0);
-    await call('patch', `/life/loans/${l.id}`, eduT).send({ returned_on: '2026-12-05' }).expect(200);
-    await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s2, due_on: '2026-12-20' }).expect(201);
+    await call('patch', `/life/loans/${l.id}`, eduT).send({ returned_on: today }).expect(200);
+    await call('post', '/life/loans', eduT).send({ book_id: b.id, student_id: s2, due_on: due }).expect(201);
   });
 
   it('infirmary: health data reaches the care team, the direction and the child’s own parents only', async () => {
