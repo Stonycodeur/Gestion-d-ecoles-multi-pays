@@ -241,8 +241,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the accountant opens Payments without the payer controls', (tester) async {
-    await signIn(tester, 'ga_lycee', 'accountant');
+  testWidgets('the head opens Payments (billing:read only) without the payer controls', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
     final entry = find.text('Payments');
     await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(entry);
