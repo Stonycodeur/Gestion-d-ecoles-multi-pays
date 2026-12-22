@@ -445,7 +445,7 @@ test('the head publishes a poll and an event; a parent votes once and sees the r
   await expect(page.getByRole('status')).toContainText('Sondage créé');
   const evTitle = `Fête ${Date.now()}`;
   await page.getByLabel('Titre de l’événement').fill(evTitle);
-  await page.getByLabel('Début').fill('2027-06-20T10:00');
+  await page.getByLabel('Début').fill(new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10) + 'T10:00');
   await page.getByRole('button', { name: 'Ajouter l’événement' }).click();
   await expect(page.getByRole('status')).toContainText('Événement ajouté');
   await expect(page.getByRole('listitem').filter({ hasText: evTitle })).toBeVisible();

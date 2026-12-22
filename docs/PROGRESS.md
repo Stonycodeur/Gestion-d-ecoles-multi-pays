@@ -605,3 +605,6 @@ Le formulaire « Créer un compte d'inspecteur » propose les comptes de l'écol
 L'écran Paiements du mobile affichait choix du mode, téléphone Mobile Money et « Payer le solde » à tout rôle qui l'ouvre (comptable compris). Ils dépendent maintenant de `abilities.billing_pay` (nouveau champ de `/me/abilities`). Test d'intégration Android : la direction (lecture seule des finances) n'a pas ces contrôles. Limite : le cas parent avec boutons visibles n'est pas couvert par un test d'intégration (pas de facture garantie dans la démo mobile).
 
 Phase 86 – correctif de test : `phase21.e2e` (bibliothèque) utilisait des dates figées (`due_on: 2026-12-20`) alors que `loaned_on` vaut « aujourd'hui » par défaut : le test est devenu faux dès le 21/12/2026 (400 « due_on before loaned_on »). Dates désormais relatives à la date du jour. À surveiller : les autres tests à dates codées en dur (menus/conseil de classe, non dépendants de la date du jour à ce jour) ; l'« erreur 500 » intermittente notée en phase 79 relevait probablement du même type de fragilité.
+
+## Phase 87 – parcours web des actualités : date d'événement relative
+L'événement créé par le parcours avait une date figée (20/06/2027) ; il est maintenant daté à J+90 pour ne pas devenir faux avec le temps.
