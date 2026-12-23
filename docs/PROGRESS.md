@@ -614,3 +614,6 @@ L'écran Orientation du mobile proposait le formulaire « Demander un stage » e
 
 ## Phase 89 – bilan de l'audit des écrans mobiles par rôle
 Corrigés : paiement (86) et stages (88). Vérifiés cohérents, sans changement : pointage par badge (entrée de menu réservée au personnel), apprentissage en ligne (`nav.has('lms:learn')` pour passer un examen), vie scolaire (`widget.write`), formations et site public (menu `applications:manage`), casier, actualités/sondages. Non revu en détail : messagerie (règles « qui peut écrire à qui » appliquées côté API). Limite : lecture du code et tests d'intégration Android ; pas d'essai sur appareil réel.
+
+## Phase 90 – messagerie : la liste des destinataires respecte « qui peut écrire à qui »
+Le sélecteur de destinataires (web et mobile) listait tout l'annuaire ; un élève ou un parent pouvait choisir quelqu'un et recevoir « Refusé » seulement à l'envoi. `GET /directory?writable=1` ne renvoie que les personnes autorisées par la même règle que la création de fil (`canMessage`) ; sans paramètre l'annuaire reste complet (les autres usages sont inchangés). Test API ajouté. Limite : l'API garde le contrôle final à l'envoi ; le compte racine, absent de l'annuaire, voit la liste complète.

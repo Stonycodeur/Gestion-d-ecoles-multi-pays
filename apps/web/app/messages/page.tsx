@@ -10,7 +10,7 @@ export default function MessagesPage() {
   const loadThreads = async () => { const r = await api('/threads'); setThreads(r.data ?? []); };
   const loadThread = async (id: string) => { setOpen(id); const r = await api(`/threads/${id}`); setMsgs(r.data ?? []); };
   useEffect(() => {
-    void loadThreads(); api('/directory').then((r) => setDir(r.data ?? []));
+    void loadThreads(); api('/directory?writable=1').then((r) => setDir(r.data ?? []));
     const s = getSession(); if (!s) return;
     const sock = io(API_BASE, { auth: { token: s.token, tenant: getContext() } });   // realtime: new messages appear without refresh
     sock.on('message', () => { void loadThreads(); });

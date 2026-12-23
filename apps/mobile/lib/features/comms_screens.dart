@@ -334,7 +334,7 @@ class _NewThreadState extends ConsumerState<NewThreadScreen> {
   void initState() {
     super.initState();
     final s = ref.read(sessionProvider);
-    _dir = ref.read(apiProvider).getJson(s.school!, s.token!, '/directory', ref.read(cacheProvider));
+    _dir = ref.read(apiProvider).getJson(s.school!, s.token!, '/directory?writable=1', ref.read(cacheProvider));
   }
   @override
   void dispose() { _subject.dispose(); _body.dispose(); super.dispose(); }

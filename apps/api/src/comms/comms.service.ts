@@ -54,7 +54,18 @@ export class CommsService {
       [uuid(b.user_id, 'user_id'), role, str(b.display_name, 'display_name', 120), ids(b.class_ids, 'class_ids'), ids(b.child_ids, 'child_ids'),
         b.student_id ? uuid(b.student_id, 'student_id') : null, ['fr', 'en', 'ar'].includes(b.locale) ? b.locale : 'fr', optStr(b.email, 'email', 200), optStr(b.phone, 'phone', 40)]))[0]);
   }
-  listDirectory(slug: string) { return this.tx(slug, (q) => q('SELECT user_id, role, display_name FROM directory ORDER BY display_name')); }
+  /** `writableBy`: keep only the people this principal may start a conversation with (same rule as createThread). */
+  listDirectory(slug: string, writableBy?: Principal) {
+    return this.tx(slug, async (q) => {
+      const rows = await q('SELECT user_id, role, display_name FROM directory ORDER BY display_name');
+      if (!writableBy) return rows;
+      const ps = await this.parties(q, rows.map((r: any) => r.user_id));
+      const me = ps.get(writableBy.id);
+      if (!me) return rows;   // not in the directory (e.g. the root account): nothing to filter against
+      const opt = await this.options(q);
+      return rows.filter((r: any) => r.user_id !== writableBy.id && ps.has(r.user_id) && canMessage(me, ps.get(r.user_id)!, opt));
+    });
+  }
 
   private async parties(q: Q, ids: string[]): Promise<Map<string, Party>> {
     const rows = await q('SELECT * FROM directory WHERE user_id = ANY($1::uuid[])', [ids]);

@@ -1,5 +1,5 @@
 import { safeFile } from '../core/safe-download';
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { CommsService } from './comms.service';
 import { NotificationService } from './notification.service';
 import { RequirePermission } from '../core/auth.guard';
@@ -16,7 +16,7 @@ export class CommsController {
   constructor(private readonly svc: CommsService, private readonly notif: NotificationService) {}
 
   @Post('directory') @RequirePermission('directory:manage') upsertDir(@Req() r: CoreRequest, @Body() b: any) { return this.svc.upsertDirectory(need(r).slug, b); }
-  @Get('directory') listDir(@Req() r: CoreRequest) { const { slug, p } = need(r); this.svc.authorize(p, slug, 'news:read'); return this.svc.listDirectory(slug); }
+  @Get('directory') listDir(@Req() r: CoreRequest, @Query('writable') writable?: string) { const { slug, p } = need(r); this.svc.authorize(p, slug, 'news:read'); return this.svc.listDirectory(slug, writable === '1' ? p : undefined); }
 
   @Post('threads') createThread(@Req() r: CoreRequest, @Body() b: any) { const { slug, p } = need(r); return this.svc.createThread(slug, p, b); }
   @Get('threads') threads(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.listThreads(slug, p); }

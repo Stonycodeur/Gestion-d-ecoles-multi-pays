@@ -63,6 +63,16 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('post', '/threads', headT).send({ subject: 'Réunion', member_ids: [U(5), U(6), U(7)], body: 'Convocation' }).expect(201);
   });
 
+  it('the recipient list only offers people the caller may write to', async () => {
+    const mine = (await call('get', '/directory?writable=1', guardianT).expect(200)).body.map((d: any) => d.user_id);
+    expect(mine).toContain(U(5));          // the teacher of their child
+    expect(mine).not.toContain(U(7));      // another guardian
+    const all = (await call('get', '/directory', guardianT).expect(200)).body.map((d: any) => d.user_id);
+    expect(all).toContain(U(7));           // the plain directory is unchanged
+    const head = (await call('get', '/directory?writable=1', headT).expect(200)).body.map((d: any) => d.user_id);
+    expect(head).toEqual(expect.arrayContaining([U(5), U(6), U(7)]));   // direction writes to everyone
+  });
+
   it('messages are encrypted at rest and readable by members only; attachments round-trip', async () => {
     const m = await call('post', `/threads/${ids.thread}/messages`, teacherT).send({ body: 'Secret 123', attachment: { filename: 'a.txt', content_type: 'text/plain', content_base64: Buffer.from('hello').toString('base64') } }).expect(201);
     const raw = await admin.query('SELECT body_enc FROM tenant_e2e_c.messages WHERE id = $1', [m.body.id]);
