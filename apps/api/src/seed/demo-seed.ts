@@ -98,6 +98,12 @@ export async function seedDemo(admin: Pool, log: (s: string) => void = () => und
             const raw = Math.round(((pct / 100) * max) * 4) / 4;
             await q('INSERT INTO grades(evaluation_id, student_id, raw_value, normalized, entered_by) VALUES ($1,$2,$3,$4,$5)', [ev, stu, String(raw), Math.round((raw / max) * 10000) / 100, teachers[0].user]);
           }
+          if (k === 0 && ci === 0) {
+            // one open invoice and one pending internship request, so the parent and head screens have something to act on
+            const inv = (await q(`INSERT INTO invoices(student_id, number, label, currency, gross_minor, net_minor, status) VALUES ($1,$2,'Scolarité (démo)','XAF',150000,150000,'open') RETURNING id`, [stu, `DEMO-${sc.slug}-${n}`])).rows[0].id as string;
+            await q(`INSERT INTO installments(invoice_id, seq, due_on, amount_minor) VALUES ($1,1,CURRENT_DATE + 30,150000)`, [inv]);
+            if (sc.type !== 'primary') await q(`INSERT INTO internships(student_id, organisation, start_on, end_on, status) VALUES ($1,'Entreprise démo',CURRENT_DATE + 60,CURRENT_DATE + 74,'requested')`, [stu]);
+          }
           if (k === 3) await q(`INSERT INTO absences(student_id, on_date, period_index, kind, status, recorded_by) VALUES ($1, CURRENT_DATE - 2, 1, 'absence', 'unjustified', $2)`, [stu, teachers[0].user]);
         }
       }

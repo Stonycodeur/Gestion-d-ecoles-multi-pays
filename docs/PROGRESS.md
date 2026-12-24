@@ -617,3 +617,6 @@ Corrigés : paiement (86) et stages (88). Vérifiés cohérents, sans changement
 
 ## Phase 90 – messagerie : la liste des destinataires respecte « qui peut écrire à qui »
 Le sélecteur de destinataires (web et mobile) listait tout l'annuaire ; un élève ou un parent pouvait choisir quelqu'un et recevoir « Refusé » seulement à l'envoi. `GET /directory?writable=1` ne renvoie que les personnes autorisées par la même règle que la création de fil (`canMessage`) ; sans paramètre l'annuaire reste complet (les autres usages sont inchangés). Test API ajouté. Limite : l'API garde le contrôle final à l'envoi ; le compte racine, absent de l'annuaire, voit la liste complète.
+
+## Phase 91 – données de démonstration : facture ouverte et demande de stage
+Le seed démo crée, pour le premier élève de la première classe de chaque école, une facture ouverte (150 000 XAF, échéance J+30) et, hors primaire, une demande de stage « requested ». Deux tests Android couvrent enfin : le bouton « Payer le solde » chez le parent et « Valider / Refuser » chez la direction. Limite : le seed ne s'applique qu'aux nouvelles bases ; la production (déjà semée) ne reçoit pas ces lignes sans re-seed ; la CI recrée la base à chaque exécution.
