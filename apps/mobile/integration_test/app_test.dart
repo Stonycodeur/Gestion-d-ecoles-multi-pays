@@ -253,6 +253,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the parent sees the pay button on the open invoice', (tester) async {
+    await signIn(tester, 'ga_lycee', 'guardian');
+    final entry = find.text('Payments');
+    await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(entry);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    expect(find.textContaining('Payer le solde'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the head can approve or refuse a pending internship request', (tester) async {
+    await signIn(tester, 'ga_lycee', 'head');
+    final entry = find.text('Guidance');
+    await tester.scrollUntilVisible(entry, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(entry);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    await tester.tap(find.text('Stages'));
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(find.text('Valider'), findsWidgets);
+    expect(find.text('Refuser'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the head opens Payments (billing:read only) without the payer controls', (tester) async {
     await signIn(tester, 'ga_lycee', 'head');
     final entry = find.text('Payments');
