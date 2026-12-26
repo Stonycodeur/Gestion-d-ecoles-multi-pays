@@ -69,3 +69,17 @@ Voir `docs/SECURITY.md`. Écarts : Next.js 16 au lieu de 14 (D-069) ; NestJS 12 
 
 ## Performance (mise à jour phase 10c)
 Mesures en CI des lectures, PDF, écritures, assistant IA (modèle simulé) et calcul prédictif : p95 de 4 à 910 ms selon la route, tous sous leur budget (`docs/PERFORMANCE.md`). Non démontré : 10 000 utilisateurs simultanés, base volumineuse, latence d'un vrai fournisseur de modèle.
+
+---
+
+## Mise à jour du 27/12/2026 (phases 71 à 91)
+
+Depuis la première rédaction de ce rapport, le travail a porté sur la **cohérence des écrans avec les droits de chaque rôle** (web et mobile) et sur des parcours de test réels par rôle. Aucun périmètre du cahier des charges n'a été retiré ; les ✔/◐/✘ ci-dessus restent valables, avec ces compléments :
+
+- **Corrections de droits (web)** : ministère (la direction pouvait valider mais ne pouvait ni lister ni ouvrir les transmissions ; boutons Valider/Envoyer réservés à `ministry:send`), 3D/AR (ajout réservé à `xr:write`), compétences/UE (écriture réservée à `grades:write`), emploi du temps (génération et validation selon `schedule:write` / `schedule:validate`), ressources, paiements (plans de frais), assistant IA, GPS, actualités/sondages/événements, casier numérique.
+- **Corrections de droits (mobile)** : paiement (`billing:pay`), stages (élève/parent demandent ; direction valide, refuse, clôture), liste des destinataires de la messagerie limitée aux personnes autorisées (`/directory?writable=1`).
+- **Nouvelles fonctions** : choix de l'inspecteur dans la liste des comptes (repli UUID), rafraîchissement automatique de la messagerie mobile, casier et actualités sur mobile.
+- **Tests** : parcours web par rôle (journeys), tests d'intégration Android par rôle, test API de la messagerie ; un test de bibliothèque dépendait de la date du jour et a été corrigé ; le seed de démonstration inclut désormais une facture ouverte par enfant ayant un parent et une demande de stage.
+- **Production** (vérifiée le 26/12/2026) : API et web Render « live » sur `main`, aucune erreur applicative dans les journaux de l'API sur 7 jours ; un seul avertissement Supabase (protection contre les mots de passe compromis, réglage du tableau de bord à activer par le propriétaire).
+- **Limites connues ajoutées** : test API de la phase 23 avec une erreur 500 intermittente, jamais reproduite (cause inconnue) ; la CI iOS échoue parfois sans lancer d'étape (runner macOS non attribué) et se règle par relance ; les boutons de la liste de comptes d'inspecteurs ne sont vérifiables qu'en production.
+- **Toujours à votre charge** : essais sur appareils réels (GPS en arrière-plan, push), identifiants externes (Stripe, Airtel/Moov Money, Firebase, APNs, API des ministères), comptes des stores et soumission, essai de la création de compte liée à un dossier en production.
