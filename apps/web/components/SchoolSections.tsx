@@ -22,30 +22,75 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
     <div className="empty-state"><Icon name="lock" /><p>{t('Cet établissement n’a pas encore ouvert cette page. Vous pouvez le contacter directement ou revenir plus tard.', 'This school has not opened this page yet. You can contact it directly or come back later.')}</p></div>);
   return (
     <>
-      {home && (
-        <section className="school-hero" aria-labelledby="sh-h">
-          <p className="eyebrow">{fr ? info.type_label?.fr : info.type_label?.en}{info.city ? ` · ${info.city}` : ''}{info.region ? ` · ${info.region}` : ''}</p>
-          <h1 id="sh-h">{info.name}</h1>
-          <p className="lead">{t(`Bienvenue sur le site de l’établissement. ${v('students')}, ${v('guardian').toLowerCase()}s et ${v('teachers').toLowerCase()} retrouvent ici l’information et leur espace personnel.`, `Welcome to the school site. ${v('students')}, ${v('guardian').toLowerCase()}s and ${v('teachers').toLowerCase()} find information and their personal space here.`)}</p>
-          <div className="land-cta">
-            {info.sections.includes('enrol') && <Link className="btn-link primary" href={`/ecole/${school}/enrol`}>{t('S’inscrire', 'Enrol')}</Link>}
-            {info.sections.includes('admissions') && <Link className="btn-link primary" href={`/ecole/${school}/admissions`}>{t('Candidater', 'Apply')}</Link>}
-            <Link className="btn-link" href={`/login?school=${encodeURIComponent(school)}`}>{t('Accéder à mon espace', 'Go to my space')}</Link>
+      {home && (() => {
+        const h = site?.content?.hero ?? {};
+        return (
+        <section className={`school-hero${h.image ? ' has-image' : ''}`} aria-labelledby="sh-h" style={h.image ? { backgroundImage: `linear-gradient(180deg, rgba(8,15,35,.55), rgba(8,15,35,.78)), url("${h.image}")` } : undefined}>
+          <p className="eyebrow rise">{fr ? info.type_label?.fr : info.type_label?.en}{info.city ? ` · ${info.city}` : ''}{info.region ? ` · ${info.region}` : ''}</p>
+          <h1 id="sh-h" className="rise d1">{h.title || info.name}</h1>
+          <p className="lead rise d2">{h.subtitle || t(`Bienvenue sur le site de l’établissement. ${v('students')}, ${v('guardian').toLowerCase()}s et ${v('teachers').toLowerCase()} retrouvent ici l’information et leur espace personnel.`, `Welcome to the school site. ${v('students')}, ${v('guardian').toLowerCase()}s and ${v('teachers').toLowerCase()} find information and their personal space here.`)}</p>
+          <div className="land-cta rise d3">
+            {info.sections.includes('enrol') && <Link className="btn-link primary" href={`/ecole/${school}/enrol`}>{h.cta || t('S’inscrire', 'Enrol')}</Link>}
+            {info.sections.includes('admissions') && <Link className="btn-link primary" href={`/ecole/${school}/admissions`}>{h.cta || t('Candidater', 'Apply')}</Link>}
+            <Link className="btn-link ghost" href={`/login?school=${encodeURIComponent(school)}`}>{t('Accéder à mon espace', 'Go to my space')}</Link>
           </div>
-        </section>)}
+        </section>); })()}
       <div className="school-block">
-        {!home && <h1>{label}</h1>}
+        {!home && <h1 className="rise">{label}</h1>}
         {state === 'load' && <p>{t('Chargement…', 'Loading…')}</p>}
         {state === 'closed' && id !== 'contact' && closed}
-        {state === 'ok' && id === 'presentation' && <Presentation site={site} />}
-        {state === 'ok' && id === 'programs' && <Programs school={school} site={site} />}
-        {state === 'ok' && id === 'levels' && <Levels school={school} />}
-        {state === 'ok' && id === 'results' && <Results school={school} />}
-        {state === 'ok' && id === 'news' && <News school={school} />}
-        {state === 'ok' && (id === 'enrol' || id === 'admissions') && <Apply school={school} adult={info.type === 'university'} />}
-        {state === 'ok' && id === 'tour' && <Tour school={school} site={site} />}
-        {(state === 'ok' || (state === 'closed' && id === 'contact')) && id === 'contact' && <Contact school={school} site={site} open={state === 'ok'} />}
+        {(state === 'ok' || (state === 'closed' && id === 'contact')) && (
+          <PageLayout site={site} page={id}>
+            {state === 'ok' && id === 'presentation' && <Presentation site={site} />}
+            {state === 'ok' && id === 'programs' && <Programs school={school} site={site} />}
+            {state === 'ok' && id === 'levels' && <Levels school={school} />}
+            {state === 'ok' && id === 'results' && <Results school={school} />}
+            {state === 'ok' && id === 'news' && <News school={school} />}
+            {state === 'ok' && (id === 'enrol' || id === 'admissions') && <Apply school={school} adult={info.type === 'university'} />}
+            {state === 'ok' && id === 'tour' && <Tour school={school} site={site} />}
+            {id === 'contact' && <Contact school={school} site={site} open={state === 'ok'} />}
+          </PageLayout>)}
       </div>
+    </>
+  );
+}
+
+/** Fades elements in as they scroll into view (skipped when the visitor prefers reduced motion). */
+function useReveal(dep: unknown) {
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.reveal:not(.in)'));
+    if (!els.length) return;
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach((e) => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: 0.12 });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, [dep]);
+}
+
+/** A block written by the school in the admin area, shown on the page and in the corner it chose. */
+function BlockList({ items }: { items: any[] }) {
+  return <>{items.map((b, i) => (
+    <article key={i} className={`site-block style-${b.style ?? 'card'} reveal`}>
+      {b.image && <img src={b.image} alt="" loading="lazy" />}
+      <div><h2>{b.title}</h2>{b.text && <p className="prose">{b.text}</p>}</div>
+    </article>))}</>;
+}
+function PageLayout({ site, page, children }: { site: any; page: string; children: React.ReactNode }) {
+  const all: any[] = Array.isArray(site?.content?.blocks?.items) ? site.content.blocks.items : [];
+  const at = (slot: string) => all.filter((b) => b.page === page && b.slot === slot);
+  const top = at('top'), bottom = at('bottom'), left = at('left'), right = at('right');
+  useReveal(site);
+  const side = left.length > 0 || right.length > 0;
+  return (
+    <>
+      {top.length > 0 && <div className="blocks blocks-top"><BlockList items={top} /></div>}
+      {side ? (
+        <div className="page-cols">
+          {left.length > 0 && <aside className="blocks blocks-left"><BlockList items={left} /></aside>}
+          <div className="page-main">{children}</div>
+          {right.length > 0 && <aside className="blocks blocks-right"><BlockList items={right} /></aside>}
+        </div>) : children}
+      {bottom.length > 0 && <div className="blocks blocks-bottom"><BlockList items={bottom} /></div>}
     </>
   );
 }
@@ -53,7 +98,7 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
 function Presentation({ site }: { site: any }) {
   const { t, fr } = useLang(); const any = TEXTS.some(([k]) => site?.content?.[k]?.text);
   if (!any) return <div className="empty-state"><Icon name="news" /><p>{t('L’établissement n’a pas encore publié sa présentation.', 'The school has not published its presentation yet.')}</p></div>;
-  return <>{TEXTS.map(([k, a, b]) => site.content?.[k]?.text && <section key={k}><h2>{fr ? a : b}</h2><p className="prose">{site.content[k].text}</p></section>)}</>;
+  return <>{TEXTS.map(([k, a, b]) => site.content?.[k]?.text && <section key={k} className="about-sec reveal"><h2>{fr ? a : b}</h2><p className="prose">{site.content[k].text}</p></section>)}</>;
 }
 function Programs({ school, site }: { school: string; site: any }) {
   const { t, fr } = useLang(); const txt = site?.content?.programs?.text;
@@ -62,10 +107,10 @@ function Programs({ school, site }: { school: string; site: any }) {
   const money = (f: any) => (f.tuition_minor == null || !f.currency ? '' : new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { style: 'currency', currency: f.currency, maximumFractionDigits: 0 }).format(f.tuition_minor / 100));
   return (
     <>
-      {txt && <p className="prose">{txt}</p>}
+      {txt && <p className="prose lead-text reveal">{txt}</p>}
       {list.length === 0 && !txt && <div className="empty-state"><Icon name="cap" /><p>{t('Les formations ne sont pas encore publiées.', 'Programmes are not published yet.')}</p></div>}
       {list.length > 0 && <ul className="formations">{list.map((f) => (
-        <li key={f.id}>
+        <li key={f.id} className="reveal">
           <h2>{f.title} <small>({f.code})</small></h2>
           <p>{[f.level, f.duration_months ? t(`${f.duration_months} mois`, `${f.duration_months} months`) : '', money(f), f.start_date ? t(`Rentrée le ${f.start_date}`, `Starts ${f.start_date}`) : ''].filter(Boolean).join(' · ')}</p>
           {f.description && <p className="prose">{f.description}</p>}
@@ -159,14 +204,26 @@ function Apply({ school, adult }: { school: string; adult: boolean }) {
 
 function Contact({ school, site, open }: { school: string; site: any; open: boolean }) {
   const { t } = useLang(); const [f, setF] = useState<any>({ name: '', email: '', subject: '', body: '', website: '' }); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
-  const info = site?.content?.contact_info?.text;
+  const ci = site?.content?.contact_info ?? {}; const info = ci.text;
+  const lat = ci.lat === '' || ci.lat == null ? NaN : Number(ci.lat); const lng = ci.lng === '' || ci.lng == null ? NaN : Number(ci.lng); const hasPos = Number.isFinite(lat) && Number.isFinite(lng);
   const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/contact', { method: 'POST', body: f }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
+  const cards: [string, string, string, string?][] = [['pin', t('Adresse', 'Address'), ci.address], ['phone', t('Téléphone', 'Phone'), ci.phone, ci.phone ? `tel:${String(ci.phone).replace(/[^+\d]/g, '')}` : undefined], ['mail', t('E-mail', 'Email'), ci.email, ci.email ? `mailto:${ci.email}` : undefined], ['clock', t('Horaires', 'Opening hours'), ci.hours]].filter((x) => x[2]) as any;
   return (
     <>
-      {info && <p className="prose">{info}</p>}
+      {info && <p className="prose lead-text reveal">{info}</p>}
+      {(cards.length > 0 || hasPos) && (
+        <div className="contact-grid reveal">
+          <ul className="contact-cards">{cards.map(([ic, label, val, href]) => (
+            <li key={label}><span className="cc-ico" aria-hidden="true">{ic === 'pin' ? '📍' : ic === 'phone' ? '📞' : ic === 'mail' ? '✉️' : '🕒'}</span><div><small>{label}</small>{href ? <a href={href}>{val}</a> : <strong>{val}</strong>}</div></li>))}</ul>
+          {hasPos && (
+            <figure className="map-card">
+              <iframe title={t('Carte de localisation de l’établissement', 'School location map')} loading="lazy" src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.006}%2C${lat - 0.004}%2C${lng + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lng}`} />
+              <figcaption><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">{t('Agrandir la carte', 'Open the larger map')} ↗</a> · <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener noreferrer">{t('Itinéraire', 'Directions')} ↗</a></figcaption>
+            </figure>)}
+        </div>)}
       {!open ? <div className="empty-state"><Icon name="lock" /><p>{t('Le formulaire de contact n’est pas encore ouvert par cet établissement.', 'This school has not opened its contact form yet.')}</p></div>
         : ok ? <div className="empty-state"><Icon name="check" /><p>{t('Message envoyé. L’établissement vous répondra.', 'Message sent. The school will reply.')}</p></div> : (
-          <form onSubmit={send} className="school-form">
+          <form onSubmit={send} className="school-form reveal">
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} />
             <div className="form-grid"><label>{t('Nom', 'Name')}<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label><label>E-mail<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label></div>
             <label>{t('Objet', 'Subject')}<input required value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></label>

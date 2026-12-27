@@ -1,0 +1,185 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../lib/api';
+import { pub } from '../lib/public';
+import { useLang } from '../lib/useLang';
+import { useNavigation } from '../lib/navigation';
+
+/** Where a block may be placed on the public site (page and corner). Shared with the public renderer. */
+export const BLOCK_PAGES: [string, string, string][] = [['presentation', 'Accueil / Présentation', 'Home / About'], ['programs', 'Programmes', 'Programmes'], ['results', 'Résultats', 'Results'], ['news', 'Actualités', 'News'], ['contact', 'Contact', 'Contact'], ['tour', 'Visite virtuelle', 'Virtual tour']];
+export const BLOCK_SLOTS: [string, string, string][] = [['top', 'En haut de la page', 'Top of the page'], ['bottom', 'En bas de la page', 'Bottom of the page'], ['left', 'Colonne de gauche', 'Left column'], ['right', 'Colonne de droite', 'Right column']];
+export const BLOCK_STYLES: [string, string, string][] = [['card', 'Carte', 'Card'], ['highlight', 'Mise en avant (couleur)', 'Highlight (colour)'], ['quote', 'Citation', 'Quote']];
+
+type Tab = 'hero' | 'about' | 'programs' | 'contact' | 'tour' | 'blocks';
+const TEXT_FIELDS: [string, string, string, string][] = [
+  ['history', 'Histoire de l’établissement', 'History of the school', 'Racontez comment l’établissement est né et ses grandes étapes.'],
+  ['values', 'Valeurs et projet pédagogique', 'Values and teaching project', 'Les valeurs, la méthode et l’ambition de l’établissement.'],
+  ['facilities', 'Infrastructures et équipements', 'Facilities', 'Salles, laboratoires, bibliothèque, cantine, terrains de sport…'],
+  ['faculty', 'Équipe pédagogique', 'Teaching team', 'Présentez la direction et les enseignants.'],
+];
+
+/** Shrinks a chosen picture in the browser so it can be stored with the page (the school needs no image hosting). */
+async function shrink(file: File, maxWidth: number, maxBytes: number): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = url; });
+    let w = Math.min(maxWidth, img.width); let q = 0.82;
+    for (let n = 0; n < 8; n++) {
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.round((img.height * w) / img.width);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const d = c.toDataURL('image/jpeg', q);
+      if (d.length * 0.75 <= maxBytes) return d;
+      q = Math.max(0.5, q - 0.1); w = Math.round(w * 0.85);
+    }
+    throw new Error('too big');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function ImageField({ label, value, onChange, maxBytes }: { label: string; value: string; onChange: (v: string) => void; maxBytes: number }) {
+  const { t } = useLang(); const [err, setErr] = useState(''); const ref = useRef<HTMLInputElement>(null);
+  const pick = async (f?: File) => { if (!f) return; setErr(''); try { onChange(await shrink(f, 1400, maxBytes)); } catch { setErr(t('Image trop lourde ou illisible : choisissez une photo plus légère.', 'Image too large or unreadable: pick a lighter photo.')); } if (ref.current) ref.current.value = ''; };
+  return (
+    <div className="img-field"><span className="lbl">{label}</span>
+      {value ? <img src={value} alt="" className="img-thumb" /> : <div className="img-thumb empty" aria-hidden="true">🖼</div>}
+      <div className="toolbar">
+        <label className="btn-sec file-btn">{t('Choisir une photo', 'Choose a photo')}<input ref={ref} type="file" accept="image/*" onChange={(e) => void pick(e.target.files?.[0])} style={{ display: 'none' }} /></label>
+        {value && <button type="button" className="btn-sec" onClick={() => onChange('')}>{t('Retirer', 'Remove')}</button>}
+      </div>
+      {err && <p role="alert" className="field-err">{err}</p>}
+    </div>
+  );
+}
+
+export default function SiteEditor() {
+  const { t, fr } = useLang(); const { nav } = useNavigation(); const slug = nav.school?.slug ?? '';
+  const [tab, setTab] = useState<Tab>('hero'); const [c, setC] = useState<Record<string, any>>({}); const [msg, setMsg] = useState(''); const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false); const [pv, setPv] = useState({ page: '', width: 'desktop', stamp: 0 }); const [showPv, setShowPv] = useState(true);
+  const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) setC(r.data?.content ?? {}); else setMsg(t('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug, t]);
+  useEffect(() => { void load(); }, [load]);
+  const set = (key: string, patch: Record<string, unknown>) => setC((o) => ({ ...o, [key]: { ...(o[key] ?? {}), ...patch } }));
+  const save = async (keys: string[]) => {
+    setSaving(true); setMsg('');
+    for (const k of keys) {
+      const r = await api(`/visitor/site/${k}`, { method: 'PUT', body: { value: c[k] ?? {} }, online: true });
+      if (!r.ok) { setMsg(`${t('Enregistrement refusé', 'Save refused')} (${k}) : ${r.error}`); setSaving(false); return; }
+    }
+    setSaving(false); setMsg(t('Enregistré. L’aperçu est à jour.', 'Saved. The preview is up to date.')); setPv((p) => ({ ...p, stamp: p.stamp + 1 }));
+  };
+  const blocks: any[] = useMemo(() => (Array.isArray(c.blocks?.items) ? c.blocks.items : []), [c.blocks]);
+  const setBlocks = (items: any[]) => setC((o) => ({ ...o, blocks: { items } }));
+  const scenes: any[] = useMemo(() => (Array.isArray(c.tour360?.scenes) ? c.tour360.scenes : []), [c.tour360]);
+  const setScenes = (s: any[]) => setC((o) => ({ ...o, tour360: { ...(o.tour360 ?? {}), scenes: s } }));
+  const L = (a: [string, string, string]) => (fr ? a[1] : a[2]);
+  const tabs: [Tab, string, string][] = [['hero', 'Bannière d’accueil', 'Home banner'], ['about', 'Présentation', 'About'], ['programs', 'Programmes', 'Programmes'], ['contact', 'Contact et carte', 'Contact and map'], ['tour', 'Visite virtuelle 360°', '360° virtual tour'], ['blocks', 'Blocs personnalisés', 'Custom blocks']];
+  const lat = Number(c.contact_info?.lat), lng = Number(c.contact_info?.lng); const hasPos = Number.isFinite(lat) && Number.isFinite(lng) && c.contact_info?.lat !== '' && c.contact_info?.lat != null && c.contact_info?.lng !== '' && c.contact_info?.lng != null;
+  const here = () => { if (!navigator.geolocation) { setMsg(t('La géolocalisation n’est pas disponible sur cet appareil.', 'Geolocation is not available on this device.')); return; } navigator.geolocation.getCurrentPosition((p) => { set('contact_info', { lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) }); setMsg(t('Position relevée : vérifiez le repère sur la carte, puis enregistrez.', 'Position found: check the marker on the map, then save.')); }, () => setMsg(t('Position refusée ou indisponible : saisissez la latitude et la longitude à la main.', 'Position denied or unavailable: type the latitude and longitude by hand.')), { enableHighAccuracy: true, timeout: 10000 }); };
+  const pvUrl = `/ecole/${slug}${pv.page ? `/${pv.page}` : ''}`;
+
+  if (!slug) return <p className="hint">{t('Choisissez d’abord une école (menu en haut) pour modifier son site public.', 'First choose a school (menu at the top) to edit its public site.')}</p>;
+  return (
+    <section aria-labelledby="se-h" className="site-editor">
+      <h2 id="se-h">{t('Site public de l’établissement', 'Public site of the school')}</h2>
+      <p className="hint">{t('Écrivez ici exactement ce qui doit s’afficher sur le site public. Rien à coder : chaque zone correspond à une partie du site.', 'Write here exactly what should appear on the public site. No code: every area matches a part of the site.')}</p>
+      <div className="toolbar">
+        <a className="btn-link primary" href={`/ecole/${slug}`} target="_blank" rel="noopener noreferrer">{t('Ouvrir le site public ↗', 'Open the public site ↗')}</a>
+        <button type="button" className="btn-sec" aria-pressed={showPv} onClick={() => setShowPv(!showPv)}>{showPv ? t('Masquer l’aperçu', 'Hide preview') : t('Afficher l’aperçu', 'Show preview')}</button>
+      </div>
+      <div role="tablist" aria-label={t('Parties du site', 'Parts of the site')} className="tabs">
+        {tabs.map(([k, a, b]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setMsg(''); setPv((p) => ({ ...p, page: k === 'programs' ? 'programs' : k === 'contact' ? 'contact' : k === 'tour' ? 'tour' : '' })); }}>{fr ? a : b}</button>)}
+      </div>
+      <div className={`editor-grid${showPv ? ' with-preview' : ''}`}>
+        <div role="tabpanel" className="editor-pane">
+          {!loaded && <p aria-busy="true">{t('Chargement…', 'Loading…')}</p>}
+          {tab === 'hero' && <>
+            <p className="hint">{t('Le grand bandeau en haut de la page d’accueil.', 'The large banner at the top of the home page.')}</p>
+            <label>{t('Titre principal', 'Main title')}<input maxLength={120} value={c.hero?.title ?? ''} onChange={(e) => set('hero', { title: e.target.value })} placeholder={t('Par défaut : le nom de l’établissement', 'Default: the school name')} /></label>
+            <label>{t('Phrase d’accroche', 'Tagline')}<textarea maxLength={300} rows={3} value={c.hero?.subtitle ?? ''} onChange={(e) => set('hero', { subtitle: e.target.value })} /></label>
+            <label>{t('Texte du bouton d’inscription', 'Enrolment button text')}<input maxLength={40} value={c.hero?.cta ?? ''} onChange={(e) => set('hero', { cta: e.target.value })} placeholder={t('S’inscrire', 'Enrol')} /></label>
+            <ImageField label={t('Photo de fond (bandeau)', 'Background photo (banner)')} value={c.hero?.image ?? ''} onChange={(v) => set('hero', { image: v })} maxBytes={220_000} />
+            <button type="button" disabled={saving} onClick={() => void save(['hero'])}>{t('Enregistrer la bannière', 'Save the banner')}</button>
+          </>}
+          {tab === 'about' && <>
+            <p className="hint">{t('Ces textes apparaissent sur la page « Présentation », chacun dans sa propre section.', 'These texts appear on the “About” page, each in its own section.')}</p>
+            {TEXT_FIELDS.map(([k, a, b, h]) => <label key={k}>{fr ? a : b}<textarea rows={5} maxLength={6000} value={c[k]?.text ?? ''} onChange={(e) => set(k, { text: e.target.value })} placeholder={h} /></label>)}
+            <button type="button" disabled={saving} onClick={() => void save(TEXT_FIELDS.map((x) => x[0]))}>{t('Enregistrer la présentation', 'Save the about page')}</button>
+          </>}
+          {tab === 'programs' && <>
+            <p className="hint">{t('Écrivez ici le texte d’introduction. La liste des formations (titre, durée, frais, places, rentrée) se gère dans le menu « Formations » et s’affiche automatiquement dessous.', 'Write the introduction here. The list of programmes (title, duration, fees, seats, start date) is managed in the “Programmes” menu and shows below automatically.')}</p>
+            <label>{t('Texte d’introduction des programmes', 'Programmes introduction')}<textarea rows={7} maxLength={6000} value={c.programs?.text ?? ''} onChange={(e) => set('programs', { text: e.target.value })} /></label>
+            <div className="toolbar"><button type="button" disabled={saving} onClick={() => void save(['programs'])}>{t('Enregistrer', 'Save')}</button><Link className="btn-link" href="/formations">{t('Gérer les formations →', 'Manage programmes →')}</Link></div>
+          </>}
+          {tab === 'contact' && <>
+            <p className="hint">{t('Ces informations apparaissent sur la page « Contact », avec la carte de localisation de l’établissement.', 'This information appears on the “Contact” page, with the school’s location map.')}</p>
+            <label>{t('Texte d’accueil', 'Welcome text')}<textarea rows={3} maxLength={1500} value={c.contact_info?.text ?? ''} onChange={(e) => set('contact_info', { text: e.target.value })} /></label>
+            <div className="form-grid">
+              <label>{t('Adresse', 'Address')}<input maxLength={200} value={c.contact_info?.address ?? ''} onChange={(e) => set('contact_info', { address: e.target.value })} /></label>
+              <label>{t('Téléphone', 'Phone')}<input type="tel" maxLength={40} value={c.contact_info?.phone ?? ''} onChange={(e) => set('contact_info', { phone: e.target.value })} /></label>
+              <label>{t('E-mail public', 'Public email')}<input type="email" maxLength={120} value={c.contact_info?.email ?? ''} onChange={(e) => set('contact_info', { email: e.target.value })} /></label>
+              <label>{t('Horaires d’ouverture', 'Opening hours')}<input maxLength={200} value={c.contact_info?.hours ?? ''} onChange={(e) => set('contact_info', { hours: e.target.value })} placeholder={t('Lun–Ven 7h30–16h30', 'Mon–Fri 7:30–16:30')} /></label>
+            </div>
+            <fieldset><legend>{t('Localisation de l’établissement', 'School location')}</legend>
+              <div className="form-grid">
+                <label>{t('Latitude', 'Latitude')}<input inputMode="decimal" value={c.contact_info?.lat ?? ''} onChange={(e) => set('contact_info', { lat: e.target.value })} placeholder="0.4162" /></label>
+                <label>{t('Longitude', 'Longitude')}<input inputMode="decimal" value={c.contact_info?.lng ?? ''} onChange={(e) => set('contact_info', { lng: e.target.value })} placeholder="9.4673" /></label>
+              </div>
+              <div className="toolbar">
+                <button type="button" className="btn-sec" onClick={here}>{t('📍 Utiliser ma position actuelle', '📍 Use my current position')}</button>
+                {(c.contact_info?.address ?? '') && <a className="btn-link" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(c.contact_info.address)}`}>{t('Chercher l’adresse sur la carte ↗', 'Look up the address on the map ↗')}</a>}
+              </div>
+              <p className="hint">{t('Astuce : sur openstreetmap.org, faites un clic droit sur l’établissement puis « Afficher l’adresse » pour lire ses coordonnées.', 'Tip: on openstreetmap.org, right-click the school then “Show address” to read its coordinates.')}</p>
+              {hasPos && <iframe title={t('Carte de l’établissement', 'School map')} className="map-frame" loading="lazy" src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.006}%2C${lat - 0.004}%2C${lng + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lng}`} />}
+            </fieldset>
+            <button type="button" disabled={saving} onClick={() => void save(['contact_info'])}>{t('Enregistrer le contact', 'Save contact')}</button>
+          </>}
+          {tab === 'tour' && <>
+            <p className="hint">{t('Ajoutez des photos panoramiques à 360° (une par lieu : cour, salle de classe, bibliothèque…). Les visiteurs les parcourent sur la page « Visite virtuelle ». Utilisez un lien https vers l’image.', 'Add 360° panorama photos (one per place: yard, classroom, library…). Visitors browse them on the “Virtual tour” page. Use an https link to the image.')}</p>
+            {scenes.map((s, i) => (
+              <fieldset key={i} className="row-card"><legend>{t('Lieu', 'Place')} {i + 1}</legend>
+                <label>{t('Nom du lieu', 'Place name')}<input maxLength={80} value={s.title ?? ''} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, title: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
+                <label>{t('Lien https de la photo 360°', 'https link of the 360° photo')}<input type="url" maxLength={500} value={s.image_url ?? ''} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, image_url: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
+                <button type="button" className="btn-sec" onClick={() => setScenes(scenes.filter((_, j) => j !== i))}>{t('Retirer ce lieu', 'Remove this place')}</button>
+              </fieldset>))}
+            <div className="toolbar"><button type="button" className="btn-sec" onClick={() => setScenes([...scenes, { id: `s${scenes.length + 1}`, title: '', image_url: '' }])}>{t('+ Ajouter un lieu', '+ Add a place')}</button>
+              <button type="button" disabled={saving} onClick={() => void save(['tour360'])}>{t('Enregistrer la visite', 'Save the tour')}</button></div>
+          </>}
+          {tab === 'blocks' && <>
+            <p className="hint">{t('Ajoutez autant de blocs que vous voulez et choisissez pour chacun la page et l’emplacement : en haut, en bas, ou dans la colonne de gauche ou de droite.', 'Add as many blocks as you like and choose for each the page and place: top, bottom, or the left or right column.')}</p>
+            {blocks.map((b, i) => {
+              const up = (p: Record<string, unknown>) => setBlocks(blocks.map((x, j) => (j === i ? { ...x, ...p } : x)));
+              return (
+                <fieldset key={i} className="row-card"><legend>{t('Bloc', 'Block')} {i + 1}{b.title ? ` — ${b.title}` : ''}</legend>
+                  <label>{t('Titre', 'Title')}<input maxLength={120} value={b.title ?? ''} onChange={(e) => up({ title: e.target.value })} /></label>
+                  <label>{t('Texte', 'Text')}<textarea rows={4} maxLength={3000} value={b.text ?? ''} onChange={(e) => up({ text: e.target.value })} /></label>
+                  <div className="form-grid">
+                    <label>{t('Page d’affichage', 'Page')}<select value={b.page ?? 'presentation'} onChange={(e) => up({ page: e.target.value })}>{BLOCK_PAGES.map((x) => <option key={x[0]} value={x[0]}>{L(x)}</option>)}</select></label>
+                    <label>{t('Emplacement', 'Place')}<select value={b.slot ?? 'top'} onChange={(e) => up({ slot: e.target.value })}>{BLOCK_SLOTS.map((x) => <option key={x[0]} value={x[0]}>{L(x)}</option>)}</select></label>
+                    <label>{t('Style', 'Style')}<select value={b.style ?? 'card'} onChange={(e) => up({ style: e.target.value })}>{BLOCK_STYLES.map((x) => <option key={x[0]} value={x[0]}>{L(x)}</option>)}</select></label>
+                  </div>
+                  <ImageField label={t('Image (facultative)', 'Image (optional)')} value={b.image ?? ''} onChange={(v) => up({ image: v })} maxBytes={90_000} />
+                  <div className="toolbar">
+                    <button type="button" className="btn-sec" disabled={i === 0} onClick={() => { const a = [...blocks]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; setBlocks(a); }}>↑</button>
+                    <button type="button" className="btn-sec" disabled={i === blocks.length - 1} onClick={() => { const a = [...blocks]; [a[i + 1], a[i]] = [a[i], a[i + 1]]; setBlocks(a); }}>↓</button>
+                    <button type="button" className="btn-sec" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}>{t('Supprimer ce bloc', 'Delete this block')}</button>
+                  </div>
+                </fieldset>);
+            })}
+            <div className="toolbar"><button type="button" className="btn-sec" disabled={blocks.length >= 30} onClick={() => setBlocks([...blocks, { title: '', text: '', page: 'presentation', slot: 'top', style: 'card' }])}>{t('+ Ajouter un bloc', '+ Add a block')}</button>
+              <button type="button" disabled={saving || blocks.some((b) => !String(b.title ?? '').trim())} onClick={() => void save(['blocks'])}>{t('Enregistrer les blocs', 'Save the blocks')}</button></div>
+            {blocks.some((b) => !String(b.title ?? '').trim()) && <p className="hint">{t('Chaque bloc doit avoir un titre pour être enregistré.', 'Every block needs a title before saving.')}</p>}
+          </>}
+          <p aria-live="polite" className="save-msg">{msg}</p>
+        </div>
+        {showPv && (
+          <aside className="preview-pane" aria-label={t('Aperçu du site public', 'Public site preview')}>
+            <div className="toolbar">
+              <label>{t('Page', 'Page')}<select value={pv.page} onChange={(e) => setPv({ ...pv, page: e.target.value })}><option value="">{t('Accueil', 'Home')}</option>{['levels', 'programs', 'results', 'news', 'enrol', 'tour', 'contact'].map((p) => <option key={p} value={p}>{p}</option>)}</select></label>
+              <label>{t('Affichage', 'Device')}<select value={pv.width} onChange={(e) => setPv({ ...pv, width: e.target.value })}><option value="desktop">{t('Ordinateur', 'Desktop')}</option><option value="tablet">{t('Tablette', 'Tablet')}</option><option value="phone">{t('Téléphone', 'Phone')}</option></select></label>
+              <button type="button" className="btn-sec" onClick={() => setPv({ ...pv, stamp: pv.stamp + 1 })}>{t('Actualiser', 'Refresh')}</button>
+            </div>
+            <div className={`preview-frame ${pv.width}`}><iframe key={`${pvUrl}-${pv.stamp}`} title={t('Aperçu du site public', 'Public site preview')} src={`${pvUrl}?preview=${pv.stamp}`} /></div>
+          </aside>)}
+      </div>
+    </section>
+  );
+}

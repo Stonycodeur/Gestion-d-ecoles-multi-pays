@@ -105,6 +105,15 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('put', '/visitor/site/nope', adminT).send({ value: 1 }).expect(400);
     await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: 'bad' } }).expect(400);
     await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'hall', title: 'Hall', image_url: '/tour/hall.jpg' }] } }).expect(200);
+    // structured site editor: hero, contact with geolocation, blocks placed on a page and in a corner
+    await call('put', '/visitor/site/hero', adminT).send({ value: { title: 'Bienvenue', subtitle: 'Une école qui grandit' } }).expect(200);
+    await call('put', '/visitor/site/contact_info', adminT).send({ value: { address: 'Libreville', lat: 91, lng: 9.4 } }).expect(400);
+    await call('put', '/visitor/site/contact_info', adminT).send({ value: { address: 'Libreville', lat: 0.4162, lng: 9.4673 } }).expect(200);
+    await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: 'Mot du directeur', page: 'nowhere', slot: 'top' }] } }).expect(400);
+    await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: '', page: 'contact', slot: 'top' }] } }).expect(400);
+    await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: 'Mot du directeur', text: 'Bonjour', page: 'presentation', slot: 'left' }] } }).expect(200);
+    const site = (await pub('get', '/public/e2e_i/site').expect(200)).body.content;
+    expect(site.contact_info.lat).toBe(0.4162); expect(site.blocks.items[0].slot).toBe('left'); expect(site.hero.title).toBe('Bienvenue');
     const site = (await pub('get', '/public/e2e_i/site').expect(200)).body;
     expect(site.content.history.text).toBe('Fondé en 1960'); expect(site.content.tour360.scenes).toHaveLength(1); expect(site.country.name_fr).toMatch(/Gabon/);
     await call('post', '/news', headT).send({ title: 'Portes ouvertes', body: 'Samedi', is_public: true }).expect(201);
