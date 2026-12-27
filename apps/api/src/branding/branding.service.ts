@@ -43,6 +43,16 @@ export class BrandingService {
     const r = await this.row('slug', slug); if (!r.active) throw new NotFoundException('unknown school');
     const s = this.shape(r); return { slug: s.slug, name: s.name, branding: s.branding, online_enrolment: s.rules.online_enrolment };
   }
+  private domainCache = new Map<string, { ok: boolean; at: number }>();
+  /** True when `host` is the custom domain of an active school (the root registers them): its web origin may call the API from the browser. */
+  async isRegisteredDomain(host: string): Promise<boolean> {
+    const h = normalizeHost(host ?? ''); if (!h) return false;
+    const hit = this.domainCache.get(h); if (hit && Date.now() - hit.at < 60_000) return hit.ok;
+    let ok = false;
+    try { ok = !!(await this.root((q) => q('SELECT 1 FROM public.tenants WHERE custom_domain = $1 AND active AND deleted_at IS NULL', [h])))[0]; } catch { ok = false; }
+    if (this.domainCache.size > 500) this.domainCache.clear();
+    this.domainCache.set(h, { ok, at: Date.now() }); return ok;
+  }
   async publicByHost(host: string) {
     const h = normalizeHost(host ?? ''); if (!h) throw new NotFoundException('unknown domain');
     const r = await this.row('custom_domain', h); if (!r.active) throw new NotFoundException('unknown domain');

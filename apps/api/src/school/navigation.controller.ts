@@ -15,7 +15,8 @@ export class NavigationController {
   private async view(req: CoreRequest) {
     const slug = req.tenantSlug; const p = req.principal;
     if (!p) throw new ForbiddenException('sign in required');
-    if (!slug) return { school: null, profile: null, groups: [], widgets: [], hidden: [], shown: [], rights: [], modules: [] };
+    // no school selected: the root account still holds every right (platform pages such as countries, roles and the home highlights need them)
+    if (!slug) return { school: null, profile: null, groups: [], widgets: [], hidden: [], shown: [], rights: p.isRoot ? allPermissions() : [], modules: [] };
     const t = await this.tenants.get(slug); const cfg = (t.config ?? {}) as { hidden?: string[]; shown?: string[]; vocabulary?: Record<string, { fr?: string; en?: string }> };
     const mods = this.modules.registry.activeFor(slug).map((m: { name: string }) => m.name);
     const prof = profileOf(t.school_type);
