@@ -84,3 +84,6 @@
 - Images : réduites dans le navigateur et stockées en data URL (plafonds API : hero 400 Ko, blocks 900 Ko, autres 50 Ko). CSP : `img-src https:` (images fournies par l'école), `frame-src 'self'`, `frame-ancestors 'self'` et X-Frame-Options SAMEORIGIN pour permettre l'aperçu en iframe dans l'espace admin (le reste du monde ne peut toujours pas encadrer l'application).
 - Domaines personnalisés : middleware web (host → /ecole/<slug>) + CORS API dynamique pour les domaines enregistrés. Reste côté utilisateur : CNAME DNS + ajout du domaine dans Render « Custom Domains ».
 - Root : `/me/navigation` renvoie toutes les permissions du root même sans école choisie (corrige « Vous n'avez pas accès à cette page » sur les pages plateforme).
+
+## D-094 — Droits du root à l'écran
+`/me/navigation` renvoie au root tous les droits, y compris ceux qu'aucun rôle ne porte (tenants:manage, country:manage, roles:manage), et `is_root` ; le web (`has()`) laisse passer le root. Cause du message « Vous n'avez pas accès » sur « Publicités de l'accueil » : tenants:manage n'était dans aucune liste.

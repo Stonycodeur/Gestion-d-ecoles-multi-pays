@@ -9,7 +9,7 @@ export interface NavGroupView { key: string; title: L2; items: NavItemView[] }
 export interface NavView {
   school: { slug: string; name: string; type: string; country: string; city: string | null } | null;
   profile: { type: string; label: L2; vocabulary: Record<string, L2> } | null;
-  groups: NavGroupView[]; widgets: string[]; rights: string[]; modules: string[]; hidden: string[]; shown: string[];
+  groups: NavGroupView[]; widgets: string[]; rights: string[]; is_root?: boolean; modules: string[]; hidden: string[]; shown: string[];
 }
 export const EMPTY_NAV: NavView = { school: null, profile: null, groups: [], widgets: [], rights: [], modules: [], hidden: [], shown: [] };
 const key = () => `em_nav:${getContext() || getSession()?.school || 'none'}`;
@@ -28,7 +28,7 @@ export function useNavigation() {
     void p.then((d) => { if (!live) return; if (d) { setNav(d); try { localStorage.setItem(k, JSON.stringify(d)); } catch { /* quota */ } } setLoaded(true); });
     return () => { live = false; };
   }, []);
-  const has = (perm: string) => nav.rights.includes(perm);
+  const has = (perm: string) => nav.is_root === true || nav.rights.includes(perm);   // the root account holds every right
   const term = (name: string, l: Locale | string): string => { const v = nav.profile?.vocabulary[name]; return v ? (l === 'fr' ? v.fr : v.en) : name; };
   return { nav, loaded, has, term };
 }

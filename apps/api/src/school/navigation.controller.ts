@@ -1,11 +1,14 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Put, Req } from '@nestjs/common';
-import { SCHOOL_PROFILES, TOGGLEABLE_PAGES, NAV_CATALOG, allPermissions, principalHas, profileOf, visibleNav, type Vocabulary } from '@ecolemanager/shared';
+import { SCHOOL_PROFILES, TOGGLEABLE_PAGES, NAV_CATALOG, allPermissions, NON_GRANTABLE, principalHas, profileOf, visibleNav, type Vocabulary } from '@ecolemanager/shared';
 import { RequirePermission } from '../core/auth.guard';
 import type { CoreRequest } from '../core/request-context';
 import { TenantsService } from './tenants.service';
 import { ModulesService } from '../modules/modules.service';
 
 const VOCAB_KEYS: (keyof Vocabulary)[] = ['student', 'students', 'teacher', 'teachers', 'head', 'class', 'classes', 'period', 'subjects', 'guardian'];
+
+/** The root holds every right, including the root-only ones that no role list contains ('tenants:manage', 'country:manage', 'roles:manage'). */
+const rootRights = () => [...new Set([...allPermissions(), ...NON_GRANTABLE])].sort();
 
 /** What the signed-in person sees in this school: pages by right, module and level, plus the school's own vocabulary and choices. */
 @Controller()
@@ -16,7 +19,7 @@ export class NavigationController {
     const slug = req.tenantSlug; const p = req.principal;
     if (!p) throw new ForbiddenException('sign in required');
     // no school selected: the root account still holds every right (platform pages such as countries, roles and the home highlights need them)
-    if (!slug) return { school: null, profile: null, groups: [], widgets: [], hidden: [], shown: [], rights: p.isRoot ? allPermissions() : [], modules: [] };
+    if (!slug) return { school: null, profile: null, groups: [], widgets: [], hidden: [], shown: [], rights: p.isRoot ? rootRights() : [], is_root: !!p.isRoot, modules: [] };
     const t = await this.tenants.get(slug); const cfg = (t.config ?? {}) as { hidden?: string[]; shown?: string[]; vocabulary?: Record<string, { fr?: string; en?: string }> };
     const mods = this.modules.registry.activeFor(slug).map((m: { name: string }) => m.name);
     const prof = profileOf(t.school_type);
@@ -26,7 +29,8 @@ export class NavigationController {
     return { school: { slug: t.slug, name: t.name, type: t.school_type, country: t.country_code, city: t.city ?? null }, profile: { type: prof.type, label: prof.label, vocabulary }, groups,
       widgets: prof.homeWidgets, hidden: cfg.hidden ?? [], shown: cfg.shown ?? [], modules: mods,
       view_as: p.impersonatedBy ? { by: p.impersonatedBy } : null,
-      rights: allPermissions().filter((perm) => principalHas(p, perm)) };
+      is_root: !!p.isRoot && !p.impersonatedBy,
+      rights: p.isRoot ? rootRights() : allPermissions().filter((perm) => principalHas(p, perm)) };
   }
 
   @Get('me/navigation') navigation(@Req() r: CoreRequest) { return this.view(r); }

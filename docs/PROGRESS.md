@@ -624,3 +624,7 @@ Le seed démo crée, pour chaque élève ayant un parent, une facture ouverte (1
 ## Phase 93 — Site public éditable sans JSON, aperçu, domaines personnalisés, accès root
 Fait : éditeur par formulaires + aperçu (page, ordinateur/tablette/téléphone) + lien direct vers le site ; carte de contact géolocalisée ; blocs placés ; pages publiques animées (reduced-motion respecté) ; middleware domaines personnalisés + CORS ; droits root sans école ; tests API et e2e web.
 Reste (utilisateur) : DNS CNAME et Custom Domain Render pour elite.dedemain.com.
+
+## Phase 94 — Droits du root à l'écran
+Fait : /me/navigation donne au root tous les droits (dont tenants:manage) + is_root ; has() web ; test API. Reste : rien.
+
