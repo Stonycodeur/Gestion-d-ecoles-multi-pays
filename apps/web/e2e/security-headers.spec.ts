@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('every page of the web app carries the security headers, and the app is not frameable', async ({ request }) => {
+test('every page of the web app carries the security headers, and the app is only frameable by itself (admin preview)', async ({ request }) => {
   for (const path of ['/', '/login', '/ecole/ga_lycee']) {
     const r = await request.get(path); const h = r.headers();
-    expect(h['x-frame-options'], path).toBe('DENY');
+    expect(h['x-frame-options'], path).toBe('SAMEORIGIN');
     expect(h['x-content-type-options'], path).toBe('nosniff');
     expect(h['referrer-policy'], path).toBeTruthy();
     expect(h['x-powered-by'], path).toBeUndefined();
-    expect(h['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    expect(h['content-security-policy'], path).toContain("frame-ancestors 'self'");
     expect(h['content-security-policy'], path).toContain("object-src 'none'");
     expect(h['content-security-policy'], path).not.toMatch(/script-src[^;]*\*/);
     expect(h['strict-transport-security'], path).toMatch(/max-age/);

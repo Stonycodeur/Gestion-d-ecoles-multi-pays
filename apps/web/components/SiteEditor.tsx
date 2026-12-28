@@ -55,7 +55,8 @@ export default function SiteEditor() {
   const { t, fr } = useLang(); const { nav } = useNavigation(); const slug = nav.school?.slug ?? '';
   const [tab, setTab] = useState<Tab>('hero'); const [c, setC] = useState<Record<string, any>>({}); const [msg, setMsg] = useState(''); const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false); const [pv, setPv] = useState({ page: '', width: 'desktop', stamp: 0 }); const [showPv, setShowPv] = useState(true);
-  const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) setC(r.data?.content ?? {}); else setMsg(t('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug, t]);
+  const tRef = useRef(t); tRef.current = t;   // `t` changes on every render: the loader must not depend on it
+  const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) setC(r.data?.content ?? {}); else setMsg(tRef.current('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug]);
   useEffect(() => { void load(); }, [load]);
   const set = (key: string, patch: Record<string, unknown>) => setC((o) => ({ ...o, [key]: { ...(o[key] ?? {}), ...patch } }));
   const save = async (keys: string[]) => {
