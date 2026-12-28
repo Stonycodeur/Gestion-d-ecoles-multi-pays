@@ -112,6 +112,11 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: 'Mot du directeur', page: 'nowhere', slot: 'top' }] } }).expect(400);
     await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: '', page: 'contact', slot: 'top' }] } }).expect(400);
     await call('put', '/visitor/site/blocks', adminT).send({ value: { items: [{ title: 'Mot du directeur', text: 'Bonjour', page: 'presentation', slot: 'left' }] } }).expect(200);
+    const sample = (await call('get', '/visitor/site/sample', adminT).expect(200)).body;
+    expect(sample.hero.title_ar).toBeTruthy(); expect(sample.contact_info.text_en).toBeTruthy(); expect(sample.blocks.items.length).toBeGreaterThan(3);
+    await call('get', '/visitor/site/sample', studentT).expect(403);
+    await call('put', '/visitor/site/blocks', adminT).send({ value: sample.blocks }).expect(200);   // the example is valid as it comes
+    await call('put', '/visitor/site/contact_info', adminT).send({ value: sample.contact_info }).expect(200);
     const siteC = (await pub('get', '/public/e2e_i/site').expect(200)).body.content;
     expect(siteC.contact_info.lat).toBe(0.4162); expect(siteC.blocks.items[0].slot).toBe('left'); expect(siteC.hero.title).toBe('Bienvenue');
     const site = (await pub('get', '/public/e2e_i/site').expect(200)).body;
