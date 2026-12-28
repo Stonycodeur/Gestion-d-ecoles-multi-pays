@@ -620,3 +620,7 @@ Le sélecteur de destinataires (web et mobile) listait tout l'annuaire ; un él�
 
 ## Phase 91 – données de démonstration : facture ouverte et demande de stage
 Le seed démo crée, pour chaque élève ayant un parent, une facture ouverte (150 000 XAF, échéance J+30) et, pour le premier élève de la première classe hors primaire, une demande de stage « requested ». Deux tests Android couvrent enfin : le bouton « Payer le solde » chez le parent et « Valider / Refuser » chez la direction. Limite : le seed ne s'applique qu'aux nouvelles bases ; la production (déjà semée) ne reçoit pas ces lignes sans re-seed ; la CI recrée la base à chaque exécution.
+
+## Phase 93 — Site public éditable sans JSON, aperçu, domaines personnalisés, accès root
+Fait : éditeur par formulaires + aperçu (page, ordinateur/tablette/téléphone) + lien direct vers le site ; carte de contact géolocalisée ; blocs placés ; pages publiques animées (reduced-motion respecté) ; middleware domaines personnalisés + CORS ; droits root sans école ; tests API et e2e web.
+Reste (utilisateur) : DNS CNAME et Custom Domain Render pour elite.dedemain.com.
