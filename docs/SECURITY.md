@@ -27,7 +27,7 @@ Tests automatisés rejoués à chaque push (`apps/api/src/pentest.e2e.spec.ts`, 
 - **Surface anonyme figée** : toute route qui répond sans jeton doit figurer dans la liste attendue (site public, santé, webhooks signés, annuaire, configuration d'authentification, documentation de l'API publique). Une nouvelle route publique non déclarée fait échouer la CI.
 - **Fuzzing de toutes les routes** (administrateur d'établissement, élève, root, anonyme) avec chaînes d'injection SQL, types invalides, valeurs géantes, pollution de prototype : aucune réponse 5xx (hors 501 « module non installé »), aucun détail interne (trace, nom de table, chemin) dans les erreurs.
 - **CORS** : seule l'origine configurée est répondue.
-- **Web** : en-têtes `Content-Security-Policy` (pas de `*`, pas d'objets, cadrage interdit), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS sur toutes les pages ; test qu'aucune violation de la politique ne casse la connexion, le site public ou les pages de l'établissement.
+- **Web** : en-têtes `Content-Security-Policy` (pas de `*`, pas d'objets, cadrage limité à la même origine pour l’aperçu admin), `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS sur toutes les pages ; test qu'aucune violation de la politique ne casse la connexion, le site public ou les pages de l'établissement.
 
 Défauts trouvés et corrigés pendant cet audit :
 
