@@ -10,7 +10,9 @@ import { AuditService } from '../core/audit.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
 
 export const VISITOR_MODULE = 'module-visitor';
-const SITE_KEYS = ['history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360'];
+const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks'];
+const BLOCK_PAGES = ['presentation', 'programs', 'results', 'news', 'contact', 'tour'];
+const BLOCK_SLOTS = ['top', 'bottom', 'left', 'right'];
 type Tenant = { id: string; slug: string; country: string; schoolType: string };
 
 /** Public (unauthenticated) space: showcase, online enrolment, public news, contact form, statistics. Every public route is gated by the module flag and rate limited. */
@@ -87,8 +89,23 @@ export class VisitorService {
   async putSite(slug: string, p: Principal, key: string, value: unknown) {
     this.authorize(p, slug, 'site:write');
     if (!SITE_KEYS.includes(key)) throw new BadRequestException(`key must be one of ${SITE_KEYS.join(', ')}`);
-    if (value === undefined || JSON.stringify(value).length > 50000) throw new BadRequestException('value is required (max 50 KB)');
+    const cap = key === 'blocks' ? 900_000 : key === 'hero' ? 400_000 : 50_000;   // hero/blocks may carry downscaled pictures (data URLs)
+    if (value === undefined || JSON.stringify(value).length > cap) throw new BadRequestException(`value is required (max ${Math.round(cap / 1000)} KB)`);
     if (key === 'tour360' && !(value && typeof value === 'object' && Array.isArray((value as any).scenes))) throw new BadRequestException('tour360 needs {scenes:[{id,title,image_url,hotspots?}]}');
+    if (value !== null && typeof value !== 'object') throw new BadRequestException('value must be an object');
+    if (key === 'contact_info') {
+      const v = value as any;
+      for (const [k, lo, hi] of [['lat', -90, 90], ['lng', -180, 180]] as const) if (v[k] !== undefined && v[k] !== null && v[k] !== '' && !(Number.isFinite(Number(v[k])) && Number(v[k]) >= lo && Number(v[k]) <= hi)) throw new BadRequestException(`${k} must be a number between ${lo} and ${hi}`);
+    }
+    if (key === 'blocks') {
+      const items = (value as any)?.items;
+      if (!Array.isArray(items) || items.length > 30) throw new BadRequestException('blocks needs {items:[…]} with at most 30 blocks');
+      for (const b of items) {
+        if (!b || typeof b !== 'object' || typeof b.title !== 'string' || !b.title.trim()) throw new BadRequestException('every block needs a title');
+        if (!BLOCK_PAGES.includes(b.page)) throw new BadRequestException(`block page must be one of ${BLOCK_PAGES.join(', ')}`);
+        if (!BLOCK_SLOTS.includes(b.slot)) throw new BadRequestException(`block slot must be one of ${BLOCK_SLOTS.join(', ')}`);
+      }
+    }
     const row = await this.tx(slug, async (q) => (await q(`INSERT INTO site_content(key, value, updated_by) VALUES ($1,$2,$3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW() RETURNING key, value`, [key, JSON.stringify(value), p.id]))[0]);
     await this.audit.log({ actorId: p.id, tenant: slug, action: 'site.update', entity: 'site_content', entityId: key });
     return row;

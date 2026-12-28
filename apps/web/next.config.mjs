@@ -11,16 +11,16 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,   // Next.js and the theme bootstrap use inline scripts
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://flagcdn.com https://*.tile.openstreetmap.org",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' ${[api, ws(api), ...idp].join(' ')}${dev ? ' ws: http://localhost:*' : ''}`,
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  "frame-src https://www.openstreetmap.org",
+  "frame-src 'self' https://www.openstreetmap.org",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 /** @type {import('next').NextConfig} */
@@ -31,7 +31,7 @@ export default {
       source: '/:path*',
       headers: [
         { key: 'Content-Security-Policy', value: csp },
-        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(self), microphone=(), payment=(self), xr-spatial-tracking=(self)' },

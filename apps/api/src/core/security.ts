@@ -5,7 +5,7 @@ import { rateStore } from './rate-store';
 import { metricsMiddleware } from './metrics';
 
 /** HTTP hardening applied in main.ts: security headers, body size limits (raw body kept for webhook signatures), global and sensitive-route rate limits, strict CORS. */
-export function applySecurity(app: INestApplication, env: NodeJS.ProcessEnv = process.env): void {
+export function applySecurity(app: INestApplication, env: NodeJS.ProcessEnv = process.env, isCustomHost?: (host: string) => Promise<boolean>): void {
   const x = app.getHttpAdapter().getInstance();
   x.disable('x-powered-by');
   if (env.TRUST_PROXY) x.set('trust proxy', env.TRUST_PROXY === 'true' ? 1 : env.TRUST_PROXY);
@@ -28,7 +28,15 @@ export function applySecurity(app: INestApplication, env: NodeJS.ProcessEnv = pr
     next();
   });
   const origins = (env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);   // strict: an empty list allows no browser origin, never '*'
-  app.enableCors({ origin: origins, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 });
+  // a school's custom domain (registered by the root) serves the same web app, so its origin may call the API too; anything else is refused
+  const origin = (o: string | undefined, cb: (e: Error | null, allow?: boolean) => void) => {
+    if (!o || origins.includes(o)) return cb(null, true);
+    if (!isCustomHost) return cb(null, false);
+    let u: URL; try { u = new URL(o); } catch { return cb(null, false); }
+    if (prod && u.protocol !== 'https:') return cb(null, false);
+    isCustomHost(u.hostname).then((ok) => cb(null, ok), () => cb(null, false));
+  };
+  app.enableCors({ origin, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 });
   // Compressed request bodies are never needed (clients send small JSON) and are a decompression-bomb / parser DoS vector: refuse them.
   x.use((req: Request, res: Response, next: NextFunction) => {
     const enc = String(req.headers['content-encoding'] ?? '').toLowerCase();

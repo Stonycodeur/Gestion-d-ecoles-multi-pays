@@ -707,3 +707,31 @@ test('the administrator picks the inspector from the school accounts instead of 
   // accounts come from the school directory; without any (no identity provider) the raw identifier field stays as a fallback
   await expect(form.getByLabel('compte').or(form.getByLabel('identifiant utilisateur'))).toBeVisible();
 });
+
+test('the administrator writes the contact page and a placed block with forms (no JSON); the public site and the preview show them', async ({ page, browser }) => {
+  const stamp = `${Date.now()}`;
+  await loginAs(page, 'ga_lycee', 'admin');
+  await page.goto('/visitor');
+  await expect(page.getByRole('heading', { name: 'Site public de l’établissement' })).toBeVisible();
+  await expect(page.locator('textarea[cols="60"]')).toHaveCount(0);                  // the raw JSON box is gone
+  await expect(page.getByRole('link', { name: /Ouvrir le site public/ })).toHaveAttribute('href', '/ecole/ga_lycee');
+  await page.getByRole('tab', { name: 'Contact et carte' }).click();
+  await page.getByLabel('Adresse').fill(`Boulevard Triomphal ${stamp}`);
+  await page.getByLabel('Latitude').fill('0.4162');
+  await page.getByLabel('Longitude').fill('9.4673');
+  await page.getByRole('button', { name: 'Enregistrer le contact' }).click();
+  await expect(page.getByText('Enregistré. L’aperçu est à jour.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Blocs personnalisés' }).click();
+  await page.getByRole('button', { name: '+ Ajouter un bloc' }).click();
+  await page.getByLabel('Titre', { exact: true }).fill(`Mot du proviseur ${stamp}`);
+  await page.getByLabel('Page d’affichage').selectOption('contact');
+  await page.getByLabel('Emplacement').selectOption('bottom');
+  await page.getByRole('button', { name: 'Enregistrer les blocs' }).click();
+  await expect(page.getByText('Enregistré. L’aperçu est à jour.')).toBeVisible();
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/ecole/ga_lycee/contact');
+  await expect(visitor.getByText(`Boulevard Triomphal ${stamp}`)).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: `Mot du proviseur ${stamp}` })).toBeVisible();
+  await expect(visitor.locator('iframe[src*="openstreetmap.org"]')).toBeVisible();
+});
