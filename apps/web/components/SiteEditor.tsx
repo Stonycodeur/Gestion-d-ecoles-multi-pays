@@ -54,6 +54,7 @@ function ImageField({ label, value, onChange, maxBytes }: { label: string; value
 export default function SiteEditor() {
   const { t, fr } = useLang(); const { nav } = useNavigation(); const slug = nav.school?.slug ?? '';
   const [tab, setTab] = useState<Tab>('hero'); const [c, setC] = useState<Record<string, any>>({}); const [msg, setMsg] = useState(''); const [saving, setSaving] = useState(false);
+  const [lang, setLang] = useState<'fr' | 'en' | 'ar'>('fr'); const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false); const [pv, setPv] = useState({ page: '', width: 'desktop', stamp: 0 }); const [showPv, setShowPv] = useState(true);
   const tRef = useRef(t); tRef.current = t;   // `t` changes on every render: the loader must not depend on it
   const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) setC(r.data?.content ?? {}); else setMsg(tRef.current('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug]);
@@ -67,6 +68,34 @@ export default function SiteEditor() {
     }
     setSaving(false); setMsg(t('Enregistré. L’aperçu est à jour.', 'Saved. The preview is up to date.')); setPv((p) => ({ ...p, stamp: p.stamp + 1 }));
   };
+  const K = (k: string) => (lang === 'fr' ? k : `${k}_${lang}`);        // the French text is the base; translations live in key_en / key_ar
+  const rtl = lang === 'ar' ? 'rtl' : 'ltr';
+  const val = (obj: string, k: string) => String(c[obj]?.[K(k)] ?? '');
+  const setVal = (obj: string, k: string, v: string) => set(obj, { [K(k)]: v });
+  const fill = async () => {
+    const r = await api<any>('/visitor/site/sample');
+    if (!r.ok || !r.data) { setMsg(`${t('Exemple indisponible', 'Example unavailable')} : ${r.error}`); return; }
+    setC((o) => ({ ...r.data, hero: { ...r.data.hero, image: o.hero?.image ?? '' }, tour360: o.tour360?.scenes?.length ? o.tour360 : r.data.tour360 }));
+    setMsg(t('Exemple complet inséré (FR, EN, AR) : relisez, adaptez, puis enregistrez chaque onglet.', 'Full example inserted (FR, EN, AR): review, adapt, then save each tab.'));
+  };
+  /** Machine translation of the French texts of a tab into the language being edited (needs the AI assistant module; simulated mode marks its output). */
+  const translate = async (items: [string, string][]) => {
+    if (lang === 'fr') return; setBusy(true); setMsg('');
+    for (const [obj, k] of items) {
+      const src = String(c[obj]?.[k] ?? ''); if (!src.trim()) continue;
+      const r = await api<any>('/ai/assist', { method: 'POST', body: { kind: 'translate', lang: 'fr', target: lang, text: src }, online: true });
+      if (!r.ok) { setMsg(`${t('Traduction impossible', 'Translation failed')} : ${r.error} (${t('module « assistant pédagogique » requis', '“AI assistant” module required')})`); setBusy(false); return; }
+      const out = String(r.data?.output?.text ?? ''); set(obj, { [`${k}_${lang}`]: out });
+      if (r.data?.simulated) setMsg(t('Mode simulé : la traduction n’est pas réelle tant qu’aucun modèle n’est branché. Relisez-la.', 'Simulated mode: the translation is not real until a model is connected. Please review it.'));
+    }
+    setBusy(false);
+  };
+  const LangBar = ({ items }: { items: [string, string][] }) => (
+    <div className="lang-bar" role="group" aria-label={t('Langue du texte modifié', 'Language of the text being edited')}>
+      {(['fr', 'en', 'ar'] as const).map((x) => <button key={x} type="button" aria-pressed={lang === x} className={lang === x ? 'on' : ''} onClick={() => setLang(x)}>{x === 'fr' ? 'Français' : x === 'en' ? 'English' : 'العربية'}</button>)}
+      {lang !== 'fr' && <button type="button" className="btn-sec" disabled={busy} onClick={() => void translate(items)}>{busy ? t('Traduction…', 'Translating…') : t('✨ Traduire depuis le français', '✨ Translate from French')}</button>}
+      <span className="hint">{lang === 'fr' ? t('Texte de base, affiché si une traduction manque.', 'Base text, shown when a translation is missing.') : t('Laissé vide, le visiteur voit le texte français.', 'Left empty, visitors see the French text.')}</span>
+    </div>);
   const blocks: any[] = useMemo(() => (Array.isArray(c.blocks?.items) ? c.blocks.items : []), [c.blocks]);
   const setBlocks = (items: any[]) => setC((o) => ({ ...o, blocks: { items } }));
   const scenes: any[] = useMemo(() => (Array.isArray(c.tour360?.scenes) ? c.tour360.scenes : []), [c.tour360]);
@@ -84,6 +113,7 @@ export default function SiteEditor() {
       <p className="hint">{t('Écrivez ici exactement ce qui doit s’afficher sur le site public. Rien à coder : chaque zone correspond à une partie du site.', 'Write here exactly what should appear on the public site. No code: every area matches a part of the site.')}</p>
       <div className="toolbar">
         <a className="btn-link primary" href={`/ecole/${slug}`} target="_blank" rel="noopener noreferrer">{t('Ouvrir le site public ↗', 'Open the public site ↗')}</a>
+        <button type="button" className="btn-sec" onClick={() => void fill()}>{t('✨ Remplir avec un exemple complet', '✨ Fill with a full example')}</button>
         <button type="button" className="btn-sec" aria-pressed={showPv} onClick={() => setShowPv(!showPv)}>{showPv ? t('Masquer l’aperçu', 'Hide preview') : t('Afficher l’aperçu', 'Show preview')}</button>
       </div>
       <div role="tablist" aria-label={t('Parties du site', 'Parts of the site')} className="tabs">
@@ -94,30 +124,34 @@ export default function SiteEditor() {
           {!loaded && <p aria-busy="true">{t('Chargement…', 'Loading…')}</p>}
           {tab === 'hero' && <>
             <p className="hint">{t('Le grand bandeau en haut de la page d’accueil.', 'The large banner at the top of the home page.')}</p>
-            <label>{t('Titre principal', 'Main title')}<input maxLength={120} value={c.hero?.title ?? ''} onChange={(e) => set('hero', { title: e.target.value })} placeholder={t('Par défaut : le nom de l’établissement', 'Default: the school name')} /></label>
-            <label>{t('Phrase d’accroche', 'Tagline')}<textarea maxLength={300} rows={3} value={c.hero?.subtitle ?? ''} onChange={(e) => set('hero', { subtitle: e.target.value })} /></label>
-            <label>{t('Texte du bouton d’inscription', 'Enrolment button text')}<input maxLength={40} value={c.hero?.cta ?? ''} onChange={(e) => set('hero', { cta: e.target.value })} placeholder={t('S’inscrire', 'Enrol')} /></label>
+            <LangBar items={[['hero', 'title'], ['hero', 'subtitle'], ['hero', 'cta']]} />
+            <label>{t('Titre principal', 'Main title')}<input dir={rtl} maxLength={160} value={val('hero', 'title')} onChange={(e) => setVal('hero', 'title', e.target.value)} placeholder={t('Par défaut : le nom de l’établissement', 'Default: the school name')} /></label>
+            <label>{t('Phrase d’accroche', 'Tagline')}<textarea dir={rtl} maxLength={300} rows={3} value={val('hero', 'subtitle')} onChange={(e) => setVal('hero', 'subtitle', e.target.value)} /></label>
+            <label>{t('Texte du bouton d’inscription', 'Enrolment button text')}<input dir={rtl} maxLength={40} value={val('hero', 'cta')} onChange={(e) => setVal('hero', 'cta', e.target.value)} placeholder={t('S’inscrire', 'Enrol')} /></label>
             <ImageField label={t('Photo de fond (bandeau)', 'Background photo (banner)')} value={c.hero?.image ?? ''} onChange={(v) => set('hero', { image: v })} maxBytes={220_000} />
             <button type="button" disabled={saving} onClick={() => void save(['hero'])}>{t('Enregistrer la bannière', 'Save the banner')}</button>
           </>}
           {tab === 'about' && <>
             <p className="hint">{t('Ces textes apparaissent sur la page « Présentation », chacun dans sa propre section.', 'These texts appear on the “About” page, each in its own section.')}</p>
-            {TEXT_FIELDS.map(([k, a, b, h]) => <label key={k}>{fr ? a : b}<textarea rows={5} maxLength={6000} value={c[k]?.text ?? ''} onChange={(e) => set(k, { text: e.target.value })} placeholder={h} /></label>)}
+            <LangBar items={TEXT_FIELDS.map((x) => [x[0], 'text'] as [string, string])} />
+            {TEXT_FIELDS.map(([k, a, b, h]) => <label key={k}>{fr ? a : b}<textarea dir={rtl} rows={5} maxLength={6000} value={val(k, 'text')} onChange={(e) => setVal(k, 'text', e.target.value)} placeholder={h} /></label>)}
             <button type="button" disabled={saving} onClick={() => void save(TEXT_FIELDS.map((x) => x[0]))}>{t('Enregistrer la présentation', 'Save the about page')}</button>
           </>}
           {tab === 'programs' && <>
             <p className="hint">{t('Écrivez ici le texte d’introduction. La liste des formations (titre, durée, frais, places, rentrée) se gère dans le menu « Formations » et s’affiche automatiquement dessous.', 'Write the introduction here. The list of programmes (title, duration, fees, seats, start date) is managed in the “Programmes” menu and shows below automatically.')}</p>
-            <label>{t('Texte d’introduction des programmes', 'Programmes introduction')}<textarea rows={7} maxLength={6000} value={c.programs?.text ?? ''} onChange={(e) => set('programs', { text: e.target.value })} /></label>
+            <LangBar items={[['programs', 'text']]} />
+            <label>{t('Texte d’introduction des programmes', 'Programmes introduction')}<textarea dir={rtl} rows={7} maxLength={6000} value={val('programs', 'text')} onChange={(e) => setVal('programs', 'text', e.target.value)} /></label>
             <div className="toolbar"><button type="button" disabled={saving} onClick={() => void save(['programs'])}>{t('Enregistrer', 'Save')}</button><Link className="btn-link" href="/formations">{t('Gérer les formations →', 'Manage programmes →')}</Link></div>
           </>}
           {tab === 'contact' && <>
             <p className="hint">{t('Ces informations apparaissent sur la page « Contact », avec la carte de localisation de l’établissement.', 'This information appears on the “Contact” page, with the school’s location map.')}</p>
-            <label>{t('Texte d’accueil', 'Welcome text')}<textarea rows={3} maxLength={1500} value={c.contact_info?.text ?? ''} onChange={(e) => set('contact_info', { text: e.target.value })} /></label>
+            <LangBar items={[['contact_info', 'text'], ['contact_info', 'address'], ['contact_info', 'hours']]} />
+            <label>{t('Texte d’accueil', 'Welcome text')}<textarea dir={rtl} rows={3} maxLength={1500} value={val('contact_info', 'text')} onChange={(e) => setVal('contact_info', 'text', e.target.value)} /></label>
             <div className="form-grid">
-              <label>{t('Adresse', 'Address')}<input maxLength={200} value={c.contact_info?.address ?? ''} onChange={(e) => set('contact_info', { address: e.target.value })} /></label>
+              <label>{t('Adresse', 'Address')}<input dir={rtl} maxLength={200} value={val('contact_info', 'address')} onChange={(e) => setVal('contact_info', 'address', e.target.value)} /></label>
               <label>{t('Téléphone', 'Phone')}<input type="tel" maxLength={40} value={c.contact_info?.phone ?? ''} onChange={(e) => set('contact_info', { phone: e.target.value })} /></label>
               <label>{t('E-mail public', 'Public email')}<input type="email" maxLength={120} value={c.contact_info?.email ?? ''} onChange={(e) => set('contact_info', { email: e.target.value })} /></label>
-              <label>{t('Horaires d’ouverture', 'Opening hours')}<input maxLength={200} value={c.contact_info?.hours ?? ''} onChange={(e) => set('contact_info', { hours: e.target.value })} placeholder={t('Lun–Ven 7h30–16h30', 'Mon–Fri 7:30–16:30')} /></label>
+              <label>{t('Horaires d’ouverture', 'Opening hours')}<input dir={rtl} maxLength={200} value={val('contact_info', 'hours')} onChange={(e) => setVal('contact_info', 'hours', e.target.value)} placeholder={t('Lun–Ven 7h30–16h30', 'Mon–Fri 7:30–16:30')} /></label>
             </div>
             <fieldset><legend>{t('Localisation de l’établissement', 'School location')}</legend>
               <div className="form-grid">
@@ -146,12 +180,14 @@ export default function SiteEditor() {
           </>}
           {tab === 'blocks' && <>
             <p className="hint">{t('Ajoutez autant de blocs que vous voulez et choisissez pour chacun la page et l’emplacement : en haut, en bas, ou dans la colonne de gauche ou de droite.', 'Add as many blocks as you like and choose for each the page and place: top, bottom, or the left or right column.')}</p>
+            <LangBar items={[]} />
+            {lang !== 'fr' && blocks.length > 0 && <button type="button" className="btn-sec" disabled={busy} onClick={async () => { setBusy(true); const out = [...blocks]; for (const [i, b] of out.entries()) for (const k of ['title', 'text']) { if (!String(b[k] ?? '').trim()) continue; const r = await api<any>('/ai/assist', { method: 'POST', body: { kind: 'translate', lang: 'fr', target: lang, text: b[k] }, online: true }); if (!r.ok) { setMsg(`${t('Traduction impossible', 'Translation failed')} : ${r.error}`); setBusy(false); return; } out[i] = { ...out[i], [`${k}_${lang}`]: String(r.data?.output?.text ?? '') }; } setBlocks(out); setBusy(false); }}>{busy ? t('Traduction…', 'Translating…') : t('✨ Traduire tous les blocs depuis le français', '✨ Translate all blocks from French')}</button>}
             {blocks.map((b, i) => {
               const up = (p: Record<string, unknown>) => setBlocks(blocks.map((x, j) => (j === i ? { ...x, ...p } : x)));
               return (
                 <fieldset key={i} className="row-card"><legend>{t('Bloc', 'Block')} {i + 1}{b.title ? ` — ${b.title}` : ''}</legend>
-                  <label>{t('Titre', 'Title')}<input maxLength={120} value={b.title ?? ''} onChange={(e) => up({ title: e.target.value })} /></label>
-                  <label>{t('Texte', 'Text')}<textarea rows={4} maxLength={3000} value={b.text ?? ''} onChange={(e) => up({ text: e.target.value })} /></label>
+                  <label>{t('Titre', 'Title')}<input dir={rtl} maxLength={120} value={String(b[K('title')] ?? '')} onChange={(e) => up({ [K('title')]: e.target.value })} /></label>
+                  <label>{t('Texte', 'Text')}<textarea dir={rtl} rows={4} maxLength={3000} value={String(b[K('text')] ?? '')} onChange={(e) => up({ [K('text')]: e.target.value })} /></label>
                   <div className="form-grid">
                     <label>{t('Page d’affichage', 'Page')}<select value={b.page ?? 'presentation'} onChange={(e) => up({ page: e.target.value })}>{BLOCK_PAGES.map((x) => <option key={x[0]} value={x[0]}>{L(x)}</option>)}</select></label>
                     <label>{t('Emplacement', 'Place')}<select value={b.slot ?? 'top'} onChange={(e) => up({ slot: e.target.value })}>{BLOCK_SLOTS.map((x) => <option key={x[0]} value={x[0]}>{L(x)}</option>)}</select></label>

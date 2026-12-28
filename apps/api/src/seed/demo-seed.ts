@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { sampleSite } from '@ecolemanager/shared';
 
 /**
  * Gabon demo seed: one school per cycle (primary, college, lycee, university) with an account for every role.
@@ -107,6 +108,11 @@ export async function seedDemo(admin: Pool, log: (s: string) => void = () => und
           if (k === 3) await q(`INSERT INTO absences(student_id, on_date, period_index, kind, status, recorded_by) VALUES ($1, CURRENT_DATE - 2, 1, 'absence', 'unjustified', $2)`, [stu, teachers[0].user]);
         }
       }
+    });
+    // public site: a complete example (banner, about, programmes, contact with map position, placed blocks) in French, English and Arabic
+    await tx(async (q) => {
+      const city = /\(([^)]+)\)/.exec(sc.name)?.[1] ?? '';
+      for (const [key, value] of Object.entries(sampleSite({ name: sc.name.replace(/\s*\([^)]*\)/, ''), type: sc.type, city }))) await q('INSERT INTO site_content(key, value) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING', [key, JSON.stringify(value)]);
     });
     log(`${sc.slug}: seeded`);
   }

@@ -1,7 +1,7 @@
 import { BrandingService } from '../branding/branding.service';
 import { FormationsService } from './formations.service';
 import { BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
-import { can, publicStat, successRate, validateApplication, type Principal } from '@ecolemanager/shared';
+import { can, publicStat, sampleSite, successRate, validateApplication, type Principal } from '@ecolemanager/shared';
 import { TenantDb, type Q } from '../pedagogy/tenant-db.service';
 import { mapDbError, optStr, str, uuid } from '../pedagogy/validate';
 import { ModulesService } from '../modules/modules.service';
@@ -83,6 +83,13 @@ export class VisitorService {
       return { enrolled: publicStat(enrolled, 1, enrolled), min_cohort: min,
         success: exams.map((e: any) => ({ exam_code: e.exam_code, school_year: e.school_year, success_rate_pct: publicStat(successRate(e.passed, e.candidates) ?? 0, min, e.candidates) === null ? null : successRate(e.passed, e.candidates), candidates: e.candidates >= min ? e.candidates : null })) };
     });
+  }
+
+  /** A complete example of the school's public site (to start from); nothing is saved until the administrator saves each part. */
+  async sampleSite(slug: string, p: Principal) {
+    this.authorize(p, slug, 'site:write');
+    const t = (await this.db.run(slug, async (q) => (await q('SELECT name, school_type, city FROM public.tenants WHERE slug = $1', [slug]))[0]).catch((e) => mapDbError(e))) as any;
+    return sampleSite({ name: t?.name ?? slug, type: t?.school_type ?? 'lycee', city: t?.city ?? null });
   }
 
   // ---- staff -----------------------------------------------------------------------------------------------------------

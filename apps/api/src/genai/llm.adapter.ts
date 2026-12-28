@@ -2,7 +2,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { parseJsonLoose, type AiKind } from '@ecolemanager/shared';
 
 export interface LlmRequest {
-  kind: AiKind; lang: 'fr' | 'en'; text: string; target?: 'fr' | 'en'; count: number;
+  kind: AiKind; lang: 'fr' | 'en'; text: string; target?: 'fr' | 'en' | 'ar'; count: number;
   reference?: string; answer?: string; maxPoints?: number; level?: string; maxChars?: number;
 }
 export interface LlmResult { output: Record<string, any>; simulated: boolean }
@@ -66,7 +66,7 @@ export class HttpLlm implements LlmAdapter {
       case 'summarize': return { system: base, user: `Résume ce cours en ${r.count} phrases au plus :\n${r.text}`, json: false };
       case 'qcm': return { system: base, user: `Génère ${r.count} QCM à partir du texte. Réponds UNIQUEMENT par un JSON {"questions":[{"prompt":"","choices":["",""],"correct":0,"points":1}]} ; "correct" est l'indice de la bonne réponse ; réponses distinctes.\n${r.text}`, json: true };
       case 'exercises': return { system: base, user: `Propose ${r.count} exercices. Réponds UNIQUEMENT par un JSON {"exercises":["",""]}.\n${r.text}`, json: true };
-      case 'translate': return { system: base, user: `Traduis vers ${r.target === 'en' ? 'English' : 'français'}, sans commentaire :\n${r.text}`, json: false };
+      case 'translate': return { system: base, user: `Traduis vers ${r.target === 'en' ? 'English' : r.target === 'ar' ? 'العربية (arabe standard moderne)' : 'français'}, en conservant les retours à la ligne et sans commentaire :\n${r.text}`, json: false };
       case 'correction_help': return { system: base, user: `Corrigé de référence :\n${r.reference}\n\nRéponse de l'élève :\n${r.answer}\n\nPropose une note sur ${r.maxPoints ?? 20} et un retour bienveillant. Réponds UNIQUEMENT par un JSON {"suggested_points":0,"feedback":"","matched":[],"missing":[]}. C'est une proposition que l'enseignant validera.`, json: true };
       case 'tutor': return { system: `${base} Tu es un tuteur pour un élève de niveau ${r.level ?? 'collège'}. Guide par des questions et des indices, ne donne pas directement la solution d'un devoir, reste dans le cadre scolaire, réponse de ${r.maxChars ?? 600} caractères au plus.`, user: r.text, json: false };
     }

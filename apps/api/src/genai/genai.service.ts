@@ -55,7 +55,7 @@ export class GenAiService {
       const pa = pseudonymize(text, names); const pr = b.reference ? pseudonymize(String(b.reference), names) : null; const pn = b.answer ? pseudonymize(String(b.answer), names) : null;
       redactions = pa.redactions + (pr?.redactions ?? 0) + (pn?.redactions ?? 0);
       const map = { ...pa.map, ...(pr?.map ?? {}), ...(pn?.map ?? {}) };
-      const r = await this.llm.run({ kind, lang, text: pa.text, target: b.target === 'en' ? 'en' : b.target === 'fr' ? 'fr' : undefined, count, reference: pr?.text, answer: pn?.text,
+      const r = await this.llm.run({ kind, lang, text: pa.text, target: b.target === 'en' ? 'en' : b.target === 'ar' ? 'ar' : b.target === 'fr' ? 'fr' : undefined, count, reference: pr?.text, answer: pn?.text,
         maxPoints: Number.isFinite(b.max_points) ? Math.min(1000, Math.max(1, Number(b.max_points))) : 20, level, maxChars: policy.maxChars });
       simulated = r.simulated;
       output = JSON.parse(restore(JSON.stringify(r.output), Object.fromEntries(Object.entries(map).map(([k, v]) => [k, JSON.stringify(v).slice(1, -1)]))));

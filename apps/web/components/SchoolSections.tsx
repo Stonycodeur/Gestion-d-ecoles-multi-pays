@@ -3,21 +3,23 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import XrViewer from './XrViewer';
 import Icon from './Icon';
-import { SECTION_LABEL, useSchoolSite } from './SchoolFrame';
+import { SECTION_AR, SECTION_LABEL, useSchoolSite } from './SchoolFrame';
 import { pub } from '../lib/public';
 import { useLang } from '../lib/useLang';
+import { pickText } from '../lib/site-text';
 
+const AR: Record<string, string> = { history: 'تاريخنا', values: 'قيمنا', facilities: 'مرافقنا', faculty: 'طاقمنا التربوي' };
 const TEXTS: [string, string, string][] = [['history', 'Histoire', 'History'], ['values', 'Valeurs', 'Values'], ['facilities', 'Infrastructures', 'Facilities'], ['faculty', 'Corps enseignant', 'Faculty']];
 
 /** One page of a school's public site. What it shows depends on the school's level; a page the school has not opened says so plainly. */
 export function SectionView({ id, home = false }: { id: string; home?: boolean }) {
-  const { school, info } = useSchoolSite(); const { t, fr } = useLang();
+  const { school, info } = useSchoolSite(); const { t, fr, l } = useLang();
   const [site, setSite] = useState<any>(null); const [state, setState] = useState<'load' | 'ok' | 'closed'>('load');
   useEffect(() => { if (!info) return; if (!info.site_open) { setState('closed'); return; } void pub(school, '/site').then((r) => { if (r.ok) { setSite(r.data); setState('ok'); } else setState('closed'); }); }, [school, info]);
   if (!info) return null;
   const v = (k: string) => (fr ? info.vocabulary[k]?.fr : info.vocabulary[k]?.en) ?? k;
   if (!info.sections.includes(id)) return <div className="school-block"><div className="empty-state"><Icon name="search" /><h1>{t('Cette page n’existe pas pour cet établissement', 'This page does not exist for this school')}</h1><p><Link className="btn-link" href={`/ecole/${school}`}>{t('Retour à l’accueil de l’école', 'Back to the school home')}</Link></p></div></div>;
-  const label = fr ? SECTION_LABEL[id]?.fr : SECTION_LABEL[id]?.en;
+  const label = l === 'ar' ? SECTION_AR[id] : fr ? SECTION_LABEL[id]?.fr : SECTION_LABEL[id]?.en;
   const closed = (
     <div className="empty-state"><Icon name="lock" /><p>{t('Cet établissement n’a pas encore ouvert cette page. Vous pouvez le contacter directement ou revenir plus tard.', 'This school has not opened this page yet. You can contact it directly or come back later.')}</p></div>);
   return (
@@ -27,14 +29,15 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
         return (
         <section className={`school-hero${h.image ? ' has-image' : ''}`} aria-labelledby="sh-h" style={h.image ? { backgroundImage: `linear-gradient(180deg, rgba(8,15,35,.55), rgba(8,15,35,.78)), url("${h.image}")` } : undefined}>
           <p className="eyebrow rise">{fr ? info.type_label?.fr : info.type_label?.en}{info.city ? ` · ${info.city}` : ''}{info.region ? ` · ${info.region}` : ''}</p>
-          <h1 id="sh-h" className="rise d1">{h.title || info.name}</h1>
-          <p className="lead rise d2">{h.subtitle || t(`Bienvenue sur le site de l’établissement. ${v('students')}, ${v('guardian').toLowerCase()}s et ${v('teachers').toLowerCase()} retrouvent ici l’information et leur espace personnel.`, `Welcome to the school site. ${v('students')}, ${v('guardian').toLowerCase()}s and ${v('teachers').toLowerCase()} find information and their personal space here.`)}</p>
+          <h1 id="sh-h" className="rise d1">{pickText(h, 'title', l) || info.name}</h1>
+          <p className="lead rise d2">{pickText(h, 'subtitle', l) || t(`Bienvenue sur le site de l’établissement. ${v('students')}, ${v('guardian').toLowerCase()}s et ${v('teachers').toLowerCase()} retrouvent ici l’information et leur espace personnel.`, `Welcome to the school site. ${v('students')}, ${v('guardian').toLowerCase()}s and ${v('teachers').toLowerCase()} find information and their personal space here.`)}</p>
           <div className="land-cta rise d3">
-            {info.sections.includes('enrol') && <Link className="btn-link primary" href={`/ecole/${school}/enrol`}>{h.cta || t('S’inscrire', 'Enrol')}</Link>}
-            {info.sections.includes('admissions') && <Link className="btn-link primary" href={`/ecole/${school}/admissions`}>{h.cta || t('Candidater', 'Apply')}</Link>}
-            <Link className="btn-link ghost" href={`/login?school=${encodeURIComponent(school)}`}>{t('Accéder à mon espace', 'Go to my space')}</Link>
+            {info.sections.includes('enrol') && <Link className="btn-link primary" href={`/ecole/${school}/enrol`}>{pickText(h, 'cta', l) || t('S’inscrire', 'Enrol', 'سجّل')}</Link>}
+            {info.sections.includes('admissions') && <Link className="btn-link primary" href={`/ecole/${school}/admissions`}>{pickText(h, 'cta', l) || t('Candidater', 'Apply', 'قدّم طلبك')}</Link>}
+            <Link className="btn-link ghost" href={`/login?school=${encodeURIComponent(school)}`}>{t('Accéder à mon espace', 'Go to my space', 'الدخول إلى فضائي')}</Link>
           </div>
         </section>); })()}
+      {home && <HomeTiles school={school} sections={info.sections} />}
       <div className="school-block">
         {!home && <h1 className="rise">{label}</h1>}
         {state === 'load' && <p>{t('Chargement…', 'Loading…')}</p>}
@@ -55,6 +58,32 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
   );
 }
 
+const TILE: Record<string, { icon: string; fr: string; en: string; ar: string; dfr: string; den: string; dar: string }> = {
+  levels: { icon: 'school', fr: 'Niveaux', en: 'Levels', ar: 'المستويات', dfr: 'Les classes accueillies', den: 'The classes we teach', dar: 'الأقسام المتاحة' },
+  programs: { icon: 'cap', fr: 'Formations', en: 'Programmes', ar: 'التكوينات', dfr: 'Parcours, durées et frais', den: 'Paths, duration and fees', dar: 'المسارات والمدة والرسوم' },
+  results: { icon: 'grades', fr: 'Résultats', en: 'Results', ar: 'النتائج', dfr: 'Taux de réussite aux examens', den: 'Exam success rates', dar: 'نسب النجاح في الامتحانات' },
+  news: { icon: 'news', fr: 'Actualités', en: 'News', ar: 'الأخبار', dfr: 'La vie de l’établissement', den: 'School life', dar: 'الحياة المدرسية' },
+  enrol: { icon: 'users', fr: 'Inscription', en: 'Enrolment', ar: 'التسجيل', dfr: 'Inscrivez-vous en ligne', den: 'Enrol online', dar: 'سجّل عبر الإنترنت' },
+  admissions: { icon: 'users', fr: 'Admissions', en: 'Admissions', ar: 'القبول', dfr: 'Déposez votre candidature', den: 'Send your application', dar: 'قدّم ترشحك' },
+  tour: { icon: 'cube', fr: 'Visite virtuelle', en: 'Virtual tour', ar: 'جولة افتراضية', dfr: 'Découvrez nos locaux à 360°', den: 'See our premises in 360°', dar: 'اكتشف مرافقنا بزاوية 360°' },
+  contact: { icon: 'pin', fr: 'Contact', en: 'Contact', ar: 'اتصل بنا', dfr: 'Nous trouver et nous écrire', den: 'Find us and write to us', dar: 'موقعنا وكيفية مراسلتنا' },
+};
+/** Home page: one animated card per open page, so a visitor sees at once what the school offers. */
+function HomeTiles({ school, sections }: { school: string; sections: string[] }) {
+  const { l } = useLang(); useReveal(sections.length);
+  const ids = sections.filter((x) => TILE[x]);
+  return (
+    <nav className="home-tiles" aria-label="—">
+      {ids.map((id, i) => { const x = TILE[id]; return (
+        <Link key={id} href={`/ecole/${school}/${id}`} className="home-tile reveal" style={{ transitionDelay: `${i * 70}ms` }}>
+          <span className="ht-ico" aria-hidden="true"><Icon name={x.icon} /></span>
+          <strong>{l === 'ar' ? x.ar : l === 'fr' ? x.fr : x.en}</strong>
+          <small>{l === 'ar' ? x.dar : l === 'fr' ? x.dfr : x.den}</small>
+        </Link>); })}
+    </nav>
+  );
+}
+
 /** Fades elements in as they scroll into view (skipped when the visitor prefers reduced motion). */
 function useReveal(dep: unknown) {
   useEffect(() => {
@@ -69,10 +98,11 @@ function useReveal(dep: unknown) {
 
 /** A block written by the school in the admin area, shown on the page and in the corner it chose. */
 function BlockList({ items }: { items: any[] }) {
+  const { l } = useLang();
   return <>{items.map((b, i) => (
     <article key={i} className={`site-block style-${b.style ?? 'card'} reveal`}>
       {b.image && <img src={b.image} alt="" loading="lazy" />}
-      <div><h2>{b.title}</h2>{b.text && <p className="prose">{b.text}</p>}</div>
+      <div><h2>{pickText(b, 'title', l)}</h2>{pickText(b, 'text', l) && <p className="prose">{pickText(b, 'text', l)}</p>}</div>
     </article>))}</>;
 }
 function PageLayout({ site, page, children }: { site: any; page: string; children: React.ReactNode }) {
@@ -96,12 +126,12 @@ function PageLayout({ site, page, children }: { site: any; page: string; childre
 }
 
 function Presentation({ site }: { site: any }) {
-  const { t, fr } = useLang(); const any = TEXTS.some(([k]) => site?.content?.[k]?.text);
+  const { t, fr, l } = useLang(); const any = TEXTS.some(([k]) => pickText(site?.content?.[k], 'text', l));
   if (!any) return <div className="empty-state"><Icon name="news" /><p>{t('L’établissement n’a pas encore publié sa présentation.', 'The school has not published its presentation yet.')}</p></div>;
-  return <>{TEXTS.map(([k, a, b]) => site.content?.[k]?.text && <section key={k} className="about-sec reveal"><h2>{fr ? a : b}</h2><p className="prose">{site.content[k].text}</p></section>)}</>;
+  return <>{TEXTS.map(([k, a, b]) => pickText(site.content?.[k], 'text', l) && <section key={k} className="about-sec reveal"><h2>{t(a, b, AR[k])}</h2><p className="prose">{pickText(site.content[k], 'text', l)}</p></section>)}</>;
 }
 function Programs({ school, site }: { school: string; site: any }) {
-  const { t, fr } = useLang(); const txt = site?.content?.programs?.text;
+  const { t, fr, l } = useLang(); const txt = pickText(site?.content?.programs, 'text', l);
   const [list, setList] = useState<any[]>([]); const [ask, setAsk] = useState<string | null>(null);
   useEffect(() => { void pub<any[]>(school, '/formations').then((r) => setList(r.data ?? [])); }, [school]);
   const money = (f: any) => (f.tuition_minor == null || !f.currency ? '' : new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { style: 'currency', currency: f.currency, maximumFractionDigits: 0 }).format(f.tuition_minor / 100));
@@ -203,8 +233,8 @@ function Apply({ school, adult }: { school: string; adult: boolean }) {
 }
 
 function Contact({ school, site, open }: { school: string; site: any; open: boolean }) {
-  const { t } = useLang(); const [f, setF] = useState<any>({ name: '', email: '', subject: '', body: '', website: '' }); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
-  const ci = site?.content?.contact_info ?? {}; const info = ci.text;
+  const { t, l } = useLang(); const [f, setF] = useState<any>({ name: '', email: '', subject: '', body: '', website: '' }); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
+  const ci0 = site?.content?.contact_info ?? {}; const ci = { ...ci0, address: pickText(ci0, 'address', l), hours: pickText(ci0, 'hours', l) }; const info = pickText(ci0, 'text', l);
   const lat = ci.lat === '' || ci.lat == null ? NaN : Number(ci.lat); const lng = ci.lng === '' || ci.lng == null ? NaN : Number(ci.lng); const hasPos = Number.isFinite(lat) && Number.isFinite(lng);
   const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/contact', { method: 'POST', body: f }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
   const cards: [string, string, string, string?][] = [['pin', t('Adresse', 'Address'), ci.address], ['phone', t('Téléphone', 'Phone'), ci.phone, ci.phone ? `tel:${String(ci.phone).replace(/[^+\d]/g, '')}` : undefined], ['mail', t('E-mail', 'Email'), ci.email, ci.email ? `mailto:${ci.email}` : undefined], ['clock', t('Horaires', 'Opening hours'), ci.hours]].filter((x) => x[2]) as any;
