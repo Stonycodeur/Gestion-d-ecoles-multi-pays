@@ -723,9 +723,9 @@ test('the administrator writes the contact page and a placed block with forms (n
   await expect(page.getByText('Enregistré. L’aperçu est à jour.')).toBeVisible();
   await page.getByRole('tab', { name: 'Blocs personnalisés' }).click();
   await page.getByRole('button', { name: '+ Ajouter un bloc' }).click();
-  await page.getByLabel('Titre', { exact: true }).fill(`Mot du proviseur ${stamp}`);
-  await page.getByLabel('Page d’affichage').selectOption('contact');
-  await page.getByLabel('Emplacement').selectOption('bottom');
+  await page.getByLabel('Titre', { exact: true }).last().fill(`Mot du proviseur ${stamp}`);
+  await page.getByLabel('Page d’affichage').last().selectOption('contact');
+  await page.getByLabel('Emplacement').last().selectOption('bottom');
   await page.getByRole('button', { name: 'Enregistrer les blocs' }).click();
   await expect(page.getByText('Enregistré. L’aperçu est à jour.')).toBeVisible();
 
