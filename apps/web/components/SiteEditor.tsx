@@ -11,7 +11,9 @@ export const BLOCK_PAGES: [string, string, string][] = [['presentation', 'Accuei
 export const BLOCK_SLOTS: [string, string, string][] = [['top', 'En haut de la page', 'Top of the page'], ['bottom', 'En bas de la page', 'Bottom of the page'], ['left', 'Colonne de gauche', 'Left column'], ['right', 'Colonne de droite', 'Right column']];
 export const BLOCK_STYLES: [string, string, string][] = [['card', 'Carte', 'Card'], ['highlight', 'Mise en avant (couleur)', 'Highlight (colour)'], ['quote', 'Citation', 'Quote']];
 
-type Tab = 'hero' | 'about' | 'programs' | 'contact' | 'tour' | 'blocks';
+type Tab = 'hero' | 'about' | 'programs' | 'pages' | 'contact' | 'tour' | 'blocks';
+const TAB_KEYS: Record<Tab, string[]> = { hero: ['hero'], about: ['history', 'values', 'facilities', 'faculty'], programs: ['programs'], pages: ['levels', 'results', 'news', 'enrol'], contact: ['contact_info'], tour: ['tour360', 'tour'], blocks: ['blocks'] };
+const PAGE_INTROS: [string, string, string, string, string][] = [['levels', 'Niveaux', 'Levels', '/school/classes', 'Gérer les classes et niveaux →'], ['results', 'Résultats', 'Results', '/school/settings', ''], ['news', 'Actualités', 'News', '/news', 'Publier une actualité →'], ['enrol', 'Inscription', 'Enrolment', '/visitor', '']];
 const TEXT_FIELDS: [string, string, string, string][] = [
   ['history', 'Histoire de l’établissement', 'History of the school', 'Racontez comment l’établissement est né et ses grandes étapes.'],
   ['values', 'Valeurs et projet pédagogique', 'Values and teaching project', 'Les valeurs, la méthode et l’ambition de l’établissement.'],
@@ -55,9 +57,9 @@ export default function SiteEditor() {
   const { t, fr } = useLang(); const { nav } = useNavigation(); const slug = nav.school?.slug ?? '';
   const [tab, setTab] = useState<Tab>('hero'); const [c, setC] = useState<Record<string, any>>({}); const [msg, setMsg] = useState(''); const [saving, setSaving] = useState(false);
   const [lang, setLang] = useState<'fr' | 'en' | 'ar'>('fr'); const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState(false); const [pv, setPv] = useState({ page: '', width: 'desktop', stamp: 0 }); const [showPv, setShowPv] = useState(true);
+  const [loaded, setLoaded] = useState(false); const [exampleKeys, setExampleKeys] = useState<string[]>([]); const [pv, setPv] = useState({ page: '', width: 'desktop', stamp: 0 }); const [showPv, setShowPv] = useState(true);
   const tRef = useRef(t); tRef.current = t;   // `t` changes on every render: the loader must not depend on it
-  const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) setC(r.data?.content ?? {}); else setMsg(tRef.current('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug]);
+  const load = useCallback(async () => { if (!slug) return; const r = await pub(slug, '/site'); if (r.ok) { setC(r.data?.content ?? {}); setExampleKeys(r.data?.example_keys ?? []); } else setMsg(tRef.current('Le site public de cette école n’est pas ouvert (module « espace visiteur » désactivé).', 'This school’s public site is not open (visitor space module is off).')); setLoaded(true); }, [slug]);
   useEffect(() => { void load(); }, [load]);
   const set = (key: string, patch: Record<string, unknown>) => setC((o) => ({ ...o, [key]: { ...(o[key] ?? {}), ...patch } }));
   const save = async (keys: string[]) => {
@@ -66,6 +68,7 @@ export default function SiteEditor() {
       const r = await api(`/visitor/site/${k}`, { method: 'PUT', body: { value: c[k] ?? {} }, online: true });
       if (!r.ok) { setMsg(`${t('Enregistrement refusé', 'Save refused')} (${k}) : ${r.error}`); setSaving(false); return; }
     }
+    setExampleKeys((o) => o.filter((x) => !keys.includes(x)));
     setSaving(false); setMsg(t('Enregistré. L’aperçu est à jour.', 'Saved. The preview is up to date.')); setPv((p) => ({ ...p, stamp: p.stamp + 1 }));
   };
   const K = (k: string) => (lang === 'fr' ? k : `${k}_${lang}`);        // the French text is the base; translations live in key_en / key_ar
@@ -101,7 +104,7 @@ export default function SiteEditor() {
   const scenes: any[] = useMemo(() => (Array.isArray(c.tour360?.scenes) ? c.tour360.scenes : []), [c.tour360]);
   const setScenes = (s: any[]) => setC((o) => ({ ...o, tour360: { ...(o.tour360 ?? {}), scenes: s } }));
   const L = (a: [string, string, string]) => (fr ? a[1] : a[2]);
-  const tabs: [Tab, string, string][] = [['hero', 'Bannière d’accueil', 'Home banner'], ['about', 'Présentation', 'About'], ['programs', 'Programmes', 'Programmes'], ['contact', 'Contact et carte', 'Contact and map'], ['tour', 'Visite virtuelle 360°', '360° virtual tour'], ['blocks', 'Blocs personnalisés', 'Custom blocks']];
+  const tabs: [Tab, string, string][] = [['hero', 'Bannière d’accueil', 'Home banner'], ['about', 'Présentation', 'About'], ['programs', 'Programmes', 'Programmes'], ['pages', 'Niveaux, actualités, inscription', 'Levels, news, enrolment'], ['contact', 'Contact et carte', 'Contact and map'], ['tour', 'Visite virtuelle 360°', '360° virtual tour'], ['blocks', 'Blocs personnalisés', 'Custom blocks']];
   const lat = Number(c.contact_info?.lat), lng = Number(c.contact_info?.lng); const hasPos = Number.isFinite(lat) && Number.isFinite(lng) && c.contact_info?.lat !== '' && c.contact_info?.lat != null && c.contact_info?.lng !== '' && c.contact_info?.lng != null;
   const here = () => { if (!navigator.geolocation) { setMsg(t('La géolocalisation n’est pas disponible sur cet appareil.', 'Geolocation is not available on this device.')); return; } navigator.geolocation.getCurrentPosition((p) => { set('contact_info', { lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) }); setMsg(t('Position relevée : vérifiez le repère sur la carte, puis enregistrez.', 'Position found: check the marker on the map, then save.')); }, () => setMsg(t('Position refusée ou indisponible : saisissez la latitude et la longitude à la main.', 'Position denied or unavailable: type the latitude and longitude by hand.')), { enableHighAccuracy: true, timeout: 10000 }); };
   const pvUrl = `/ecole/${slug}${pv.page ? `/${pv.page}` : ''}`;
@@ -122,6 +125,7 @@ export default function SiteEditor() {
       <div className={`editor-grid${showPv ? ' with-preview' : ''}`}>
         <div role="tabpanel" className="editor-pane">
           {!loaded && <p aria-busy="true">{t('Chargement…', 'Loading…')}</p>}
+          {TAB_KEYS[tab].some((k) => exampleKeys.includes(k)) && <p className="example-note">{t('✨ Cette partie affiche pour l’instant un texte d’exemple sur le site public. Modifiez-le à votre convenance puis enregistrez pour le faire vôtre.', '✨ This part currently shows an example text on the public site. Edit it as you like, then save to make it yours.')}</p>}
           {tab === 'hero' && <>
             <p className="hint">{t('Le grand bandeau en haut de la page d’accueil.', 'The large banner at the top of the home page.')}</p>
             <LangBar items={[['hero', 'title'], ['hero', 'subtitle'], ['hero', 'cta']]} />
@@ -142,6 +146,15 @@ export default function SiteEditor() {
             <LangBar items={[['programs', 'text']]} />
             <label>{t('Texte d’introduction des programmes', 'Programmes introduction')}<textarea dir={rtl} rows={7} maxLength={6000} value={val('programs', 'text')} onChange={(e) => setVal('programs', 'text', e.target.value)} /></label>
             <div className="toolbar"><button type="button" disabled={saving} onClick={() => void save(['programs'])}>{t('Enregistrer', 'Save')}</button><Link className="btn-link" href="/formations">{t('Gérer les formations →', 'Manage programmes →')}</Link></div>
+          </>}
+          {tab === 'pages' && <>
+            <p className="hint">{t('Le texte d’introduction de chaque page publique. Les listes (niveaux, actualités) viennent des données de l’école et se gèrent depuis leurs propres menus.', 'The introduction text of each public page. The lists (levels, news) come from the school’s data and are managed from their own menus.')}</p>
+            <LangBar items={[['levels', 'text'], ['results', 'text'], ['news', 'text'], ['enrol', 'text'], ['enrol', 'steps']]} />
+            {PAGE_INTROS.map(([k, a, b, href, label]) => (
+              <label key={k}>{fr ? a : b}<textarea dir={rtl} rows={3} maxLength={1500} value={val(k, 'text')} onChange={(e) => setVal(k, 'text', e.target.value)} />
+                {href && label && <Link className="btn-link" href={href}>{label}</Link>}</label>))}
+            <label>{t('Étapes d’inscription (une par ligne)', 'Enrolment steps (one per line)')}<textarea dir={rtl} rows={5} maxLength={1500} value={val('enrol', 'steps')} onChange={(e) => setVal('enrol', 'steps', e.target.value)} /></label>
+            <button type="button" disabled={saving} onClick={() => void save(['levels', 'results', 'news', 'enrol'])}>{t('Enregistrer ces pages', 'Save these pages')}</button>
           </>}
           {tab === 'contact' && <>
             <p className="hint">{t('Ces informations apparaissent sur la page « Contact », avec la carte de localisation de l’établissement.', 'This information appears on the “Contact” page, with the school’s location map.')}</p>
@@ -168,15 +181,18 @@ export default function SiteEditor() {
             <button type="button" disabled={saving} onClick={() => void save(['contact_info'])}>{t('Enregistrer le contact', 'Save contact')}</button>
           </>}
           {tab === 'tour' && <>
+            <LangBar items={[['tour', 'text']]} />
+            <label>{t('Texte d’introduction de la visite', 'Tour introduction')}<textarea dir={rtl} rows={2} maxLength={1500} value={val('tour', 'text')} onChange={(e) => setVal('tour', 'text', e.target.value)} /></label>
             <p className="hint">{t('Ajoutez des photos panoramiques à 360° (une par lieu : cour, salle de classe, bibliothèque…). Les visiteurs les parcourent sur la page « Visite virtuelle ». Utilisez un lien https vers l’image.', 'Add 360° panorama photos (one per place: yard, classroom, library…). Visitors browse them on the “Virtual tour” page. Use an https link to the image.')}</p>
             {scenes.map((s, i) => (
               <fieldset key={i} className="row-card"><legend>{t('Lieu', 'Place')} {i + 1}</legend>
-                <label>{t('Nom du lieu', 'Place name')}<input maxLength={80} value={s.title ?? ''} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, title: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
+                <label>{t('Nom du lieu', 'Place name')}<input dir={rtl} maxLength={80} value={String(s[K('title')] ?? '')} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, [K('title')]: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
+                {s.image_url && <img src={s.image_url} alt="" className="img-thumb" />}
                 <label>{t('Lien https de la photo 360°', 'https link of the 360° photo')}<input type="url" maxLength={500} value={s.image_url ?? ''} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, image_url: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
                 <button type="button" className="btn-sec" onClick={() => setScenes(scenes.filter((_, j) => j !== i))}>{t('Retirer ce lieu', 'Remove this place')}</button>
               </fieldset>))}
             <div className="toolbar"><button type="button" className="btn-sec" onClick={() => setScenes([...scenes, { id: `s${scenes.length + 1}`, title: '', image_url: '' }])}>{t('+ Ajouter un lieu', '+ Add a place')}</button>
-              <button type="button" disabled={saving} onClick={() => void save(['tour360'])}>{t('Enregistrer la visite', 'Save the tour')}</button></div>
+              <button type="button" disabled={saving} onClick={() => void save(['tour360', 'tour'])}>{t('Enregistrer la visite', 'Save the tour')}</button></div>
           </>}
           {tab === 'blocks' && <>
             <p className="hint">{t('Ajoutez autant de blocs que vous voulez et choisissez pour chacun la page et l’emplacement : en haut, en bas, ou dans la colonne de gauche ou de droite.', 'Add as many blocks as you like and choose for each the page and place: top, bottom, or the left or right column.')}</p>

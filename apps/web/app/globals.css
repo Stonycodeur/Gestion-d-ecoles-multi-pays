@@ -600,3 +600,19 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } u
 .lang-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; } .lang-bar button { padding: .35rem .8rem; } .lang-bar button.on { background: var(--primary); color: var(--on-primary, #fff); } .lang-bar .hint { flex-basis: 100%; margin: 0; }
 .site-editor { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 6px 22px rgba(15,23,42,.06); margin-top: 18px; }
 .site-editor fieldset { border-radius: 12px; } .site-editor .editor-pane > button, .site-editor .toolbar > button:not(.btn-sec) { justify-self: start; }
+
+/* ---- Public pages: levels, news, enrolment steps, virtual tour ---- */
+.page-intro { margin-top: 0; }
+.level-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.level-card { position: relative; display: grid; place-items: center; gap: 6px; padding: 26px 14px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s ease, opacity .6s ease; }
+.level-card strong { font-size: 1.35rem; position: relative; } .lv-num { position: absolute; inset: -10px auto auto -6px; font-size: 5rem; font-weight: 800; color: color-mix(in srgb, var(--school-accent) 13%, transparent); line-height: 1; transition: transform .4s ease; }
+.level-card:hover { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 16px 34px rgba(15,23,42,.15); border-color: var(--school-accent); } .level-card:hover .lv-num { transform: scale(1.25); }
+.news-card { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.news-date { display: grid; place-items: center; min-width: 74px; padding: 10px 8px; border-radius: 14px; background: var(--school-accent); color: #fff; text-align: center; line-height: 1.1; } .news-date b { font-size: 1.8rem; } .news-date span { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+.steps { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); counter-reset: s; }
+.steps li { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; } .steps li span { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--school-accent); color: #fff; font-weight: 700; }
+.tour-wrap { display: grid; gap: 12px; } .tour-pano { overflow-x: auto; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(15,23,42,.12); cursor: grab; } .tour-pano img { display: block; height: clamp(240px, 42vw, 420px); max-width: none; animation: pan 18s ease-in-out infinite alternate; }
+.tour-pano:hover img, .tour-pano:focus img { animation-play-state: paused; } @keyframes pan { from { transform: translateX(0); } to { transform: translateX(-12%); } }
+.tour-title { font-weight: 700; font-size: 1.15rem; margin: 0; } .tour-scenes { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; } .tour-scenes button[aria-pressed="true"] { background: var(--school-accent); color: #fff; }
+.example-note { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, #f59e0b 18%, var(--surface)); border: 1px solid #f59e0b; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .tour-pano img { animation: none; } .level-card:hover { transform: none; } }

@@ -100,6 +100,10 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
   });
 
   it('visitor space: showcase, public news only, online enrolment, honeypot, decision creates the student', async () => {
+    // before anything is written, every public part already has example content (and news), flagged so the editor can say so
+    const fresh = (await pub('get', '/public/e2e_i/site').expect(200)).body;
+    expect(fresh.example_keys).toEqual(expect.arrayContaining(['programs', 'levels', 'enrol', 'tour360']));
+    expect(fresh.content.tour360.scenes.length).toBeGreaterThan(1); expect(fresh.content.contact_info.lat).toBeUndefined();   // no invented phone or map position
     await call('put', '/visitor/site/history', studentT).send({ value: { text: 'x' } }).expect(403);
     await call('put', '/visitor/site/history', adminT).send({ value: { text: 'Fondé en 1960' } }).expect(200);
     await call('put', '/visitor/site/nope', adminT).send({ value: 1 }).expect(400);
@@ -118,7 +122,7 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('put', '/visitor/site/blocks', adminT).send({ value: sample.blocks }).expect(200);   // the example is valid as it comes
     await call('put', '/visitor/site/contact_info', adminT).send({ value: sample.contact_info }).expect(200);
     const siteC = (await pub('get', '/public/e2e_i/site').expect(200)).body.content;
-    expect(siteC.contact_info.lat).toBe(0.4162); expect(siteC.blocks.items[0].slot).toBe('top'); expect(siteC.hero.title).toBe('Bienvenue');
+    expect(siteC.contact_info.text_ar).toBeTruthy(); expect(siteC.blocks.items[0].slot).toBe('top'); expect(siteC.hero.title).toBe('Bienvenue');
     const site = (await pub('get', '/public/e2e_i/site').expect(200)).body;
     expect(site.content.history.text).toBe('Fondé en 1960'); expect(site.content.tour360.scenes).toHaveLength(1); expect(site.country.name_fr).toMatch(/Gabon/);
     await call('post', '/news', headT).send({ title: 'Portes ouvertes', body: 'Samedi', is_public: true }).expect(201);

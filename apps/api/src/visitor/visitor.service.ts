@@ -10,7 +10,7 @@ import { AuditService } from '../core/audit.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
 
 export const VISITOR_MODULE = 'module-visitor';
-const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks'];
+const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks', 'levels', 'results', 'news', 'enrol', 'tour'];
 const BLOCK_PAGES = ['presentation', 'programs', 'results', 'news', 'contact', 'tour'];
 const BLOCK_SLOTS = ['top', 'bottom', 'left', 'right'];
 type Tenant = { id: string; slug: string; country: string; schoolType: string };
@@ -31,16 +31,32 @@ export class VisitorService {
   }
 
   // ---- public ----------------------------------------------------------------------------------------------------------
+  /** The stored content, with a ready-made example standing in for every part the school has not written yet (`example_keys` lists them), so no public page is ever empty. */
   async site(slug: string) {
     this.open(slug);
     return this.tx(slug, async (q, t) => {
       const rows = await q('SELECT key, value FROM site_content');
       const country = (await q('SELECT name_fr, name_en, default_locale, languages FROM public.countries WHERE code = $1', [t.country]))[0];
-      const school = (await q('SELECT name FROM public.tenants WHERE slug = $1', [slug]))[0];
-      return { school: school?.name ?? slug, school_type: t.schoolType, country, content: Object.fromEntries(rows.map((r: any) => [r.key, r.value])) };
+      const school = (await q('SELECT name, city FROM public.tenants WHERE slug = $1', [slug]))[0];
+      const stored = Object.fromEntries(rows.map((r: any) => [r.key, r.value]));
+      const example = sampleSite({ name: school?.name ?? slug, type: t.schoolType, city: school?.city ?? null }, { withContactData: false });
+      const exampleKeys = Object.keys(example).filter((k) => !(k in stored));
+      return { school: school?.name ?? slug, school_type: t.schoolType, country, content: { ...example, ...stored }, example_keys: exampleKeys };
     });
   }
-  async publicNews(slug: string) { this.open(slug); return this.tx(slug, (q) => q('SELECT id, title, body, published_at FROM news WHERE is_public ORDER BY published_at DESC LIMIT 50')); }
+  /** Public news; while the school has published none, two welcome notes stand in (flagged `example`). */
+  async publicNews(slug: string) {
+    this.open(slug);
+    return this.tx(slug, async (q, t) => {
+      const rows = await q('SELECT id, title, body, published_at FROM news WHERE is_public ORDER BY published_at DESC LIMIT 50');
+      if (rows.length) return rows;
+      const since = (await q('SELECT created_at FROM public.tenants WHERE slug = $1', [slug]))[0]?.created_at ?? new Date();
+      return [
+        { id: 'example-1', example: true, title: 'Bienvenue sur notre site', title_en: 'Welcome to our website', title_ar: 'مرحبًا بكم في موقعنا', body: 'Retrouvez ici toutes les informations de l’établissement : niveaux, formations, inscription et contact. D’autres actualités suivront.', body_en: 'Find all the school’s information here: levels, programmes, enrolment and contact. More news will follow.', body_ar: 'تجدون هنا كل معلومات المؤسسة: المستويات والتكوينات والتسجيل والاتصال. وستتبعها أخبار أخرى.', published_at: since },
+        { id: 'example-2', example: true, title: 'Inscriptions ouvertes', title_en: 'Enrolment is open', title_ar: 'التسجيل مفتوح', body: 'Les inscriptions pour la prochaine rentrée sont ouvertes : remplissez le formulaire en ligne, l’établissement vous recontacte.', body_en: 'Enrolment for the next school year is open: fill in the online form and the school will contact you.', body_ar: 'التسجيل للدخول المدرسي المقبل مفتوح: املأوا الاستمارة وستتصل بكم المؤسسة.', published_at: since },
+      ];
+    });
+  }
   async publicEvents(slug: string) {
     this.open(slug);
     return this.tx(slug, async (q) => { const cols = await q("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'events'"); const has = (c: string) => cols.some((x: any) => x.column_name === c);
@@ -89,7 +105,7 @@ export class VisitorService {
   async sampleSite(slug: string, p: Principal) {
     this.authorize(p, slug, 'site:write');
     const t = (await this.db.run(slug, async (q) => (await q('SELECT name, school_type, city FROM public.tenants WHERE slug = $1', [slug]))[0]).catch((e) => mapDbError(e))) as any;
-    return sampleSite({ name: t?.name ?? slug, type: t?.school_type ?? 'lycee', city: t?.city ?? null });
+    return sampleSite({ name: t?.name ?? slug, type: t?.school_type ?? 'lycee', city: t?.city ?? null }, { withContactData: false });
   }
 
   // ---- staff -----------------------------------------------------------------------------------------------------------
