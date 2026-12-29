@@ -25,6 +25,7 @@ export class PublicController {
 @Controller('visitor')
 export class VisitorAdminController {
   constructor(private readonly svc: VisitorService) {}
+  @Get('site/sample') sample(@Req() r: CoreRequest) { const { slug, p } = need(r); return this.svc.sampleSite(slug, p); }
   @Put('site/:key') site(@Req() r: CoreRequest, @Param('key') k: string, @Body() b: any) { const { slug, p } = need(r); return this.svc.putSite(slug, p, k, b?.value); }
   @Get('applications') apps(@Req() r: CoreRequest, @Query('status') s?: string) { const { slug, p } = need(r); return this.svc.applications(slug, p, s); }
   @Post('applications/:id/decision') decide(@Req() r: CoreRequest, @Param('id') id: string, @Body() b: any) { const { slug, p } = need(r); return this.svc.decide(slug, p, id, b); }

@@ -87,3 +87,6 @@
 
 ## D-094 — Droits du root à l'écran
 `/me/navigation` renvoie au root tous les droits, y compris ceux qu'aucun rôle ne porte (tenants:manage, country:manage, roles:manage), et `is_root` ; le web (`has()`) laisse passer le root. Cause du message « Vous n'avez pas accès » sur « Publicités de l'accueil » : tenants:manage n'était dans aucune liste.
+
+## D-095 — Site public trilingue
+Textes du site : base française (`text`) + traductions `text_en` / `text_ar` ; le visiteur voit sa langue, à défaut le français. Traduction automatique via l'adaptateur IA existant (`/ai/assist` translate, cible fr/en/ar ; mode simulé signalé). Langue de l'interface détectée au premier passage depuis le navigateur (fr/en/ar). Contenu d'exemple complet (shared/site-sample.ts) : seed de démonstration + bouton « Remplir avec un exemple » (`GET /visitor/site/sample`, droit site:write). Limite : l'interface hors site public reste FR/EN (l'arabe retombe sur l'anglais là où aucune version arabe n'existe).

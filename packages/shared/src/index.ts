@@ -33,3 +33,4 @@ export * from './attendance.ts';
 export * from './diplomas.ts';
 export * from './currency.ts';
 export * from './branding.ts';
+export * from './site-sample.ts';

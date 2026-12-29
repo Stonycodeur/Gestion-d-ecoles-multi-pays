@@ -12,6 +12,7 @@ export interface SchoolInfo { slug: string; name: string; type: 'primary' | 'col
 const Ctx = createContext<{ school: string; info: SchoolInfo | null }>({ school: '', info: null });
 export const useSchoolSite = () => useContext(Ctx);
 
+export const SECTION_AR: Record<string, string> = { presentation: 'التعريف', levels: 'المستويات', programs: 'التكوينات والشعب', results: 'النتائج', news: 'الأخبار', enrol: 'التسجيل', admissions: 'القبول', tour: 'جولة افتراضية', contact: 'اتصل بنا' };
 export const SECTION_LABEL: Record<string, L2> = {
   presentation: { fr: 'Présentation', en: 'About' }, levels: { fr: 'Niveaux', en: 'Levels' }, programs: { fr: 'Formations et filières', en: 'Programmes' }, results: { fr: 'Résultats', en: 'Results' },
   news: { fr: 'Actualités', en: 'News' }, enrol: { fr: 'Inscription', en: 'Enrolment' }, admissions: { fr: 'Admissions', en: 'Admissions' }, tour: { fr: 'Visite virtuelle', en: 'Virtual tour' }, contact: { fr: 'Contact', en: 'Contact' },
@@ -39,7 +40,7 @@ export default function SchoolFrame({ children }: { children: ReactNode }) {
         <header className="school-top">
           <Link href={base} className="school-brand"><span className="school-mark" aria-hidden="true"><Icon name={MARK[info.type]} /></span><span><strong>{info.name}</strong><small>{[info.city, fr ? info.type_label?.fr : info.type_label?.en].filter(Boolean).join(' · ')}</small></span></Link>
           <nav aria-label={t('Pages de l’établissement', 'School pages')} className="school-nav">
-            {info.sections.map((s) => { const href = s === 'presentation' ? base : `${base}/${s}`; const on = s === 'presentation' ? path === base : path.startsWith(href); return <Link key={s} href={href} aria-current={on ? 'page' : undefined} className={on ? 'on' : ''}>{fr ? SECTION_LABEL[s]?.fr : SECTION_LABEL[s]?.en}</Link>; })}
+            {info.sections.map((s) => { const href = s === 'presentation' ? base : `${base}/${s}`; const on = s === 'presentation' ? path === base : path.startsWith(href); return <Link key={s} href={href} aria-current={on ? 'page' : undefined} className={on ? 'on' : ''}>{l === 'ar' ? SECTION_AR[s] : fr ? SECTION_LABEL[s]?.fr : SECTION_LABEL[s]?.en}</Link>; })}
           </nav>
           <div className="school-actions">
             <select aria-label={t('Langue', 'Language')} value={l} onChange={(e) => lang(e.target.value as Locale)}><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select>

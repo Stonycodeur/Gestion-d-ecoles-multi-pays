@@ -628,3 +628,6 @@ Reste (utilisateur) : DNS CNAME et Custom Domain Render pour elite.dedemain.com.
 ## Phase 94 — Droits du root à l'écran
 Fait : /me/navigation donne au root tous les droits (dont tenants:manage) + is_root ; has() web ; test API. Reste : rien.
 
+
+## Phase 95 — Contenu d'exemple, site trilingue, accueil animé
+Fait : exemple FR/EN/AR (seed + bouton), éditeur multilingue avec traduction auto, détection de langue, tuiles d'accueil animées. Limite : arabe partiel hors site public (repli anglais).
