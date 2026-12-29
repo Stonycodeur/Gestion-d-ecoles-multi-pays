@@ -77,16 +77,7 @@ export function sampleSite(i: SampleInput, opt: SampleOptions = {}): Record<stri
     news: tri('text', { fr: 'Retrouvez ici les annonces, les événements et les temps forts de la vie de l’établissement.', en: 'Find here the announcements, events and highlights of school life.', ar: 'تجدون هنا الإعلانات والأحداث وأبرز لحظات الحياة المدرسية.' }),
     enrol: {
       ...tri('text', { fr: 'Inscrire votre enfant prend quelques minutes. Remplissez le formulaire : l’établissement étudie votre demande et vous recontacte.', en: 'Enrolling your child takes a few minutes. Fill in the form: the school reviews your request and gets back to you.', ar: 'تسجيل ابنكم لا يستغرق سوى دقائق. املأوا الاستمارة: تدرس المؤسسة طلبكم وتتصل بكم.' }),
-      ...tri('steps', { fr: 'Remplissez le formulaire en ligne
-L’établissement étudie votre demande
-Vous êtes contacté pour finaliser le dossier
-Votre enfant rejoint sa classe à la rentrée', en: 'Fill in the online form
-The school reviews your request
-You are contacted to complete the file
-Your child joins their class at the start of the year', ar: 'املأوا الاستمارة عبر الإنترنت
-تدرس المؤسسة طلبكم
-نتصل بكم لاستكمال الملف
-يلتحق ابنكم بقسمه عند الدخول المدرسي' }),
+      ...tri('steps', { fr: 'Remplissez le formulaire en ligne\nL’établissement étudie votre demande\nVous êtes contacté pour finaliser le dossier\nVotre enfant rejoint sa classe à la rentrée', en: 'Fill in the online form\nThe school reviews your request\nYou are contacted to complete the file\nYour child joins their class at the start of the year', ar: 'املأوا الاستمارة عبر الإنترنت\nتدرس المؤسسة طلبكم\nنتصل بكم لاستكمال الملف\nيلتحق ابنكم بقسمه عند الدخول المدرسي' }),
     },
     tour: tri('text', { fr: 'Parcourez nos espaces comme si vous y étiez : faites glisser l’image pour regarder autour de vous.', en: 'Walk through our spaces as if you were there: drag the picture to look around.', ar: 'تجوّلوا في فضاءاتنا كأنكم هناك: اسحبوا الصورة للنظر حولكم.' }),
     blocks: {
