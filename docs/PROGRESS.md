@@ -634,3 +634,6 @@ Fait : exemple FR/EN/AR (seed + bouton), éditeur multilingue avec traduction au
 
 ## Phase 96 — Pages publiques pré-remplies, niveaux/actualités/inscription/visite redessinés, bandeaux d'accueil
 Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel onglet éditeur, design et effets. Reste : rien.
+
+## Phase 97 — Page pays redessinée (bandeau animé, statistiques, cartes d'écoles par type)
+
