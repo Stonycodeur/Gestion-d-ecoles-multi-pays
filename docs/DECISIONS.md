@@ -90,3 +90,6 @@
 
 ## D-095 — Site public trilingue
 Textes du site : base française (`text`) + traductions `text_en` / `text_ar` ; le visiteur voit sa langue, à défaut le français. Traduction automatique via l'adaptateur IA existant (`/ai/assist` translate, cible fr/en/ar ; mode simulé signalé). Langue de l'interface détectée au premier passage depuis le navigateur (fr/en/ar). Contenu d'exemple complet (shared/site-sample.ts) : seed de démonstration + bouton « Remplir avec un exemple » (`GET /visitor/site/sample`, droit site:write). Limite : l'interface hors site public reste FR/EN (l'arabe retombe sur l'anglais là où aucune version arabe n'existe).
+
+## D-096 — Pages publiques toujours pré-remplies
+`GET /public/:school/site` complète toute partie non rédigée par l'exemple (`example_keys` les liste ; téléphone, e-mail et position carte jamais inventés) ; sans actualité publique, deux notes de bienvenue marquées `example` s'affichent. Valable pour toutes les écoles, du primaire à l'université. Le gestionnaire (site:write) modifie tout depuis « Espace visiteur » (nouvel onglet Niveaux, actualités, inscription ; visite 360° avec panoramas d'exemple) ; le root passe tous les contrôles. Bandeaux d'accueil par défaut insérés en base de production (table platform_ads).

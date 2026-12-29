@@ -631,3 +631,6 @@ Fait : /me/navigation donne au root tous les droits (dont tenants:manage) + is_r
 
 ## Phase 95 — Contenu d'exemple, site trilingue, accueil animé
 Fait : exemple FR/EN/AR (seed + bouton), éditeur multilingue avec traduction auto, détection de langue, tuiles d'accueil animées. Limite : arabe partiel hors site public (repli anglais).
+
+## Phase 96 — Pages publiques pré-remplies, niveaux/actualités/inscription/visite redessinés, bandeaux d'accueil
+Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel onglet éditeur, design et effets. Reste : rien.
