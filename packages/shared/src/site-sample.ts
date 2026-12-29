@@ -12,7 +12,20 @@ const LEVEL: Record<SampleType, { fr: string; en: string; ar: string; hours: T3 
 };
 const tri = (key: string, v: T3) => ({ [key]: v.fr, [`${key}_en`]: v.en, [`${key}_ar`]: v.ar });
 
-export function sampleSite(i: SampleInput): Record<string, any> {
+/** A simple illustrated panorama (an SVG data URL, nothing to host) used for the example virtual tour. */
+function panorama(label: string, top: string, bottom: string, kind: 'yard' | 'class' | 'library'): string {
+  const body = kind === 'yard'
+    ? '<circle cx="1250" cy="90" r="46" fill="#fde68a"/><rect y="270" width="1600" height="130" fill="#86efac"/><rect x="260" y="150" width="520" height="130" fill="#fff" stroke="#94a3b8" stroke-width="4"/><polygon points="240,150 520,80 800,150" fill="#ef4444"/><rect x="480" y="200" width="70" height="80" fill="#60a5fa"/><circle cx="1000" cy="250" r="34" fill="#16a34a"/><rect x="990" y="250" width="20" height="50" fill="#92400e"/>'
+    : kind === 'class'
+      ? '<rect y="290" width="1600" height="110" fill="#d6b88a"/><rect x="200" y="70" width="520" height="170" fill="#14532d" stroke="#fff" stroke-width="8"/><g fill="#a16207"><rect x="260" y="300" width="130" height="50"/><rect x="480" y="300" width="130" height="50"/><rect x="700" y="300" width="130" height="50"/><rect x="920" y="300" width="130" height="50"/></g><rect x="1100" y="60" width="260" height="170" fill="#bae6fd" stroke="#fff" stroke-width="8"/>'
+      : '<rect y="300" width="1600" height="100" fill="#a8825a"/><g><rect x="120" y="70" width="300" height="230" fill="#7c4a1e"/><rect x="520" y="70" width="300" height="230" fill="#8b5a2b"/><rect x="920" y="70" width="300" height="230" fill="#7c4a1e"/></g><g fill="#fbbf24" opacity=".85"><rect x="140" y="95" width="260" height="16"/><rect x="540" y="150" width="260" height="16"/><rect x="940" y="205" width="260" height="16"/></g>';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs><rect width="1600" height="400" fill="url(#g)"/>${body}<text x="800" y="388" font-family="sans-serif" font-size="26" fill="#0f172a" text-anchor="middle" opacity=".7">${label}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+export interface SampleOptions { withContactData?: boolean }
+export function sampleSite(i: SampleInput, opt: SampleOptions = {}): Record<string, any> {
+  const withContact = opt.withContactData !== false;
   const lv = LEVEL[(i.type as SampleType)] ?? LEVEL.lycee; const n = i.name; const city = i.city || '';
   const where = (fr: string, en: string, ar: string): T3 => ({ fr: city ? `${fr} ${city}` : fr.trim(), en: city ? `${en} ${city}` : en.trim(), ar: city ? `${ar} ${city}` : ar.trim() });
   const loc = where('Situé à', 'Located in', 'يقع في');
@@ -52,10 +65,30 @@ export function sampleSite(i: SampleInput): Record<string, any> {
       ...tri('text', { fr: 'Une question sur l’inscription, les frais ou la vie de l’école ? Écrivez-nous ou passez nous voir : nous répondons sous 48 heures ouvrées.', en: 'A question about enrolment, fees or school life? Write to us or drop by: we reply within 48 working hours.', ar: 'هل لديكم سؤال عن التسجيل أو الرسوم أو الحياة المدرسية؟ راسلونا أو زورونا: نجيب خلال 48 ساعة عمل.' }),
       ...tri('address', { fr: city ? `Centre-ville, ${city}` : 'Adresse de l’établissement', en: city ? `Town centre, ${city}` : 'School address', ar: city ? `وسط المدينة، ${city}` : 'عنوان المؤسسة' }),
       ...tri('hours', lv.hours),
-      phone: '+241 00 00 00 00', email: 'contact@exemple.org',
-      lat: 0.4162, lng: 9.4673,   // example position (Libreville): the school replaces it with its own
+      ...(withContact ? { phone: '+241 00 00 00 00', email: 'contact@exemple.org', lat: 0.4162, lng: 9.4673 } : {}),   // example values (Libreville): the school replaces them with its own
     },
-    tour360: { scenes: [] },
+    tour360: { scenes: [
+      { id: 's1', ...tri('title', { fr: 'La cour de récréation', en: 'The playground', ar: 'ساحة الاستراحة' }), image_url: panorama('La cour · Playground · الساحة', '#bae6fd', '#e0f2fe', 'yard') },
+      { id: 's2', ...tri('title', { fr: 'Une salle de classe', en: 'A classroom', ar: 'قاعة دراسة' }), image_url: panorama('Salle de classe · Classroom · قاعة دراسة', '#fef9c3', '#fde68a', 'class') },
+      { id: 's3', ...tri('title', { fr: 'La bibliothèque', en: 'The library', ar: 'المكتبة' }), image_url: panorama('Bibliothèque · Library · المكتبة', '#fde68a', '#fed7aa', 'library') },
+    ] },
+    levels: tri('text', { fr: 'Du premier au dernier niveau, chaque classe est suivie par une équipe dédiée. Voici les niveaux ouverts cette année.', en: 'From the first level to the last, each class is followed by a dedicated team. Here are the levels open this year.', ar: 'من المستوى الأول إلى الأخير، يتابع كل قسم فريق مخصّص. هذه هي المستويات المفتوحة هذه السنة.' }),
+    results: tri('text', { fr: 'Nous publions chaque année nos taux de réussite aux examens officiels. Les chiffres portant sur de très petits groupes ne sont pas affichés, pour protéger la vie privée des élèves.', en: 'Every year we publish our success rates in the official exams. Figures about very small groups are not shown, to protect students’ privacy.', ar: 'ننشر كل سنة نسب نجاحنا في الامتحانات الرسمية. لا تُعرض الأرقام المتعلقة بمجموعات صغيرة جدًا حمايةً لخصوصية التلاميذ.' }),
+    news: tri('text', { fr: 'Retrouvez ici les annonces, les événements et les temps forts de la vie de l’établissement.', en: 'Find here the announcements, events and highlights of school life.', ar: 'تجدون هنا الإعلانات والأحداث وأبرز لحظات الحياة المدرسية.' }),
+    enrol: {
+      ...tri('text', { fr: 'Inscrire votre enfant prend quelques minutes. Remplissez le formulaire : l’établissement étudie votre demande et vous recontacte.', en: 'Enrolling your child takes a few minutes. Fill in the form: the school reviews your request and gets back to you.', ar: 'تسجيل ابنكم لا يستغرق سوى دقائق. املأوا الاستمارة: تدرس المؤسسة طلبكم وتتصل بكم.' }),
+      ...tri('steps', { fr: 'Remplissez le formulaire en ligne
+L’établissement étudie votre demande
+Vous êtes contacté pour finaliser le dossier
+Votre enfant rejoint sa classe à la rentrée', en: 'Fill in the online form
+The school reviews your request
+You are contacted to complete the file
+Your child joins their class at the start of the year', ar: 'املأوا الاستمارة عبر الإنترنت
+تدرس المؤسسة طلبكم
+نتصل بكم لاستكمال الملف
+يلتحق ابنكم بقسمه عند الدخول المدرسي' }),
+    },
+    tour: tri('text', { fr: 'Parcourez nos espaces comme si vous y étiez : faites glisser l’image pour regarder autour de vous.', en: 'Walk through our spaces as if you were there: drag the picture to look around.', ar: 'تجوّلوا في فضاءاتنا كأنكم هناك: اسحبوا الصورة للنظر حولكم.' }),
     blocks: {
       items: [
         { ...tri('title', { fr: 'Le mot de la direction', en: 'A word from the head', ar: 'كلمة الإدارة' }), ...tri('text', { fr: 'Bienvenue ! Notre priorité est que chaque enfant se sente en confiance, apprenne avec plaisir et révèle ses talents. Nous serons heureux de vous accueillir.', en: 'Welcome! Our priority is that every child feels confident, learns with pleasure and discovers their talents. We would be delighted to welcome you.', ar: 'مرحبًا بكم! أولويتنا أن يشعر كل طفل بالثقة ويتعلم بمتعة ويكتشف مواهبه. يسعدنا استقبالكم.' }), page: 'presentation', slot: 'top', style: 'quote' },

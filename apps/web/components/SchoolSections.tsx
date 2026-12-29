@@ -49,7 +49,7 @@ export function SectionView({ id, home = false }: { id: string; home?: boolean }
             {state === 'ok' && id === 'levels' && <Levels school={school} />}
             {state === 'ok' && id === 'results' && <Results school={school} />}
             {state === 'ok' && id === 'news' && <News school={school} />}
-            {state === 'ok' && (id === 'enrol' || id === 'admissions') && <Apply school={school} adult={info.type === 'university'} />}
+            {state === 'ok' && (id === 'enrol' || id === 'admissions') && <Apply school={school} adult={info.type === 'university'} site={site} />}
             {state === 'ok' && id === 'tour' && <Tour school={school} site={site} />}
             {id === 'contact' && <Contact school={school} site={site} open={state === 'ok'} />}
           </PageLayout>)}
@@ -111,8 +111,10 @@ function PageLayout({ site, page, children }: { site: any; page: string; childre
   const top = at('top'), bottom = at('bottom'), left = at('left'), right = at('right');
   useReveal(site);
   const side = left.length > 0 || right.length > 0;
+  const { l } = useLang(); const intro = ['levels', 'results', 'news', 'tour'].includes(page) ? pickText(site?.content?.[page], 'text', l) : '';
   return (
     <>
+      {intro && <p className="prose lead-text page-intro reveal">{intro}</p>}
       {top.length > 0 && <div className="blocks blocks-top"><BlockList items={top} /></div>}
       {side ? (
         <div className="page-cols">
@@ -177,8 +179,12 @@ function InfoRequest({ school, formation }: { school: string; formation: string 
 function Levels({ school }: { school: string }) {
   const { t } = useLang(); const [lv, setLv] = useState<string[] | null>(null);
   useEffect(() => { void pub<string[]>(school, '/levels').then((r) => setLv(r.data ?? [])); }, [school]);
-  if (!lv) return <p>{t('Chargement…', 'Loading…')}</p>;
-  return lv.length ? <ul className="chips" style={{ listStyle: 'none', padding: 0 }}>{lv.map((x) => <li className="chip" key={x}>{x}</li>)}</ul> : <p>{t('Aucun niveau publié.', 'No level published.')}</p>;
+  useReveal(lv?.length);
+  if (!lv) return <p>{t('Chargement…', 'Loading…', 'جارٍ التحميل…')}</p>;
+  return lv.length ? (
+    <ul className="level-grid">{lv.map((x, i) => (
+      <li className="level-card reveal" key={x} style={{ transitionDelay: `${Math.min(i, 8) * 60}ms` }}><span className="lv-num" aria-hidden="true">{i + 1}</span><strong>{x}</strong></li>))}</ul>)
+    : <div className="empty-state"><Icon name="school" /><p>{t('Aucun niveau publié pour le moment.', 'No level published yet.', 'لم يُنشر أي مستوى بعد.')}</p></div>;
 }
 function Results({ school }: { school: string }) {
   const { t } = useLang(); const [s, setS] = useState<any>(undefined);
@@ -189,30 +195,41 @@ function Results({ school }: { school: string }) {
     <ul className="plain">{s.success.map((x: any) => <li key={x.exam_code + x.school_year}><span>{x.exam_code} {x.school_year}</span><strong>{x.success_rate_pct === null ? t('non publié (effectif trop faible)', 'not published (group too small)') : `${x.success_rate_pct} %`}</strong></li>)}</ul></>;
 }
 function News({ school }: { school: string }) {
-  const { t, fr } = useLang(); const [n, setN] = useState<any[] | null>(null);
+  const { t, fr, l } = useLang(); const [n, setN] = useState<any[] | null>(null);
   useEffect(() => { void pub<any[]>(school, '/news').then((r) => setN(r.data ?? [])); }, [school]);
-  if (!n) return <p>{t('Chargement…', 'Loading…')}</p>;
-  return n.length ? <ul className="news-list">{n.map((x) => <li key={x.id}><h2>{x.title}</h2><small>{new Date(x.published_at).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { dateStyle: 'long' })}</small><p className="prose">{x.body}</p></li>)}</ul> : <div className="empty-state"><Icon name="news" /><p>{t('Aucune actualité pour le moment.', 'No news at the moment.')}</p></div>;
+  useReveal(n?.length);
+  if (!n) return <p>{t('Chargement…', 'Loading…', 'جارٍ التحميل…')}</p>;
+  return n.length ? <ul className="news-list">{n.map((x) => { const d = new Date(x.published_at); return (
+    <li key={x.id} className="reveal news-card">
+      <time className="news-date" dateTime={d.toISOString()}><b>{d.toLocaleDateString(fr ? 'fr-FR' : l === 'ar' ? 'ar' : 'en-GB', { day: '2-digit' })}</b><span>{d.toLocaleDateString(fr ? 'fr-FR' : l === 'ar' ? 'ar' : 'en-GB', { month: 'short', year: 'numeric' })}</span></time>
+      <div><h2>{pickText(x, 'title', l)}</h2><p className="prose">{pickText(x, 'body', l)}</p></div>
+    </li>); })}</ul> : <div className="empty-state"><Icon name="news" /><p>{t('Aucune actualité pour le moment.', 'No news at the moment.', 'لا توجد أخبار حاليًا.')}</p></div>;
 }
 function Tour({ school, site }: { school: string; site: any }) {
-  const { t } = useLang(); const [panos, setPanos] = useState<any[]>([]); const [i, setI] = useState(0); const [scene, setScene] = useState(0);
+  const { t, l } = useLang(); const [panos, setPanos] = useState<any[]>([]); const [i, setI] = useState(0); const [scene, setScene] = useState(0);
   useEffect(() => { void pub<any[]>(school, '/tour').then((r) => { if (r.ok) setPanos(r.data ?? []); }); }, [school]);
-  const tour = site?.content?.tour360?.scenes ?? []; const cur = tour[scene];
+  const tour = (site?.content?.tour360?.scenes ?? []).filter((s: any) => s?.image_url); const cur = tour[scene];
   if (panos.length) return <><XrViewer asset={{ ...panos[i], kind: 'panorama_360' }} /><p className="toolbar">{panos.map((a: any, k: number) => <button key={a.id} type="button" className="btn-sec" onClick={() => setI(k)} aria-pressed={k === i}>{a.title}</button>)}</p></>;
-  if (cur) return <><div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 12 }}><img src={cur.image_url} alt={cur.title} style={{ height: 320, maxWidth: 'none' }} /></div><p className="toolbar">{tour.map((s: any, k: number) => <button key={s.id} type="button" className="btn-sec" onClick={() => setScene(k)} aria-pressed={k === scene}>{s.title}</button>)}</p></>;
-  return <div className="empty-state"><Icon name="cube" /><p>{t('La visite virtuelle n’est pas encore disponible.', 'The virtual tour is not available yet.')}</p></div>;
+  if (cur) return (
+    <div className="tour-wrap reveal">
+      <div className="tour-pano" tabIndex={0} aria-label={t('Image panoramique : faites défiler pour regarder autour de vous', 'Panorama: scroll to look around', 'صورة بانورامية: مرّر للنظر حولك')}><img src={cur.image_url} alt={pickText(cur, 'title', l)} /></div>
+      <p className="tour-title">{pickText(cur, 'title', l)}</p>
+      <ul className="tour-scenes">{tour.map((s: any, k: number) => <li key={s.id ?? k}><button type="button" className="btn-sec" onClick={() => setScene(k)} aria-pressed={k === scene}>{pickText(s, 'title', l)}</button></li>)}</ul>
+    </div>);
+  return <div className="empty-state"><Icon name="cube" /><p>{t('La visite virtuelle n’est pas encore disponible.', 'The virtual tour is not available yet.', 'الجولة الافتراضية غير متاحة بعد.')}</p></div>;
 }
 
-function Apply({ school, adult }: { school: string; adult: boolean }) {
-  const { t } = useLang(); const [lv, setLv] = useState<string[]>([]); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
+function Apply({ school, adult, site }: { school: string; adult: boolean; site: any }) {
+  const { t, l } = useLang(); const steps = pickText(site?.content?.enrol, 'steps', l).split('\n').map((x) => x.trim()).filter(Boolean); const intro = pickText(site?.content?.enrol, 'text', l); const [lv, setLv] = useState<string[]>([]); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
   const [f, setF] = useState<any>({ first_name: '', last_name: '', birth_date: '', level_code: '', guardian_name: '', guardian_email: '', guardian_phone: '', message: '', consent: false, website: '' });
   const [fm, setFm] = useState<any[]>([]);
   useEffect(() => { void pub<string[]>(school, '/levels').then((r) => setLv(r.data ?? [])); void pub<any[]>(school, '/formations').then((r) => { setFm(r.data ?? []); const q = new URLSearchParams(window.location.search).get('formation'); if (q) setF((x: any) => ({ ...x, formation_id: q })); }); }, [school]);
   const set = (k: string, val: unknown) => setF({ ...f, [k]: val });
   const send = async (e: React.FormEvent) => { e.preventDefault(); setMsg(''); const r = await pub(school, '/apply', { method: 'POST', body: { ...f, birth_date: f.birth_date || undefined, formation_id: f.formation_id || undefined } }); if (r.ok) setOk(true); else setMsg(`${t('Erreur', 'Error')} : ${r.error}`); };
+  const head = (<>{intro && <p className="prose lead-text reveal">{intro}</p>}{steps.length > 0 && <ol className="steps reveal">{steps.map((x, i) => <li key={i}><span aria-hidden="true">{i + 1}</span>{x}</li>)}</ol>}</>);
   if (ok) return <div className="empty-state"><Icon name="check" /><p>{t('Votre demande est bien envoyée. L’établissement vous contactera.', 'Your request was sent. The school will contact you.')}</p></div>;
   return (
-    <form onSubmit={send} className="school-form">
+    <>{head}<form onSubmit={send} className="school-form">
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} value={f.website} onChange={(e) => set('website', e.target.value)} />
       <div className="form-grid">
         <label>{t('Prénom', 'First name')}<input required value={f.first_name} onChange={(e) => set('first_name', e.target.value)} /></label>
@@ -228,7 +245,7 @@ function Apply({ school, adult }: { school: string; adult: boolean }) {
       <label className="check"><input type="checkbox" checked={f.consent} onChange={(e) => set('consent', e.target.checked)} /> {t('J’accepte le traitement de ces données personnelles', 'I accept the processing of this personal data')} (<Link href="/legal/privacy">{t('politique de confidentialité', 'privacy policy')}</Link>)</label>
       {msg && <p role="alert">{msg}</p>}
       <button type="submit">{adult ? t('Envoyer ma candidature', 'Send my application') : t('Envoyer la demande', 'Send the request')}</button>
-    </form>
+    </form></>
   );
 }
 
