@@ -27,7 +27,8 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await admin.query("INSERT INTO tenants(id, slug, name, school_type, country_code, schema_name) VALUES ($1,'e2e_i','Collège I','college','GA','tenant_e2e_i') ON CONFLICT DO NOTHING", [U(9100)]);
     await admin.query("SELECT provision_tenant_schema('e2e_i')");
     const { AppModule } = await import('./app.module');
-    app = (await Test.createTestingModule({ imports: [AppModule] }).compile()).createNestApplication({ rawBody: true }); await app.init(); server = app.getHttpServer();
+    app = (await Test.createTestingModule({ imports: [AppModule] }).compile()).createNestApplication({ rawBody: true }); app.use('/visitor/site/media', (await import('express')).raw({ type: () => true, limit: '5mb' }));   // same raw parser as core/security.ts
+    await app.init(); server = app.getHttpServer();
     adminT = await tok('admin', 1); headT = await tok('head', 2);
     ids.cls = (await call('post', '/classes', adminT).send({ name: '3e A', level_code: '3e', school_year: '2026-2027' }).expect(201)).body.id;
     ids.cls2 = (await call('post', '/classes', adminT).send({ name: '3e B', level_code: '3e', school_year: '2026-2027' }).expect(201)).body.id;
