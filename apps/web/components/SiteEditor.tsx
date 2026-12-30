@@ -11,8 +11,8 @@ export const BLOCK_PAGES: [string, string, string][] = [['presentation', 'Accuei
 export const BLOCK_SLOTS: [string, string, string][] = [['top', 'En haut de la page', 'Top of the page'], ['bottom', 'En bas de la page', 'Bottom of the page'], ['left', 'Colonne de gauche', 'Left column'], ['right', 'Colonne de droite', 'Right column']];
 export const BLOCK_STYLES: [string, string, string][] = [['card', 'Carte', 'Card'], ['highlight', 'Mise en avant (couleur)', 'Highlight (colour)'], ['quote', 'Citation', 'Quote']];
 
-type Tab = 'hero' | 'about' | 'programs' | 'pages' | 'contact' | 'tour' | 'blocks';
-const TAB_KEYS: Record<Tab, string[]> = { hero: ['hero'], about: ['history', 'values', 'facilities', 'faculty'], programs: ['programs'], pages: ['levels', 'results', 'news', 'enrol'], contact: ['contact_info'], tour: ['tour360', 'tour'], blocks: ['blocks'] };
+type Tab = 'hero' | 'about' | 'programs' | 'pages' | 'contact' | 'tour' | 'blocks' | 'prefs';
+const TAB_KEYS: Record<Tab, string[]> = { hero: ['hero'], about: ['history', 'values', 'facilities', 'faculty'], programs: ['programs'], pages: ['levels', 'results', 'news', 'enrol'], contact: ['contact_info'], tour: ['tour360', 'tour'], blocks: ['blocks'], prefs: ['prefs'] };
 const PAGE_INTROS: [string, string, string, string, string][] = [['levels', 'Niveaux', 'Levels', '/school/classes', 'Gérer les classes et niveaux →'], ['results', 'Résultats', 'Results', '/school/settings', ''], ['news', 'Actualités', 'News', '/news', 'Publier une actualité →'], ['enrol', 'Inscription', 'Enrolment', '/visitor', '']];
 const TEXT_FIELDS: [string, string, string, string][] = [
   ['history', 'Histoire de l’établissement', 'History of the school', 'Racontez comment l’établissement est né et ses grandes étapes.'],
@@ -104,7 +104,7 @@ export default function SiteEditor() {
   const scenes: any[] = useMemo(() => (Array.isArray(c.tour360?.scenes) ? c.tour360.scenes : []), [c.tour360]);
   const setScenes = (s: any[]) => setC((o) => ({ ...o, tour360: { ...(o.tour360 ?? {}), scenes: s } }));
   const L = (a: [string, string, string]) => (fr ? a[1] : a[2]);
-  const tabs: [Tab, string, string][] = [['hero', 'Bannière d’accueil', 'Home banner'], ['about', 'Présentation', 'About'], ['programs', 'Programmes', 'Programmes'], ['pages', 'Niveaux, actualités, inscription', 'Levels, news, enrolment'], ['contact', 'Contact et carte', 'Contact and map'], ['tour', 'Visite virtuelle 360°', '360° virtual tour'], ['blocks', 'Blocs personnalisés', 'Custom blocks']];
+  const tabs: [Tab, string, string][] = [['hero', 'Bannière d’accueil', 'Home banner'], ['about', 'Présentation', 'About'], ['programs', 'Programmes', 'Programmes'], ['pages', 'Niveaux, actualités, inscription', 'Levels, news, enrolment'], ['contact', 'Contact et carte', 'Contact and map'], ['tour', 'Visite virtuelle 360°', '360° virtual tour'], ['blocks', 'Blocs personnalisés', 'Custom blocks'], ['prefs', 'Préférences du site', 'Site preferences']];
   const lat = Number(c.contact_info?.lat), lng = Number(c.contact_info?.lng); const hasPos = Number.isFinite(lat) && Number.isFinite(lng) && c.contact_info?.lat !== '' && c.contact_info?.lat != null && c.contact_info?.lng !== '' && c.contact_info?.lng != null;
   const here = () => { if (!navigator.geolocation) { setMsg(t('La géolocalisation n’est pas disponible sur cet appareil.', 'Geolocation is not available on this device.')); return; } navigator.geolocation.getCurrentPosition((p) => { set('contact_info', { lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) }); setMsg(t('Position relevée : vérifiez le repère sur la carte, puis enregistrez.', 'Position found: check the marker on the map, then save.')); }, () => setMsg(t('Position refusée ou indisponible : saisissez la latitude et la longitude à la main.', 'Position denied or unavailable: type the latitude and longitude by hand.')), { enableHighAccuracy: true, timeout: 10000 }); };
   const pvUrl = `/ecole/${slug}${pv.page ? `/${pv.page}` : ''}`;
@@ -180,18 +180,33 @@ export default function SiteEditor() {
             </fieldset>
             <button type="button" disabled={saving} onClick={() => void save(['contact_info'])}>{t('Enregistrer le contact', 'Save contact')}</button>
           </>}
+          {tab === 'prefs' && <>
+            <p className="hint">{t('Personnalisez l’apparence du site public de cet établissement : couleur, police, coins, mode jour/nuit par défaut. Chaque visiteur peut aussi basculer lui-même entre jour et nuit.', 'Customise how this school’s public site looks: colour, font, corners, default day/night mode. Each visitor can also switch between day and night.')}</p>
+            <label>{t('Couleur principale', 'Main colour')}<input type="color" value={/^#[0-9a-f]{6}$/i.test(c.prefs?.accent ?? '') ? c.prefs.accent : '#1d4ed8'} onChange={(e) => set('prefs', { accent: e.target.value })} /></label>
+            <label>{t('Mode par défaut', 'Default mode')}<select value={c.prefs?.theme ?? 'auto'} onChange={(e) => set('prefs', { theme: e.target.value })}><option value="auto">{t('Automatique (appareil du visiteur)', 'Automatic (visitor’s device)')}</option><option value="light">{t('Jour', 'Day')}</option><option value="dark">{t('Nuit', 'Night')}</option></select></label>
+            <label>{t('Police', 'Font')}<select value={c.prefs?.font ?? 'sans'} onChange={(e) => set('prefs', { font: e.target.value })}><option value="sans">{t('Moderne (sans empattement)', 'Modern (sans-serif)')}</option><option value="serif">{t('Classique (avec empattement)', 'Classic (serif)')}</option><option value="rounded">{t('Arrondie, conviviale', 'Rounded, friendly')}</option></select></label>
+            <label>{t('Forme des coins', 'Corner shape')}<select value={c.prefs?.radius ?? 'normal'} onChange={(e) => set('prefs', { radius: e.target.value })}><option value="sharp">{t('Droits', 'Sharp')}</option><option value="normal">{t('Normaux', 'Normal')}</option><option value="round">{t('Très arrondis', 'Very round')}</option></select></label>
+            <label className="check"><input type="checkbox" checked={c.prefs?.show_toggle !== false} onChange={(e) => set('prefs', { show_toggle: e.target.checked })} /> {t('Afficher le bouton jour/nuit aux visiteurs', 'Show the day/night button to visitors')}</label>
+            <div className="toolbar"><button type="button" className="btn-sec" onClick={() => set('prefs', { accent: '', theme: 'auto', font: 'sans', radius: 'normal', show_toggle: true })}>{t('Rétablir les valeurs par défaut', 'Restore defaults')}</button>
+              <button type="button" disabled={saving} onClick={() => void save(['prefs'])}>{t('Enregistrer les préférences', 'Save preferences')}</button></div>
+          </>}
           {tab === 'tour' && <>
             <LangBar items={[['tour', 'text']]} />
             <label>{t('Texte d’introduction de la visite', 'Tour introduction')}<textarea dir={rtl} rows={2} maxLength={1500} value={val('tour', 'text')} onChange={(e) => setVal('tour', 'text', e.target.value)} /></label>
-            <p className="hint">{t('Ajoutez des photos panoramiques à 360° (une par lieu : cour, salle de classe, bibliothèque…). Les visiteurs les parcourent sur la page « Visite virtuelle ». Utilisez un lien https vers l’image.', 'Add 360° panorama photos (one per place: yard, classroom, library…). Visitors browse them on the “Virtual tour” page. Use an https link to the image.')}</p>
-            {scenes.map((s, i) => (
+            <p className="hint">{t('Ajoutez un lieu par étape de la visite (cour, salle de classe, bibliothèque…). Pour chaque lieu, choisissez : une photo 360° (envoyée depuis votre appareil ou lien https), une vidéo (YouTube, Vimeo ou fichier .mp4 en lien https) ou un lien vers une visite 360° existante (Kuula, Matterport, Momento360…).', 'Add one place per step of the tour (yard, classroom, library…). For each place choose: a 360° photo (uploaded from your device or an https link), a video (YouTube, Vimeo or an .mp4 file as https link) or a link to an existing 360° tour (Kuula, Matterport, Momento360…).')}</p>
+            {scenes.map((s, i) => { const up = (patch: Record<string, unknown>) => setScenes(scenes.map((x, j) => (j === i ? { ...x, ...patch, id: x.id || `s${i + 1}` } : x))); const kind = s.kind ?? 'image'; return (
               <fieldset key={i} className="row-card"><legend>{t('Lieu', 'Place')} {i + 1}</legend>
-                <label>{t('Nom du lieu', 'Place name')}<input dir={rtl} maxLength={80} value={String(s[K('title')] ?? '')} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, [K('title')]: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
-                {s.image_url && <img src={s.image_url} alt="" className="img-thumb" />}
-                <label>{t('Lien https de la photo 360°', 'https link of the 360° photo')}<input type="url" maxLength={500} value={s.image_url ?? ''} onChange={(e) => setScenes(scenes.map((x, j) => (j === i ? { ...x, image_url: e.target.value, id: x.id || `s${i + 1}` } : x)))} /></label>
+                <label>{t('Nom du lieu', 'Place name')}<input dir={rtl} maxLength={80} value={String(s[K('title')] ?? '')} onChange={(e) => up({ [K('title')]: e.target.value })} /></label>
+                <label>{t('Type de contenu', 'Content type')}<select value={kind} onChange={(e) => up({ kind: e.target.value })}>
+                  <option value="image">{t('Photo 360°', '360° photo')}</option><option value="video">{t('Vidéo', 'Video')}</option><option value="link">{t('Lien vers une visite 360°', 'Link to a 360° tour')}</option></select></label>
+                {kind === 'image' && <>
+                  <ImageField label={t('Photo 360° (depuis votre appareil)', '360° photo (from your device)')} value={s.image_url ?? ''} onChange={(v) => up({ image_url: v })} maxBytes={380_000} />
+                  <label>{t('… ou lien https de la photo', '… or https link of the photo')}<input type="url" maxLength={500} value={String(s.image_url ?? '').startsWith('data:') ? '' : (s.image_url ?? '')} onChange={(e) => up({ image_url: e.target.value })} placeholder="https://…" /></label></>}
+                {kind === 'video' && <label>{t('Lien https de la vidéo (YouTube, Vimeo ou .mp4)', 'https link of the video (YouTube, Vimeo or .mp4)')}<input type="url" maxLength={500} value={s.video_url ?? ''} onChange={(e) => up({ video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>}
+                {kind === 'link' && <label>{t('Lien https de la visite 360° (Kuula, Matterport, Momento360…)', 'https link of the 360° tour (Kuula, Matterport, Momento360…)')}<input type="url" maxLength={500} value={s.link_url ?? ''} onChange={(e) => up({ link_url: e.target.value })} placeholder="https://kuula.co/share/…" /></label>}
                 <button type="button" className="btn-sec" onClick={() => setScenes(scenes.filter((_, j) => j !== i))}>{t('Retirer ce lieu', 'Remove this place')}</button>
-              </fieldset>))}
-            <div className="toolbar"><button type="button" className="btn-sec" onClick={() => setScenes([...scenes, { id: `s${scenes.length + 1}`, title: '', image_url: '' }])}>{t('+ Ajouter un lieu', '+ Add a place')}</button>
+              </fieldset>); })}
+            <div className="toolbar"><button type="button" className="btn-sec" onClick={() => setScenes([...scenes, { id: `s${scenes.length + 1}`, title: '', kind: 'image', image_url: '' }])}>{t('+ Ajouter un lieu', '+ Add a place')}</button>
               <button type="button" disabled={saving} onClick={() => void save(['tour360', 'tour'])}>{t('Enregistrer la visite', 'Save the tour')}</button></div>
           </>}
           {tab === 'blocks' && <>

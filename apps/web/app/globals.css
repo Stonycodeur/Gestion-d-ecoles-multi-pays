@@ -708,3 +708,13 @@ main button:not(:disabled):active { transform: translateY(0); }
   .tiles .tile, .tiles .tile::after, .card-ico, .nav-link, .nav-link svg, main button { transition: none; }
   .nav-link:hover, .tiles .tile:hover, main button:hover:not(:disabled), .card-link:hover .card-ico { transform: none; }
 }
+
+/* ===== Phase 100 : visite (vidéo / lien), préférences du site, bascule jour/nuit ===== */
+.tour-frame { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(15,23,42,.12); aspect-ratio: 16 / 9; background: #000; } .tour-frame iframe, .tour-frame video { width: 100%; height: 100%; border: 0; display: block; }
+.tour-link { display: grid; gap: 12px; place-items: center; text-align: center; padding: 38px 20px; border-radius: 18px; border: 1px dashed var(--primary); background: var(--primary-soft); }
+.theme-toggle { min-width: 40px; min-height: 40px; padding: .2rem .55rem; font-size: 1.1rem; line-height: 1; border-radius: 999px; transition: transform .25s ease; } .theme-toggle:hover:not(:disabled) { transform: rotate(18deg) scale(1.08); }
+.school-site.font-serif { font-family: Georgia, 'Times New Roman', serif; } .school-site.font-serif h1, .school-site.font-serif h2, .school-site.font-serif h3 { font-family: Georgia, 'Times New Roman', serif; }
+.school-site.font-rounded { font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; letter-spacing: .01em; }
+.school-site.rad-sharp { --radius: 2px; --r-sm: 2px; } .school-site.rad-round { --radius: 22px; --r-sm: 14px; }
+.school-site.rad-sharp img, .school-site.rad-sharp .btn-link, .school-site.rad-sharp .tour-frame { border-radius: 2px; } .school-site.rad-round .btn-link, .school-site.rad-round button { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle, .theme-toggle:hover:not(:disabled) { transition: none; transform: none; } }

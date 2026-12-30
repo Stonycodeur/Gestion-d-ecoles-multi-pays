@@ -10,7 +10,7 @@ import { AuditService } from '../core/audit.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
 
 export const VISITOR_MODULE = 'module-visitor';
-const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks', 'levels', 'results', 'news', 'enrol', 'tour'];
+const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks', 'prefs', 'levels', 'results', 'news', 'enrol', 'tour'];
 const BLOCK_PAGES = ['presentation', 'programs', 'results', 'news', 'contact', 'tour'];
 const BLOCK_SLOTS = ['top', 'bottom', 'left', 'right'];
 type Tenant = { id: string; slug: string; country: string; schoolType: string };
@@ -112,9 +112,26 @@ export class VisitorService {
   async putSite(slug: string, p: Principal, key: string, value: unknown) {
     this.authorize(p, slug, 'site:write');
     if (!SITE_KEYS.includes(key)) throw new BadRequestException(`key must be one of ${SITE_KEYS.join(', ')}`);
-    const cap = key === 'blocks' ? 900_000 : key === 'hero' ? 400_000 : 50_000;   // hero/blocks may carry downscaled pictures (data URLs)
+    const cap = key === 'blocks' || key === 'tour360' ? 900_000 : key === 'hero' ? 400_000 : 50_000;   // hero/blocks may carry downscaled pictures (data URLs)
     if (value === undefined || JSON.stringify(value).length > cap) throw new BadRequestException(`value is required (max ${Math.round(cap / 1000)} KB)`);
-    if (key === 'tour360' && !(value && typeof value === 'object' && Array.isArray((value as any).scenes))) throw new BadRequestException('tour360 needs {scenes:[{id,title,image_url,hotspots?}]}');
+    if (key === 'tour360' && !(value && typeof value === 'object' && Array.isArray((value as any).scenes))) throw new BadRequestException('tour360 needs {scenes:[{id,title,kind,image_url|video_url|link_url}]}');
+    if (key === 'tour360') {
+      const scenes = (value as any).scenes as any[];
+      if (scenes.length > 30) throw new BadRequestException('at most 30 places in the tour');
+      for (const s of scenes) {
+        if (!s || typeof s !== 'object') throw new BadRequestException('each place must be an object');
+        if (s.kind !== undefined && !['image', 'video', 'link'].includes(s.kind)) throw new BadRequestException('place kind must be image, video or link');
+        for (const f of ['image_url', 'video_url', 'link_url'] as const) {
+          const v = s[f]; if (v === undefined || v === null || v === '') continue;
+          if (typeof v !== 'string' || !(/^https:\/\//i.test(v) || (f === 'image_url' && /^data:image\/(jpeg|png|webp|svg\+xml)[;,]/i.test(v)))) throw new BadRequestException(`${f} must be an https link${f === 'image_url' ? ' or an uploaded picture' : ''}`);
+        }
+      }
+    }
+    if (key === 'prefs') {
+      const v = value as any;
+      if (v.accent !== undefined && v.accent !== '' && !/^#[0-9a-f]{6}$/i.test(String(v.accent))) throw new BadRequestException('accent must be a #rrggbb colour');
+      for (const [k, ok] of [['theme', ['auto', 'light', 'dark']], ['font', ['sans', 'serif', 'rounded']], ['radius', ['sharp', 'normal', 'round']], ['hero_style', ['image', 'gradient', 'plain']]] as const) if (v[k] !== undefined && v[k] !== '' && !(ok as readonly string[]).includes(v[k])) throw new BadRequestException(`${k} must be one of ${ok.join(', ')}`);
+    }
     if (value !== null && typeof value !== 'object') throw new BadRequestException('value must be an object');
     if (key === 'contact_info') {
       const v = value as any;

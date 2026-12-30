@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import ThemeToggle from './ThemeToggle';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Flag from './Flag';
@@ -42,6 +43,7 @@ export default function Landing() {
         <nav aria-label={t('Navigation principale', 'Main navigation')} className="land-nav">
           <a href="#pays">{t('Pays et écoles', 'Countries and schools')}</a>
           <a href="#avantages">{t('Pour qui ?', 'Who is it for?')}</a>
+          <ThemeToggle />
           <select aria-label={t('Langue', 'Language')} value={l} onChange={(e) => lang(e.target.value as Locale)}><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select>
           <Link href="/login" className="btn-link primary">{t('Se connecter', 'Sign in')}</Link>
         </nav>
