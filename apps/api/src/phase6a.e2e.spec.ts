@@ -108,7 +108,14 @@ const enabled = !!process.env.DATABASE_URL && !!process.env.DATABASE_ADMIN_URL;
     await call('put', '/visitor/site/history', adminT).send({ value: { text: 'Fondé en 1960' } }).expect(200);
     await call('put', '/visitor/site/nope', adminT).send({ value: 1 }).expect(400);
     await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: 'bad' } }).expect(400);
-    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'hall', title: 'Hall', image_url: '/tour/hall.jpg' }] } }).expect(200);
+    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'hall', title: 'Hall', image_url: 'https://example.org/hall.jpg' }] } }).expect(200);
+    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'v', title: 'Video', kind: 'video', video_url: 'https://youtu.be/abcdefghijk' }, { id: 'l', title: 'Lien', kind: 'link', link_url: 'https://kuula.co/share/abc' }] } }).expect(200);
+    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'x', title: 'X', kind: 'video', video_url: 'javascript:alert(1)' }] } }).expect(400);
+    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'x', title: 'X', kind: 'film' }] } }).expect(400);
+    await call('put', '/visitor/site/prefs', adminT).send({ value: { accent: '#0f766e', theme: 'dark', font: 'serif', radius: 'round', show_toggle: true } }).expect(200);
+    await call('put', '/visitor/site/prefs', adminT).send({ value: { accent: 'red' } }).expect(400);
+    await call('put', '/visitor/site/prefs', adminT).send({ value: { theme: 'neon' } }).expect(400);
+    await call('put', '/visitor/site/tour360', adminT).send({ value: { scenes: [{ id: 'hall', title: 'Hall', image_url: 'https://example.org/hall.jpg' }] } }).expect(200);
     // structured site editor: hero, contact with geolocation, blocks placed on a page and in a corner
     await call('put', '/visitor/site/hero', adminT).send({ value: { title: 'Bienvenue', subtitle: 'Une école qui grandit' } }).expect(200);
     await call('put', '/visitor/site/contact_info', adminT).send({ value: { address: 'Libreville', lat: 91, lng: 9.4 } }).expect(400);

@@ -7,6 +7,7 @@ import { SECTION_AR, SECTION_LABEL, useSchoolSite } from './SchoolFrame';
 import { pub } from '../lib/public';
 import { useLang } from '../lib/useLang';
 import { pickText } from '../lib/site-text';
+import { toEmbed } from '../lib/embed';
 
 const AR: Record<string, string> = { history: 'تاريخنا', values: 'قيمنا', facilities: 'مرافقنا', faculty: 'طاقمنا التربوي' };
 const TEXTS: [string, string, string][] = [['history', 'Histoire', 'History'], ['values', 'Valeurs', 'Values'], ['facilities', 'Infrastructures', 'Facilities'], ['faculty', 'Corps enseignant', 'Faculty']];
@@ -205,14 +206,26 @@ function News({ school }: { school: string }) {
       <div><h2>{pickText(x, 'title', l)}</h2><p className="prose">{pickText(x, 'body', l)}</p></div>
     </li>); })}</ul> : <div className="empty-state"><Icon name="news" /><p>{t('Aucune actualité pour le moment.', 'No news at the moment.', 'لا توجد أخبار حاليًا.')}</p></div>;
 }
+function TourMedia({ cur, title }: { cur: any; title: string }) {
+  const { t } = useLang();
+  if (cur.kind === 'video' || cur.kind === 'link') {
+    const e = toEmbed(cur.kind === 'video' ? cur.video_url : cur.link_url);
+    if (e.kind === 'iframe') return <div className="tour-frame"><iframe src={e.src} title={title} loading="lazy" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; picture-in-picture" allowFullScreen referrerPolicy="no-referrer" /></div>;
+    if (e.kind === 'video') return <div className="tour-frame"><video src={e.src} controls playsInline preload="metadata" aria-label={title} /></div>;
+    if (e.kind === 'link') return <div className="tour-link"><p>{t('Cette visite s’ouvre sur le site de son fournisseur.', 'This tour opens on its provider’s site.', 'تُفتح هذه الجولة على موقع مزوّدها.')}</p><a className="btn-link primary" href={e.src} target="_blank" rel="noopener noreferrer">{t('Ouvrir la visite 360° ↗', 'Open the 360° tour ↗', 'افتح الجولة 360° ↗')}</a></div>;
+    return null;
+  }
+  return <div className="tour-pano" tabIndex={0} aria-label={t('Image panoramique : faites défiler pour regarder autour de vous', 'Panorama: scroll to look around', 'صورة بانورامية: مرّر للنظر حولك')}><img src={cur.image_url} alt={title} /></div>;
+}
 function Tour({ school, site }: { school: string; site: any }) {
   const { t, l } = useLang(); const [panos, setPanos] = useState<any[]>([]); const [i, setI] = useState(0); const [scene, setScene] = useState(0);
   useEffect(() => { void pub<any[]>(school, '/tour').then((r) => { if (r.ok) setPanos(r.data ?? []); }); }, [school]);
-  const tour = (site?.content?.tour360?.scenes ?? []).filter((s: any) => s?.image_url); const cur = tour[scene];
+  const hasMedia = (s: any) => (s?.kind === 'video' ? s.video_url : s?.kind === 'link' ? s.link_url : s?.image_url);
+  const tour = (site?.content?.tour360?.scenes ?? []).filter(hasMedia); const cur = tour[scene];
   if (panos.length) return <><XrViewer asset={{ ...panos[i], kind: 'panorama_360' }} /><p className="toolbar">{panos.map((a: any, k: number) => <button key={a.id} type="button" className="btn-sec" onClick={() => setI(k)} aria-pressed={k === i}>{a.title}</button>)}</p></>;
   if (cur) return (
     <div className="tour-wrap reveal">
-      <div className="tour-pano" tabIndex={0} aria-label={t('Image panoramique : faites défiler pour regarder autour de vous', 'Panorama: scroll to look around', 'صورة بانورامية: مرّر للنظر حولك')}><img src={cur.image_url} alt={pickText(cur, 'title', l)} /></div>
+      <TourMedia cur={cur} title={pickText(cur, 'title', l)} />
       <p className="tour-title">{pickText(cur, 'title', l)}</p>
       <ul className="tour-scenes">{tour.map((s: any, k: number) => <li key={s.id ?? k}><button type="button" className="btn-sec" onClick={() => setScene(k)} aria-pressed={k === scene}>{pickText(s, 'title', l)}</button></li>)}</ul>
     </div>);

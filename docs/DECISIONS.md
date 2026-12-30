@@ -93,3 +93,6 @@ Textes du site : base française (`text`) + traductions `text_en` / `text_ar` ; 
 
 ## D-096 — Pages publiques toujours pré-remplies
 `GET /public/:school/site` complète toute partie non rédigée par l'exemple (`example_keys` les liste ; téléphone, e-mail et position carte jamais inventés) ; sans actualité publique, deux notes de bienvenue marquées `example` s'affichent. Valable pour toutes les écoles, du primaire à l'université. Le gestionnaire (site:write) modifie tout depuis « Espace visiteur » (nouvel onglet Niveaux, actualités, inscription ; visite 360° avec panoramas d'exemple) ; le root passe tous les contrôles. Bandeaux d'accueil par défaut insérés en base de production (table platform_ads).
+
+## D-097 — Visite virtuelle : liens plutôt qu'hébergement vidéo
+Pas de stockage de fichiers vidéo (coût et poids) : vidéo et visites 360° externes par lien https, intégrées uniquement pour une liste blanche de fournisseurs (CSP `frame-src`). Les autres liens s'ouvrent dans un nouvel onglet.

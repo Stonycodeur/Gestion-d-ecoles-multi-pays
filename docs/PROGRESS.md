@@ -645,3 +645,9 @@ Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel on
 - **Fait** : titres soulignés animés, entrée en fondu des sections, tuiles de chiffres clés (liseré, pastille, dégradé, survol), cartes de raccourcis (icône qui s'active), tableaux (survol, lignes alternées, en-tête collant), menu latéral (survol, repère de page active, RTL), champs et boutons (focus, survol). Respecte `prefers-reduced-motion`.
 - **Page de choix d'école** : couverte par la page pays `/pays/[iso]` (phase 97) ; aucun autre écran de choix distinct n'existe.
 - **Limites** : changement purement visuel (CSS), aucun sélecteur de test modifié ; non vérifié visuellement sur appareil réel ; les écrans internes restent en anglais en repli pour l'arabe.
+
+## Phase 100 — Visite virtuelle réelle, préférences du site, mode jour/nuit
+- **Visite virtuelle** : chaque lieu peut être une photo 360° (envoyée depuis l'appareil, réduite côté navigateur, ou lien https), une vidéo (YouTube, Vimeo ou .mp4 en lien https) ou un lien vers une visite 360° existante (Kuula, Matterport, Momento360 intégrés ; autres liens ouverts dans un nouvel onglet). L'API n'accepte que des liens https (ou une image envoyée) et refuse `javascript:`.
+- **Préférences du site public** (onglet « Préférences du site ») : couleur principale, mode par défaut, police, forme des coins, affichage du bouton jour/nuit.
+- **Mode jour/nuit** : bouton sur le site de chaque école et sur la page d'accueil ; choix gardé sur l'appareil.
+- **Limites** : les vidéos ne sont pas hébergées par l'application (liens seulement, pas de téléversement de fichier vidéo) ; la CSP n'autorise que les lecteurs listés ; la photo 360° téléversée est limitée à ~380 Ko ; l'aperçu panoramique reste un défilement horizontal, pas un visionneur sphérique ; non testé sur appareil réel.
