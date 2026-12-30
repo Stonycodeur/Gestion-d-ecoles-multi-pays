@@ -4,6 +4,8 @@ import { Injectable } from '@nestjs/common';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { Pool } from 'pg';
+import { poolConfig } from '../core/db-config';
 
 // Every external service = interface + live implementation + sandbox implementation, chosen by *_MODE (spec 7).
 
@@ -23,6 +25,20 @@ export class LocalStorage implements StorageAdapter {
   async put(key: string, data: Buffer) { const p = this.path(key); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, data); }
   async get(key: string) { return readFileSync(this.path(key)); }
   async delete(key: string) { rmSync(this.path(key), { force: true }); }
+}
+
+/** Files kept in the platform's own PostgreSQL (STORAGE_MODE=db): durable on hosts whose disk is erased at every deploy, with nothing else to set up. Suited to a modest volume; use S3/MinIO (live) for a large one. */
+export class DbStorage implements StorageAdapter {
+  private pool?: Pool; private ready?: Promise<void>;
+  private async db(): Promise<Pool> {
+    this.pool ??= new Pool(poolConfig());
+    this.ready ??= this.pool.query(`CREATE TABLE IF NOT EXISTS public.storage_objects (key text PRIMARY KEY, content_type text NOT NULL, size bigint NOT NULL, data bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+      ALTER TABLE public.storage_objects ENABLE ROW LEVEL SECURITY;`).then(() => undefined);
+    await this.ready; return this.pool;
+  }
+  async put(key: string, data: Buffer, contentType: string) { await (await this.db()).query('INSERT INTO public.storage_objects (key, content_type, size, data) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO UPDATE SET content_type = $2, size = $3, data = $4', [safeKey(key), contentType, data.length, data]); }
+  async get(key: string) { const r = await (await this.db()).query('SELECT data FROM public.storage_objects WHERE key = $1', [safeKey(key)]); if (!r.rows[0]) throw new Error('not found'); return r.rows[0].data as Buffer; }
+  async delete(key: string) { await (await this.db()).query('DELETE FROM public.storage_objects WHERE key = $1', [safeKey(key)]); }
 }
 
 /** MinIO / any S3-compatible store (live mode). Needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY. */
@@ -133,7 +149,7 @@ export class Adapters {
     if (!this.cache.has(key)) this.cache.set(key, make(mode === 'live'));
     return this.cache.get(key) as T;
   }
-  storage(): StorageAdapter { return this.pick('storage', process.env.STORAGE_MODE, (live) => (live ? new S3Storage() : new LocalStorage(process.env.STORAGE_DIR ?? join(tmpdir(), 'ecolemanager-storage')))); }
+  storage(): StorageAdapter { return this.pick('storage', process.env.STORAGE_MODE, (live) => (live ? new S3Storage() : process.env.STORAGE_MODE === 'db' ? new DbStorage() : new LocalStorage(process.env.STORAGE_DIR ?? join(tmpdir(), 'ecolemanager-storage')))); }
   push(): PushAdapter { return this.pick('push', process.env.PUSH_MODE, (live) => (live ? new FcmPush() : new SandboxPush())); }
   sms(): SmsAdapter { return this.pick('sms', process.env.SMS_MODE, (live) => (live ? new TwilioSms() : new SandboxSms())); }
   search(): SearchAdapter { return this.pick('search', process.env.SEARCH_MODE === 'elasticsearch' ? 'live' : 'sandbox', (live) => (live ? new ElasticsearchSearch() : new PostgresSearch())); }

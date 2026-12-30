@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../lib/api';
+import { api, API_BASE, authHeadersRaw } from '../lib/api';
 import { pub } from '../lib/public';
 import { useLang } from '../lib/useLang';
 import { useNavigation } from '../lib/navigation';
@@ -38,6 +38,30 @@ async function shrink(file: File, maxWidth: number, maxBytes: number): Promise<s
   } finally { URL.revokeObjectURL(url); }
 }
 
+/** Sends a picture or video from this device to the school's storage (any size the server allows) and reports progress. */
+function MediaUpload({ accept, label, file, onDone }: { accept: string; label: string; file: string; onDone: (f: string, name: string) => void }) {
+  const { t } = useLang(); const [pct, setPct] = useState<number | null>(null); const [err, setErr] = useState(''); const ref = useRef<HTMLInputElement>(null);
+  const send = (f?: File) => {
+    if (!f) return; setErr(''); setPct(0);
+    const x = new XMLHttpRequest(); x.open('POST', `${API_BASE}/visitor/site/media`);
+    const h = authHeadersRaw(); for (const [k, v] of Object.entries(h)) x.setRequestHeader(k, v);
+    x.setRequestHeader('content-type', f.type || 'application/octet-stream');
+    x.upload.onprogress = (ev) => { if (ev.lengthComputable) setPct(Math.round((ev.loaded / ev.total) * 100)); };
+    x.onload = () => { setPct(null); if (ref.current) ref.current.value = ''; let d: any; try { d = JSON.parse(x.responseText); } catch { /* not JSON */ }
+      if (x.status >= 200 && x.status < 300 && d?.file) onDone(d.file, f.name);
+      else setErr(x.status === 413 ? t('Fichier trop lourd pour ce serveur (limite réglable par l’hébergeur : SITE_MEDIA_MAX).', 'File too large for this server (the host can raise SITE_MEDIA_MAX).') : `${t('Envoi refusé', 'Upload refused')} : ${d?.message ?? x.status}`); };
+    x.onerror = () => { setPct(null); setErr(t('Envoi impossible : vérifiez la connexion.', 'Upload failed: check the connection.')); };
+    x.send(f);
+  };
+  return (
+    <div className="img-field"><span className="lbl">{label}</span>
+      {file && <p className="hint">✔ {t('Fichier envoyé', 'File uploaded')}</p>}
+      <div className="toolbar"><label className="btn-sec file-btn">{file ? t('Remplacer le fichier', 'Replace the file') : t('Choisir un fichier sur l’appareil', 'Choose a file from this device')}<input ref={ref} type="file" accept={accept} onChange={(e) => send(e.target.files?.[0])} style={{ display: 'none' }} /></label>
+        {file && <button type="button" className="btn-sec" onClick={() => onDone('', '')}>{t('Retirer', 'Remove')}</button>}</div>
+      {pct !== null && <progress max={100} value={pct} aria-label={t('Envoi en cours', 'Uploading')}>{pct}%</progress>}
+      {err && <p role="alert" className="field-err">{err}</p>}
+    </div>);
+}
 function ImageField({ label, value, onChange, maxBytes }: { label: string; value: string; onChange: (v: string) => void; maxBytes: number }) {
   const { t } = useLang(); const [err, setErr] = useState(''); const ref = useRef<HTMLInputElement>(null);
   const pick = async (f?: File) => { if (!f) return; setErr(''); try { onChange(await shrink(f, 1400, maxBytes)); } catch { setErr(t('Image trop lourde ou illisible : choisissez une photo plus légère.', 'Image too large or unreadable: pick a lighter photo.')); } if (ref.current) ref.current.value = ''; };
@@ -193,17 +217,17 @@ export default function SiteEditor() {
           {tab === 'tour' && <>
             <LangBar items={[['tour', 'text']]} />
             <label>{t('Texte d’introduction de la visite', 'Tour introduction')}<textarea dir={rtl} rows={2} maxLength={1500} value={val('tour', 'text')} onChange={(e) => setVal('tour', 'text', e.target.value)} /></label>
-            <p className="hint">{t('Ajoutez un lieu par étape de la visite (cour, salle de classe, bibliothèque…). Pour chaque lieu, choisissez : une photo 360° (envoyée depuis votre appareil ou lien https), une vidéo (YouTube, Vimeo ou fichier .mp4 en lien https) ou un lien vers une visite 360° existante (Kuula, Matterport, Momento360…).', 'Add one place per step of the tour (yard, classroom, library…). For each place choose: a 360° photo (uploaded from your device or an https link), a video (YouTube, Vimeo or an .mp4 file as https link) or a link to an existing 360° tour (Kuula, Matterport, Momento360…).')}</p>
+            <p className="hint">{t('Ajoutez un lieu par étape de la visite (cour, salle de classe, bibliothèque…). Pour chaque lieu, choisissez : une photo ou une vidéo (envoyée depuis votre appareil, ou lien https) ou un lien vers une visite 360° existante. Les contenus 360° sont reconnus automatiquement et affichés en sphère.', 'Add one place per step of the tour (yard, classroom, library…). For each place choose: a photo or video (uploaded from your device, or an https link) or a link to an existing 360° tour. 360° content is detected automatically and shown on a sphere.')}</p>
             {scenes.map((s, i) => { const up = (patch: Record<string, unknown>) => setScenes(scenes.map((x, j) => (j === i ? { ...x, ...patch, id: x.id || `s${i + 1}` } : x))); const kind = s.kind ?? 'image'; return (
               <fieldset key={i} className="row-card"><legend>{t('Lieu', 'Place')} {i + 1}</legend>
                 <label>{t('Nom du lieu', 'Place name')}<input dir={rtl} maxLength={80} value={String(s[K('title')] ?? '')} onChange={(e) => up({ [K('title')]: e.target.value })} /></label>
                 <label>{t('Type de contenu', 'Content type')}<select value={kind} onChange={(e) => up({ kind: e.target.value })}>
-                  <option value="image">{t('Photo 360°', '360° photo')}</option><option value="video">{t('Vidéo', 'Video')}</option><option value="link">{t('Lien vers une visite 360°', 'Link to a 360° tour')}</option></select></label>
-                {kind === 'image' && <>
-                  <ImageField label={t('Photo 360° (depuis votre appareil)', '360° photo (from your device)')} value={s.image_url ?? ''} onChange={(v) => up({ image_url: v })} maxBytes={380_000} />
-                  <label>{t('… ou lien https de la photo', '… or https link of the photo')}<input type="url" maxLength={500} value={String(s.image_url ?? '').startsWith('data:') ? '' : (s.image_url ?? '')} onChange={(e) => up({ image_url: e.target.value })} placeholder="https://…" /></label></>}
-                {kind === 'video' && <label>{t('Lien https de la vidéo (YouTube, Vimeo ou .mp4)', 'https link of the video (YouTube, Vimeo or .mp4)')}<input type="url" maxLength={500} value={s.video_url ?? ''} onChange={(e) => up({ video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>}
-                {kind === 'link' && <label>{t('Lien https de la visite 360° (Kuula, Matterport, Momento360…)', 'https link of the 360° tour (Kuula, Matterport, Momento360…)')}<input type="url" maxLength={500} value={s.link_url ?? ''} onChange={(e) => up({ link_url: e.target.value })} placeholder="https://kuula.co/share/…" /></label>}
+                  <option value="image">{t('Photo ou image', 'Photo or picture')}</option><option value="video">{t('Vidéo', 'Video')}</option><option value="link">{t('Lien vers une visite 360°', 'Link to a 360° tour')}</option></select></label>
+                {(kind === 'image' || kind === 'video') && <MediaUpload accept={kind === 'image' ? 'image/*' : 'video/*'} label={kind === 'image' ? t('Photo ou image (depuis votre appareil)', 'Photo or picture (from your device)') : t('Vidéo (depuis votre appareil, tout format lisible par le navigateur)', 'Video (from your device, any format the browser can play)')} file={s.file ?? ''} onDone={(f) => up({ file: f })} />}
+                {kind === 'image' && <label>{t('… ou lien https de l’image', '… or https link of the picture')}<input type="url" maxLength={500} value={String(s.image_url ?? '').startsWith('data:') ? '' : (s.image_url ?? '')} onChange={(e) => up({ image_url: e.target.value })} placeholder="https://…" /></label>}
+                {kind === 'video' && <label>{t('… ou lien https de la vidéo (YouTube, Vimeo, fichier .mp4…)', '… or https link of the video (YouTube, Vimeo, .mp4 file…)')}<input type="url" maxLength={500} value={s.video_url ?? ''} onChange={(e) => up({ video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>}
+                {kind === 'link' && <label>{t('Lien https de la visite 360° ou de la page à afficher', 'https link of the 360° tour or page to show')}<input type="url" maxLength={500} value={s.link_url ?? ''} onChange={(e) => up({ link_url: e.target.value })} placeholder="https://…" /></label>}
+                {kind !== 'link' && <label>{t('Affichage 360°', '360° display')}<select value={s.projection ?? 'auto'} onChange={(e) => up({ projection: e.target.value })}><option value="auto">{t('Automatique (360° détecté d’après les proportions 2:1)', 'Automatic (360° detected from the 2:1 proportions)')}</option><option value="360">{t('Toujours en 360° (sphère)', 'Always 360° (sphere)')}</option><option value="flat">{t('Image ou vidéo normale', 'Normal picture or video')}</option></select></label>}
                 <button type="button" className="btn-sec" onClick={() => setScenes(scenes.filter((_, j) => j !== i))}>{t('Retirer ce lieu', 'Remove this place')}</button>
               </fieldset>); })}
             <div className="toolbar"><button type="button" className="btn-sec" onClick={() => setScenes([...scenes, { id: `s${scenes.length + 1}`, title: '', kind: 'image', image_url: '' }])}>{t('+ Ajouter un lieu', '+ Add a place')}</button>

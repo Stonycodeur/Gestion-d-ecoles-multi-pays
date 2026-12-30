@@ -48,6 +48,8 @@ const headers = (s: Session | null): Record<string, string> => {
   const tenant = s ? (s.school === 'root' || s.school === 'country' ? getContext() : s.school) : '';
   return { 'content-type': 'application/json', ...(s ? { ...(tenant ? { 'x-tenant': tenant } : {}), ...(getViewAs() ? (getViewAs()!.role ? { 'x-view-role': getViewAs()!.role! } : { 'x-view-as': getViewAs()!.id }) : {}), authorization: `Bearer ${s.token}` } : {}) };
 };
+/** Headers for a call made outside `api()` (raw file upload): token, school, no JSON content type. */
+export const authHeadersRaw = (): Record<string, string> => { const h = { ...headers(getSession()) }; delete h['content-type']; return h; };
 const cacheKey = (p: string) => `em_cache:${getViewAs() ? `as-${getViewAs()!.role ?? getViewAs()!.id}:` : ''}${p}`;
 
 let authCfg: AuthConfig | undefined;
