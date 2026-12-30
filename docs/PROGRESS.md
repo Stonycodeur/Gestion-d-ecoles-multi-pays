@@ -640,3 +640,8 @@ Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel on
 
 ## Phase 98 — Accueil (chiffres clés, étapes, fonctionnalités, appel à l'action) et connexion (fond animé, arguments en cascade, arabe)
 
+
+## Phase 99 — Finitions des écrans internes
+- **Fait** : titres soulignés animés, entrée en fondu des sections, tuiles de chiffres clés (liseré, pastille, dégradé, survol), cartes de raccourcis (icône qui s'active), tableaux (survol, lignes alternées, en-tête collant), menu latéral (survol, repère de page active, RTL), champs et boutons (focus, survol). Respecte `prefers-reduced-motion`.
+- **Page de choix d'école** : couverte par la page pays `/pays/[iso]` (phase 97) ; aucun autre écran de choix distinct n'existe.
+- **Limites** : changement purement visuel (CSS), aucun sélecteur de test modifié ; non vérifié visuellement sur appareil réel ; les écrans internes restent en anglais en repli pour l'arabe.
