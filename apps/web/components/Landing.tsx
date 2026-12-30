@@ -7,6 +7,7 @@ import Icon from './Icon';
 import { API_BASE } from '../lib/api';
 import { setLocale, type Locale } from '../lib/i18n';
 import { useLang } from '../lib/useLang';
+import { useReveal } from '../lib/useReveal';
 
 interface C { c: string; n: string; fr: string; k: string; schools: number }
 interface S { slug: string; name: string; type: string; type_label?: { fr: string; en: string }; country: string; region: string | null; city: string | null }
@@ -32,6 +33,7 @@ export default function Landing() {
   const available = countries.filter((c) => c.schools > 0);
   const gridList = useMemo(() => countries.filter((c) => !cf || fold(c.n).includes(fold(cf)) || fold(c.fr).includes(fold(cf))), [countries, cf]);
   const lang = (x: Locale) => { setLocale(x); location.reload(); };
+  useReveal(loaded);
 
   return (
     <div className="land">
@@ -107,6 +109,43 @@ export default function Landing() {
             ['school', t('Direction', 'School leaders'), t('Gérer l’école avec des droits précis : classes, personnel, comptes, paramètres, rapports.', 'Run the school with precise rights: classes, staff, accounts, settings, reports.')],
           ].map(([ic, h, p]) => <li key={h} className="tilt-card"><span className="card-ico"><Icon name={ic} /></span><strong>{h}</strong><span>{p}</span></li>)}
         </ul>
+      </section>
+
+      <section className="land-stats reveal" aria-label={t('Chiffres clés', 'Key figures', 'أرقام رئيسية')}>
+        <ul>
+          <li><b>{available.reduce((n, c) => n + c.schools, 0)}</b><span>{t('établissements en ligne', 'schools online', 'مؤسسات على الإنترنت')}</span></li>
+          <li><b>{available.length}</b><span>{t('pays ouverts', 'open countries', 'دول مفتوحة')}</span></li>
+          <li><b>3</b><span>{t('langues : français, anglais, arabe', 'languages: French, English, Arabic', 'لغات: الفرنسية والإنجليزية والعربية')}</span></li>
+          <li><b>Web · iOS · Android</b><span>{t('une seule plateforme', 'one platform', 'منصة واحدة')}</span></li>
+        </ul>
+      </section>
+
+      <section className="land-section" aria-labelledby="how-h">
+        <h2 id="how-h">{t('Comment ça marche', 'How it works', 'كيف يعمل')}</h2>
+        <ol className="how-steps">
+          {[
+            [t('Trouvez votre école', 'Find your school', 'ابحث عن مدرستك'), t('Cherchez par pays, ville ou nom : chaque établissement a son propre site.', 'Search by country, city or name: every school has its own website.', 'ابحث بالبلد أو المدينة أو الاسم: لكل مؤسسة موقعها الخاص.')],
+            [t('Découvrez et inscrivez-vous', 'Explore and enrol', 'اكتشف وسجّل'), t('Présentation, niveaux, formations, actualités, visite à 360° et inscription en ligne.', 'About, levels, programmes, news, 360° tour and online enrolment.', 'التعريف والمستويات والتكوينات والأخبار وجولة 360° والتسجيل عبر الإنترنت.')],
+            [t('Accédez à votre espace', 'Enter your space', 'ادخل إلى فضائك'), t('Notes, emploi du temps, absences, messagerie et paiements, sur le web et sur mobile.', 'Grades, timetable, absences, messaging and payments, on the web and on mobile.', 'الدرجات وجدول الحصص والغياب والمراسلة والدفع على الويب والهاتف.')],
+          ].map(([h, p], i) => <li key={i} className="reveal" style={{ transitionDelay: `${i * 90}ms` }}><span className="how-n">{i + 1}</span><strong>{h}</strong><span>{p}</span></li>)}
+        </ol>
+      </section>
+
+      <section className="land-section" aria-labelledby="feat-h">
+        <h2 id="feat-h">{t('Tout ce qu’il faut pour une école moderne', 'Everything a modern school needs', 'كل ما تحتاجه مدرسة حديثة')}</h2>
+        <ul className="feat-grid">
+          {[
+            ['calendar', t('Emploi du temps', 'Timetable', 'جدول الحصص')], ['grades', t('Notes et bulletins', 'Grades and reports', 'الدرجات والكشوف')], ['users', t('Absences et alertes', 'Absences and alerts', 'الغياب والتنبيهات')],
+            ['chat', t('Messagerie sécurisée', 'Secure messaging', 'مراسلة آمنة')], ['card', t('Paiement Mobile Money', 'Mobile Money payment', 'الدفع عبر الهاتف')], ['pin', t('Suivi GPS avec consentement', 'GPS tracking with consent', 'تتبع GPS بموافقة')],
+            ['cap', t('Gamification et jeux', 'Gamification and games', 'التلعيب والألعاب')], ['globe', t('Multi-pays et multilingue', 'Multi-country, multilingual', 'متعدد البلدان واللغات')], ['school', t('Site public par école', 'Public site per school', 'موقع عام لكل مؤسسة')],
+          ].map(([ic, h], i) => <li key={h} className="feat reveal" style={{ transitionDelay: `${(i % 3) * 80}ms` }}><span className="card-ico"><Icon name={ic} /></span><strong>{h}</strong></li>)}
+        </ul>
+      </section>
+
+      <section className="land-cta-band reveal">
+        <h2>{t('Prêt à commencer ?', 'Ready to start?', 'هل أنت مستعد للبدء؟')}</h2>
+        <p>{t('Trouvez votre établissement ou connectez-vous à votre espace.', 'Find your school or sign in to your space.', 'ابحث عن مؤسستك أو ادخل إلى فضائك.')}</p>
+        <div className="land-cta"><a className="btn-link" href="#pays">{t('Choisir mon pays', 'Choose my country', 'اختر بلدي')}</a><Link className="btn-link ghost" href="/login">{t('Se connecter', 'Sign in', 'تسجيل الدخول')}</Link></div>
       </section>
 
       </main>

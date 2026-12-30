@@ -637,3 +637,6 @@ Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel on
 
 ## Phase 97 — Page pays redessinée (bandeau animé, statistiques, cartes d'écoles par type)
 
+
+## Phase 98 — Accueil (chiffres clés, étapes, fonctionnalités, appel à l'action) et connexion (fond animé, arguments en cascade, arabe)
+
