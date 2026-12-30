@@ -26,15 +26,15 @@ export default function LoginPage() {
   const fr = l === 'fr';
   return (
     <div className="auth">
-      <aside className="auth-side">
+      <aside className="auth-side"><span className="auth-orb a" aria-hidden="true" /><span className="auth-orb b" aria-hidden="true" /><span className="auth-orb c" aria-hidden="true" />
         <div className="brand" style={{ padding: 0 }}><span className="brand-mark" aria-hidden="true">É</span><span className="brand-name">ÉcoleManager Pro<small style={{ color: '#cbd5e1' }}>STONY-TECHNOLOGIE</small></span></div>
         <div>
-          <h2>{fr ? 'Toute votre école, simplement.' : 'Your whole school, made simple.'}</h2>
-          <ul>
-            <li>{fr ? 'Emploi du temps, notes, bulletins et absences' : 'Timetable, grades, report cards and absences'}</li>
-            <li>{fr ? 'Messagerie, notifications et suivi des parents' : 'Messaging, notifications and parent follow-up'}</li>
-            <li>{fr ? 'Paiements Mobile Money, carte et reçus' : 'Mobile Money and card payments, receipts'}</li>
-            <li>{fr ? 'Multi-pays, bilingue, fonctionne hors ligne' : 'Multi-country, bilingual, works offline'}</li>
+          <h2>{fr ? 'Toute votre école, simplement.' : l === 'ar' ? 'مدرستك كلها بكل بساطة.' : 'Your whole school, made simple.'}</h2>
+          <ul className="auth-feats">
+            <li>{fr ? 'Emploi du temps, notes, bulletins et absences' : l === 'ar' ? 'جدول الحصص والدرجات والكشوف والغياب' : 'Timetable, grades, report cards and absences'}</li>
+            <li>{fr ? 'Messagerie, notifications et suivi des parents' : l === 'ar' ? 'المراسلة والإشعارات ومتابعة الأولياء' : 'Messaging, notifications and parent follow-up'}</li>
+            <li>{fr ? 'Paiements Mobile Money, carte et reçus' : l === 'ar' ? 'الدفع عبر الهاتف والبطاقة والإيصالات' : 'Mobile Money and card payments, receipts'}</li>
+            <li>{fr ? 'Multi-pays, trilingue, fonctionne hors ligne' : l === 'ar' ? 'متعدد البلدان وثلاثي اللغات ويعمل دون اتصال' : 'Multi-country, trilingual, works offline'}</li>
           </ul>
         </div>
         <small>© STONY-TECHNOLOGIE</small>
