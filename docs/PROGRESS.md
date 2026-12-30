@@ -651,3 +651,10 @@ Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel on
 - **Préférences du site public** (onglet « Préférences du site ») : couleur principale, mode par défaut, police, forme des coins, affichage du bouton jour/nuit.
 - **Mode jour/nuit** : bouton sur le site de chaque école et sur la page d'accueil ; choix gardé sur l'appareil.
 - **Limites** : les vidéos ne sont pas hébergées par l'application (liens seulement, pas de téléversement de fichier vidéo) ; la CSP n'autorise que les lecteurs listés ; la photo 360° téléversée est limitée à ~380 Ko ; l'aperçu panoramique reste un défilement horizontal, pas un visionneur sphérique ; non testé sur appareil réel.
+
+## Phase 101 — Photos et vidéos envoyées depuis l'appareil, 360° automatique
+- **Envoi de fichiers** : chaque lieu de la visite accepte une photo ou une vidéo de n'importe quel format image/vidéo (SVG exclu), envoyée depuis l'appareil avec barre de progression (`POST /visitor/site/media`, `GET /public/:école/media/:fichier` avec lecture par plages pour les vidéos).
+- **360° automatique** : une image ou une vidéo de proportions 2:1 est reconnue comme équirectangulaire et affichée sur une sphère (glisser/flèches, VR si disponible) ; sinon affichage normal. Réglage manuel possible (automatique / toujours 360° / normal).
+- **Liens** : toute page https peut être affichée dans la visite (cadre isolé + lien « nouvel onglet »), les fichiers image/vidéo directs sont reconnus, YouTube/Vimeo sont convertis en lecteurs.
+- **Stockage durable** : nouveau mode `STORAGE_MODE=db` (fichiers dans PostgreSQL) car le disque de Render est effacé à chaque déploiement ; S3/MinIO reste disponible en mode `live`.
+- **Limites honnêtes** : taille maximale par fichier réglable (`SITE_MEDIA_MAX`, 80 Mo par défaut) car le fichier transite en mémoire sur l'API — une limite « infinie » ferait tomber le serveur ; pour de longues vidéos, utiliser un lien (YouTube/Vimeo) ou brancher S3/MinIO ; pas de transcodage (le navigateur doit savoir lire le format : MP4/H.264 et WebM sont sûrs, certains .mov/.mkv/.avi ne se liront pas partout) ; la base Supabase gratuite est limitée en volume (500 Mo).

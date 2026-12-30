@@ -96,3 +96,6 @@ Textes du site : base française (`text`) + traductions `text_en` / `text_ar` ; 
 
 ## D-097 — Visite virtuelle : liens plutôt qu'hébergement vidéo
 Pas de stockage de fichiers vidéo (coût et poids) : vidéo et visites 360° externes par lien https, intégrées uniquement pour une liste blanche de fournisseurs (CSP `frame-src`). Les autres liens s'ouvrent dans un nouvel onglet.
+
+## D-098 — Médias du site : stockage en base et limite réglable
+Les fichiers envoyés (photos/vidéos) sont stockés via l'adaptateur de stockage. En production Render le disque est éphémère : ajout de `STORAGE_MODE=db` (table `public.storage_objects`, RLS activée). Taille limitée par `SITE_MEDIA_MAX` (80 Mo) pour protéger la mémoire de l'API ; au-delà, lien ou S3/MinIO. Remplace la limite « liens seulement » de D-097.

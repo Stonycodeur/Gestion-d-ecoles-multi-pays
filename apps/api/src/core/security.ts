@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { json, urlencoded } from 'express';
+import { json, raw, urlencoded } from 'express';
 import { rateStore } from './rate-store';
 import { metricsMiddleware } from './metrics';
 
@@ -46,5 +46,7 @@ export function applySecurity(app: INestApplication, env: NodeJS.ProcessEnv = pr
   const limit = env.BODY_LIMIT ?? '1mb';
   // Lesson attachments: up to 5 MB of file, i.e. about 6.7 MB once base64-encoded. Mounted first so only this route gets the larger limit.
   x.use(/^\/lessons\/[^/]+\/attachments$/, json({ limit: env.ATTACHMENT_BODY_LIMIT ?? '8mb', verify: (req: any, _res: unknown, buf: Buffer) => { req.rawBody = buf; } }));
+  // Site media (virtual-tour pictures and videos): the file itself is the request body. Size limit is configurable (SITE_MEDIA_MAX, default 80mb).
+  x.use('/visitor/site/media', raw({ type: () => true, limit: env.SITE_MEDIA_MAX ?? '80mb' }));
   x.use(json({ limit, verify: (req: any, _res: unknown, buf: Buffer) => { req.rawBody = buf; } })); x.use(urlencoded({ extended: false, limit }));
 }

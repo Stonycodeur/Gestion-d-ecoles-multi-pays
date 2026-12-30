@@ -16,7 +16,7 @@ const csp = [
   `connect-src 'self' ${[api, ws(api), ...idp].join(' ')}${dev ? ' ws: http://localhost:*' : ''}`,
   "media-src 'self' blob: data: https:",
   "worker-src 'self' blob:",
-  "frame-src 'self' https://www.openstreetmap.org https://www.youtube-nocookie.com https://player.vimeo.com https://kuula.co https://my.matterport.com https://momento360.com",
+  "frame-src 'self' https://www.openstreetmap.org https:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

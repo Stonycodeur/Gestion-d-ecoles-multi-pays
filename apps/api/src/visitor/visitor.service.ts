@@ -8,6 +8,13 @@ import { ModulesService } from '../modules/modules.service';
 import { NotificationService } from '../comms/notification.service';
 import { AuditService } from '../core/audit.service';
 import { PedagogyService } from '../pedagogy/pedagogy.service';
+import { Adapters } from '../adapters/adapters';
+import { randomUUID } from 'node:crypto';
+
+/** Pictures and videos a school uploads for its public site (virtual tour). Any image or video type a browser can show is accepted. */
+const EXT_BY_TYPE: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/ogg': 'ogv', 'video/x-matroska': 'mkv', 'video/x-m4v': 'm4v', 'video/mpeg': 'mpg', 'video/3gpp': '3gp', 'video/x-msvideo': 'avi' };
+const TYPE_BY_EXT = Object.fromEntries(Object.entries(EXT_BY_TYPE).map(([k, x]) => [x, k]));
+export const SITE_MEDIA_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{2,6}$/;
 
 export const VISITOR_MODULE = 'module-visitor';
 const SITE_KEYS = ['hero', 'history', 'values', 'facilities', 'faculty', 'programs', 'contact_info', 'tour360', 'blocks', 'prefs', 'levels', 'results', 'news', 'enrol', 'tour'];
@@ -19,7 +26,7 @@ type Tenant = { id: string; slug: string; country: string; schoolType: string };
 @Injectable()
 export class VisitorService {
   private hits = new Map<string, number[]>();
-  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService, private readonly branding: BrandingService, private readonly formations: FormationsService) {}
+  constructor(private readonly db: TenantDb, private readonly modules: ModulesService, private readonly notif: NotificationService, private readonly audit: AuditService, private readonly pedagogy: PedagogyService, private readonly branding: BrandingService, private readonly formations: FormationsService, private readonly adapters: Adapters) {}
   private tx<T>(slug: string, fn: (q: Q, t: Tenant) => Promise<T>): Promise<T> { return this.db.run(slug, fn).catch((e) => mapDbError(e)); }
   private authorize(p: Principal, slug: string, perm: string) { const d = can(p, perm, { tenantId: slug }); if (!d.allowed) throw new ForbiddenException(d.reason); }
   private open(slug: string) { if (!this.modules.registry.isEnabled(slug, VISITOR_MODULE)) throw new NotFoundException('public space is not available'); }
@@ -108,6 +115,25 @@ export class VisitorService {
     return sampleSite({ name: t?.name ?? slug, type: t?.school_type ?? 'lycee', city: t?.city ?? null }, { withContactData: false });
   }
 
+  async uploadMedia(slug: string, p: Principal, data: unknown, contentType: string) {
+    this.authorize(p, slug, 'site:write');
+    if (!Buffer.isBuffer(data) || data.length === 0) throw new BadRequestException('send the file as the raw request body (non-empty)');
+    const type = String(contentType ?? '').split(';')[0].trim().toLowerCase();
+    if (!/^(image|video)\/[a-z0-9.+-]+$/.test(type) || type === 'image/svg+xml') throw new BadRequestException('only pictures and videos can be uploaded (SVG is not accepted)');
+    const sub = type.split('/')[1].replace(/^x-/, '').replace(/[^a-z0-9]/g, '').slice(0, 6) || 'bin';
+    const ext = EXT_BY_TYPE[type] ?? (sub.length >= 2 ? sub : 'bin');
+    const file = `${randomUUID()}.${ext}`;
+    await this.adapters.storage().put(`site-media/${slug}/${file}`, data, type);
+    return { file, size: data.length, type };
+  }
+  async readMedia(slug: string, file: string) {
+    if (!SITE_MEDIA_FILE.test(file) || !/^[a-z0-9_-]+$/i.test(slug)) throw new NotFoundException('media not found');
+    const ext = file.split('.').pop()!;
+    const data = await this.adapters.storage().get(`site-media/${slug}/${file}`).catch(() => null);
+    if (!data) throw new NotFoundException('media not found');
+    return { data, type: TYPE_BY_EXT[ext] ?? (['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'].includes(ext) ? `image/${ext}` : `video/${ext}`) };
+  }
+
   // ---- staff -----------------------------------------------------------------------------------------------------------
   async putSite(slug: string, p: Principal, key: string, value: unknown) {
     this.authorize(p, slug, 'site:write');
@@ -120,6 +146,8 @@ export class VisitorService {
       if (scenes.length > 30) throw new BadRequestException('at most 30 places in the tour');
       for (const s of scenes) {
         if (!s || typeof s !== 'object') throw new BadRequestException('each place must be an object');
+        if (s.file !== undefined && s.file !== '' && !(typeof s.file === 'string' && SITE_MEDIA_FILE.test(s.file))) throw new BadRequestException('file must be a file returned by the upload');
+        if (s.projection !== undefined && !['auto', '360', 'flat'].includes(s.projection)) throw new BadRequestException('projection must be auto, 360 or flat');
         if (s.kind !== undefined && !['image', 'video', 'link'].includes(s.kind)) throw new BadRequestException('place kind must be image, video or link');
         for (const f of ['image_url', 'video_url', 'link_url'] as const) {
           const v = s[f]; if (v === undefined || v === null || v === '') continue;

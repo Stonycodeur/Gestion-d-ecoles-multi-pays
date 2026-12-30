@@ -8,6 +8,8 @@ import { pub } from '../lib/public';
 import { useLang } from '../lib/useLang';
 import { pickText } from '../lib/site-text';
 import { toEmbed } from '../lib/embed';
+import { API_BASE } from '../lib/api';
+import Video360 from './Video360';
 
 const AR: Record<string, string> = { history: 'تاريخنا', values: 'قيمنا', facilities: 'مرافقنا', faculty: 'طاقمنا التربوي' };
 const TEXTS: [string, string, string][] = [['history', 'Histoire', 'History'], ['values', 'Valeurs', 'Values'], ['facilities', 'Infrastructures', 'Facilities'], ['faculty', 'Corps enseignant', 'Faculty']];
@@ -206,26 +208,47 @@ function News({ school }: { school: string }) {
       <div><h2>{pickText(x, 'title', l)}</h2><p className="prose">{pickText(x, 'body', l)}</p></div>
     </li>); })}</ul> : <div className="empty-state"><Icon name="news" /><p>{t('Aucune actualité pour le moment.', 'No news at the moment.', 'لا توجد أخبار حاليًا.')}</p></div>;
 }
-function TourMedia({ cur, title }: { cur: any; title: string }) {
-  const { t } = useLang();
-  if (cur.kind === 'video' || cur.kind === 'link') {
-    const e = toEmbed(cur.kind === 'video' ? cur.video_url : cur.link_url);
-    if (e.kind === 'iframe') return <div className="tour-frame"><iframe src={e.src} title={title} loading="lazy" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; picture-in-picture" allowFullScreen referrerPolicy="no-referrer" /></div>;
-    if (e.kind === 'video') return <div className="tour-frame"><video src={e.src} controls playsInline preload="metadata" aria-label={title} /></div>;
-    if (e.kind === 'link') return <div className="tour-link"><p>{t('Cette visite s’ouvre sur le site de son fournisseur.', 'This tour opens on its provider’s site.', 'تُفتح هذه الجولة على موقع مزوّدها.')}</p><a className="btn-link primary" href={e.src} target="_blank" rel="noopener noreferrer">{t('Ouvrir la visite 360° ↗', 'Open the 360° tour ↗', 'افتح الجولة 360° ↗')}</a></div>;
-    return null;
+/** Shows one place of the tour. "Auto" decides by itself: a picture or video twice as wide as high is a 360° (equirectangular) shot and is wrapped on a sphere; anything else is shown flat. */
+function TourMedia({ cur, title, school }: { cur: any; title: string; school: string }) {
+  const { t } = useLang(); const [ratio, setRatio] = useState<number | null>(null);
+  const fileUrl = cur.file ? `${API_BASE}/public/${encodeURIComponent(school)}/media/${cur.file}` : '';
+  const kind = cur.kind ?? 'image'; const proj = cur.projection ?? 'auto';
+  const e = kind === 'link' ? toEmbed(cur.link_url) : null;
+  const src: string = kind === 'link' ? (e && (e.kind === 'image' || e.kind === 'video') ? e.src : '') : kind === 'video' ? (fileUrl || cur.video_url || '') : (fileUrl || cur.image_url || '');
+  const mediaKind: 'image' | 'video' | '' = kind === 'link' ? (e?.kind === 'image' ? 'image' : e?.kind === 'video' ? 'video' : '') : kind === 'video' ? 'video' : 'image';
+  const yt = kind === 'video' && !fileUrl ? toEmbed(cur.video_url) : null; const ytFrame = yt?.kind === 'iframe';
+  useEffect(() => {
+    setRatio(null); if (!src || !mediaKind || proj !== 'auto' || ytFrame) return;
+    if (src.startsWith('data:')) { const i = new Image(); i.onload = () => setRatio(i.width / i.height); i.src = src; return; }
+    if (mediaKind === 'image') { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => setRatio(i.width / i.height); i.src = src; return; }
+    const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => setRatio(v.videoWidth / (v.videoHeight || 1)); v.src = src; return () => { v.removeAttribute('src'); };
+  }, [src, mediaKind, proj, ytFrame]);
+  const sphere = proj === '360' || (proj === 'auto' && ratio !== null && ratio >= 1.9 && ratio <= 2.1);
+  if (yt && yt.kind === 'iframe') return <Frame src={yt.src} title={title} />;
+  if (kind === 'link' && e && (e.kind === 'iframe' || e.kind === 'link')) return <Frame src={e.src} title={title} />;
+  if (!src) return null;
+  if (mediaKind === 'video') {
+    if (sphere) return <Video360 src={src} title={title} />;
+    return <div className="tour-frame"><video src={src} controls playsInline preload="metadata" aria-label={title} /></div>;
   }
-  return <div className="tour-pano" tabIndex={0} aria-label={t('Image panoramique : faites défiler pour regarder autour de vous', 'Panorama: scroll to look around', 'صورة بانورامية: مرّر للنظر حولك')}><img src={cur.image_url} alt={title} /></div>;
+  if (sphere) return <XrViewer asset={{ id: src.slice(-40), title, kind: 'panorama_360', url: src, alt_text: title }} height={420} />;
+  return <div className="tour-pano" tabIndex={0} aria-label={t('Image : faites défiler pour regarder', 'Picture: scroll to look', 'صورة: مرّر للنظر')}><img src={src} alt={title} /></div>;
+}
+function Frame({ src, title }: { src: string; title: string }) {
+  const { t } = useLang();
+  return (
+    <div><div className="tour-frame"><iframe src={src} title={title} loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; picture-in-picture" allowFullScreen referrerPolicy="no-referrer" /></div>
+      <p className="hint"><a href={src} target="_blank" rel="noopener noreferrer">{t('Ouvrir dans un nouvel onglet ↗', 'Open in a new tab ↗', 'افتح في تبويب جديد ↗')}</a></p></div>);
 }
 function Tour({ school, site }: { school: string; site: any }) {
   const { t, l } = useLang(); const [panos, setPanos] = useState<any[]>([]); const [i, setI] = useState(0); const [scene, setScene] = useState(0);
   useEffect(() => { void pub<any[]>(school, '/tour').then((r) => { if (r.ok) setPanos(r.data ?? []); }); }, [school]);
-  const hasMedia = (s: any) => (s?.kind === 'video' ? s.video_url : s?.kind === 'link' ? s.link_url : s?.image_url);
+  const hasMedia = (s: any) => s?.file || (s?.kind === 'video' ? s.video_url : s?.kind === 'link' ? s.link_url : s?.image_url);
   const tour = (site?.content?.tour360?.scenes ?? []).filter(hasMedia); const cur = tour[scene];
   if (panos.length) return <><XrViewer asset={{ ...panos[i], kind: 'panorama_360' }} /><p className="toolbar">{panos.map((a: any, k: number) => <button key={a.id} type="button" className="btn-sec" onClick={() => setI(k)} aria-pressed={k === i}>{a.title}</button>)}</p></>;
   if (cur) return (
     <div className="tour-wrap reveal">
-      <TourMedia cur={cur} title={pickText(cur, 'title', l)} />
+      <TourMedia cur={cur} title={pickText(cur, 'title', l)} school={school} />
       <p className="tour-title">{pickText(cur, 'title', l)}</p>
       <ul className="tour-scenes">{tour.map((s: any, k: number) => <li key={s.id ?? k}><button type="button" className="btn-sec" onClick={() => setScene(k)} aria-pressed={k === scene}>{pickText(s, 'title', l)}</button></li>)}</ul>
     </div>);
