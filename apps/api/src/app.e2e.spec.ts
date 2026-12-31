@@ -23,6 +23,7 @@ describe('Core e2e (sandbox auth, in-memory audit)', () => {
 
   it('health is public; protected routes need a token', async () => {
     await request(server).get('/health').expect(200);
+    expect((await request(server).get('/health/ready').expect(200)).body.status).toBe('ok');
     await request(server).get('/modules/active').expect(401);
     await request(server).get('/modules/active').set('Authorization', 'Bearer garbage').expect(401);
   });
