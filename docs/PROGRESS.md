@@ -658,3 +658,7 @@ Fait : exemple par défaut pour toutes les écoles (lecture publique), nouvel on
 - **Liens** : toute page https peut être affichée dans la visite (cadre isolé + lien « nouvel onglet »), les fichiers image/vidéo directs sont reconnus, YouTube/Vimeo sont convertis en lecteurs.
 - **Stockage durable** : nouveau mode `STORAGE_MODE=db` (fichiers dans PostgreSQL) car le disque de Render est effacé à chaque déploiement ; S3/MinIO reste disponible en mode `live`.
 - **Limites honnêtes** : taille maximale par fichier réglable (`SITE_MEDIA_MAX`, 80 Mo par défaut) car le fichier transite en mémoire sur l'API — une limite « infinie » ferait tomber le serveur ; pour de longues vidéos, utiliser un lien (YouTube/Vimeo) ou brancher S3/MinIO ; pas de transcodage (le navigateur doit savoir lire le format : MP4/H.264 et WebM sont sûrs, certains .mov/.mkv/.avi ne se liront pas partout) ; la base Supabase gratuite est limitée en volume (500 Mo).
+
+## Phase 102 — Préparation à la production
+- **Fait** : `GET /health/ready` (vérifie la base, testé), script de test de sauvegarde/restauration `infra/backup/backup-restore-test.sh`, plan complet `docs/PLAN_MISE_EN_PRODUCTION.md` (hébergement, services à brancher, sauvegardes, surveillance, conformité, checklist d'ouverture, déploiement progressif).
+- **Reste à votre charge** : passage aux plans payants, identifiants des services externes, Health Check Path dans Render (`/health/ready`, aucun outil ne me permet de le régler), juriste, test d'intrusion, essais sur appareils réels.
